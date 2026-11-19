@@ -484,6 +484,10 @@ def cmd_capture(args):
         f"{verb} slice {slice_dir}: ran {summary.calls_run} call(s), "
         f"{summary.calls_total - summary.calls_failed}/{summary.calls_total} succeeded."
     )
+    fetched = f"{summary.records_total} paper(s) fetched in total"
+    if summary.resumed:
+        fetched += f", {summary.records_run} in this run"
+    print(f"{fetched}.")
     if summary.calls_failed:
         print(f"{summary.calls_failed} call(s) failed. Run the same command again to retry them.")
 
