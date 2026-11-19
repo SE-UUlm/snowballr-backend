@@ -66,6 +66,10 @@ class CaptureSummary:
     calls_failed: int
     """Calls of the slice that are failed after this run, including ones not run again."""
     calls_total: int
+    records_total: int
+    """Records of all succeeded calls of the slice, identical records counted each time."""
+    records_run: int
+    """Records fetched by the calls that succeeded in this run."""
 
 
 def capture(
@@ -123,6 +127,8 @@ def capture(
         calls_run=len(session.ran),
         calls_failed=sum(c["status"] == "failed" for c in session.calls),
         calls_total=len(session.calls),
+        records_total=sum(c["recordCount"] or 0 for c in session.calls),
+        records_run=sum(c["recordCount"] or 0 for c in session.calls if c["number"] in session.ran),
     )
 
 
