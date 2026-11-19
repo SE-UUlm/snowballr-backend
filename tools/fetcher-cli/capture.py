@@ -132,6 +132,15 @@ def capture(
     )
 
 
+def slice_fetcher_ids(slice_dir: Path) -> list[str] | None:
+    """The ids of the fetchers an existing slice was captured with; None if there is no slice."""
+    try:
+        manifest = json.loads((slice_dir / MANIFEST_FILE).read_text(encoding="utf-8"))
+        return [f["id"] for f in manifest["fetchers"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def _describe_fetchers(fetchers: list[Fetcher]) -> list[dict[str, Any]]:
     return [
         {"id": f.id, "name": f.name, "options": [k for k, v in f.options.items() if v]}
