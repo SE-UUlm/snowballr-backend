@@ -173,7 +173,8 @@ Full rules in wiki/Logging.md. The points most easily got wrong:
 
 - Run subcommand: `uv run ./tools/fetcher-cli/cli.py <subcommand> <args>` (wiki/Tools.md)
 - Init config: `uv run ./tools/fetcher-cli/cli.py init-config` — creates `tools/fetcher-cli/config.json` with per-fetcher config stubs
-- Subcommands: `list`, `info`, `search`, `forwards`, `backwards`
+- Subcommands: `list`, `info`, `search`, `forwards`, `backwards`, `init-config`, `capture`
+- Capture a snowballing run: `uv run ./tools/fetcher-cli/cli.py capture <slice-id> [<query>]` (wiki/Tools.md#capture)
 - Output saved to `tools/fetcher-cli/output/`
 
 ## Style, checks, and tests

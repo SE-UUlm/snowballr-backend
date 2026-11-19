@@ -3,6 +3,7 @@ target-version = "py313"
 line-length = 100
 include = [
     "tools/fetcher-cli/cli.py",
+    "tools/fetcher-cli/capture.py",
     "src/main/resources/plugins/fetchers/IEEEXplore.py",
     "src/main/resources/plugins/fetchers/SemanticScholar.py",
     "src/main/resources/plugins/fetchers/OpenAlex.py",
@@ -14,11 +15,12 @@ select = ["E", "F", "I"]
 
 [tool.ty.environment]
 python = ".venv"
-extra-paths = ["src/main/resources/plugins/fetchers/lib"]
+extra-paths = ["src/main/resources/plugins/fetchers/lib", "tools/fetcher-cli"]
 
 [tool.ty.src]
 include = [
     "tools/fetcher-cli/cli.py",
+    "tools/fetcher-cli/capture.py",
     "src/main/resources/plugins/fetchers/IEEEXplore.py",
     "src/main/resources/plugins/fetchers/SemanticScholar.py",
     "src/main/resources/plugins/fetchers/OpenAlex.py",
