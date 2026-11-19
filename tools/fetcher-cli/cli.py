@@ -12,7 +12,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from capture import CallResult, CaptureError, Fetcher, capture, staging_dir
+from capture import (
+    CallResult,
+    CaptureError,
+    Fetcher,
+    capture,
+    slice_fetcher_ids,
+    staging_dir,
+)
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
 FETCHERS_DIR = (SCRIPT_DIR / "../../src/main/resources/plugins/fetchers").resolve()
@@ -442,6 +449,25 @@ def capture_runner(settings: RunSettings):
     return run
 
 
+def capture_fetcher_ids(chosen: list[str] | None, slice_dir: Path) -> list[str]:
+    """
+    The fetchers to capture with: the chosen ones, else those of the slice being resumed, else all
+    available ones. Exits if a chosen fetcher is not available.
+    """
+    available = available_fetchers()
+    if chosen is None:
+        return slice_fetcher_ids(slice_dir) or available
+    unknown = sorted(set(chosen) - set(available))
+    if unknown:
+        print(
+            f"Error: fetcher(s) {', '.join(unknown)} not found in {FETCHERS_DIR}. "
+            f"Available: {', '.join(available)}.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return sorted(set(chosen))
+
+
 def cmd_capture(args):
     slice_id: str = args.slice_id
     if not SLICE_ID_PATTERN.fullmatch(slice_id):
@@ -457,7 +483,7 @@ def cmd_capture(args):
     started_at = datetime.now(UTC)
 
     fetchers = []
-    for fetcher in available_fetchers():
+    for fetcher in capture_fetcher_ids(args.fetcher, slice_dir):
         info: dict = run_fetcher(fetcher, "info", settings)
         fetchers.append(Fetcher(fetcher, info.get("name", fetcher), get_options_for(fetcher)))
 
@@ -602,6 +628,13 @@ def main():
         default=str(SLICES_DIR),
         metavar="DIR",
         help=f"Directory that holds the slice directory (default: {SLICES_DIR}).",
+    )
+    p_capture.add_argument(
+        "--fetcher",
+        action="append",
+        metavar="ID",
+        help="Capture only with this fetcher; repeat for several. Default: on a resume the "
+        "slice's fetchers, else all available ones.",
     )
 
     args = parser.parse_args()

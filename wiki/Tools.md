@@ -190,10 +190,16 @@ output, e.g. for testing paper matching without calling the APIs again. Nothing
 is normalized and nothing is written to a database.
 
 ```bash
-uv run tools/fetcher-cli/cli.py capture <slice-id> [<query>] [--output-dir <dir>]
+uv run tools/fetcher-cli/cli.py capture <slice-id> [<query>] [--output-dir <dir>] [--fetcher <id>]...
 # e.g.
 just fetcher-cli capture 2026-11-20-mutation-testing "mutation testing" --timeout 300 --retries 3
+# only with OpenAlex and Semantic Scholar
+just fetcher-cli capture 2026-11-20-mutation-testing "mutation testing" --fetcher OpenAlex --fetcher SemanticScholar
 ```
+
+`--fetcher` limits the capture to the given fetchers, by plugin file name
+without `.py`; repeat it for several. Without it, a new slice uses every
+available fetcher and a resume uses the slice's fetchers.
 
 The slice id may only contain lowercase letters, digits and hyphens. By
 convention it is `<date>-<query words>`. The slice is written to
@@ -201,14 +207,14 @@ convention it is `<date>-<query words>`. The slice is written to
 
 The run:
 
-1. **Search**: the query is sent to every fetcher, one search call per fetcher,
-   sorted by fetcher id.
+1. **Search**: the query is sent to every fetcher of the slice, one search call
+   per fetcher, sorted by fetcher id.
 2. **Seeds**: the first 5 records of each search call are the seed papers,
    ordered by search call and then by index. A failed or short search gives
    fewer seeds. The same paper found by two searches is two seeds. If no search
    gives a seed, no slice is written.
 3. **References**: for every seed, the backward and then the forward references
-   are fetched from every fetcher. The seed is sent to the plugin as the raw
+   are fetched from every fetcher of the slice. The seed is sent to the plugin as the raw
    search record, unchanged.
 
 A call that still fails after its retries is recorded in the manifest with its
@@ -263,7 +269,7 @@ A call number is given once, when the call is planned, and never changes.
 | `backendCommit`             | string                          | full commit hash of the checkout                                  |
 | `capturedAt`                | time                            | start of the first run                                            |
 | `query`                     | string                          | the search query as given to the plugins                          |
-| `fetchers[]`                | array                           | every available fetcher, sorted by id                             |
+| `fetchers[]`                | array                           | the fetchers of the slice, sorted by id                           |
 | `fetchers[].id`             | string                          | plugin file name without `.py`                                    |
 | `fetchers[].name`           | string                          | display name                                                      |
 | `fetchers[].options`        | array of strings                | names of the options set, never values; the same for every run    |
