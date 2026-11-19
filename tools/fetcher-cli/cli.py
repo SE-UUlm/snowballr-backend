@@ -8,13 +8,17 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from capture import CallResult, CaptureError, Fetcher, capture, staging_dir
+
 SCRIPT_DIR = Path(__file__).parent.resolve()
 FETCHERS_DIR = (SCRIPT_DIR / "../../src/main/resources/plugins/fetchers").resolve()
+REPO_DIR = (SCRIPT_DIR / "../..").resolve()
 OUTPUT_DIR = SCRIPT_DIR / "output"
+SLICES_DIR = OUTPUT_DIR / "slices"
 CONFIG_FILE = SCRIPT_DIR / "config.json"
 
 PYTHON_EXECUTABLE = sys.executable
@@ -55,6 +59,30 @@ class RunSettings:
 class FetcherRunError(Exception):
     """A failed plugin run that may succeed when it is retried."""
 
+    def __init__(self, message: str, stderr: str | bytes | None = None):
+        super().__init__(message)
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode(errors="replace")
+        self.stderr = (stderr or "").strip()
+
+    def full_text(self) -> str:
+        """The message followed by the plugin's standard error, if it wrote any."""
+        return f"{self}\n{self.stderr}" if self.stderr else str(self)
+
+
+@dataclass(frozen=True)
+class RunOutcome:
+    """Outcome of a plugin run after all attempts."""
+
+    output: Any
+    """The parsed JSON output; None when the last attempt failed."""
+    error: FetcherRunError | None
+    attempts: int
+    started_at: datetime
+    """Start of the last attempt."""
+    duration_millis: int
+    """Duration of the last attempt."""
+
 
 def run_fetcher_once(fetcher_path: Path, action: str, payload: str, timeout: float) -> object:
     env = os.environ.copy()
@@ -72,24 +100,26 @@ def run_fetcher_once(fetcher_path: Path, action: str, payload: str, timeout: flo
     except subprocess.TimeoutExpired as ex:
         print_fetcher_stderr(ex.stderr)
         raise FetcherRunError(
-            f"fetcher '{fetcher_path.stem}' timed out after {timeout:g}s."
+            f"fetcher '{fetcher_path.stem}' timed out after {timeout:g}s.", ex.stderr
         ) from None
 
     print_fetcher_stderr(result.stderr)
 
     if result.returncode != 0:
         raise FetcherRunError(
-            f"fetcher '{fetcher_path.stem}' exited with code {result.returncode}."
+            f"fetcher '{fetcher_path.stem}' exited with code {result.returncode}.", result.stderr
         )
 
     output = result.stdout.strip()
     if not output:
-        raise FetcherRunError(f"fetcher '{fetcher_path.stem}' returned no output.")
+        raise FetcherRunError(f"fetcher '{fetcher_path.stem}' returned no output.", result.stderr)
 
     try:
         return json.loads(output)
     except json.JSONDecodeError:
-        raise FetcherRunError(f"fetcher '{fetcher_path.stem}' returned invalid JSON.") from None
+        raise FetcherRunError(
+            f"fetcher '{fetcher_path.stem}' returned invalid JSON.", result.stderr
+        ) from None
 
 
 def print_fetcher_stderr(stderr: str | bytes | None) -> None:
@@ -99,37 +129,58 @@ def print_fetcher_stderr(stderr: str | bytes | None) -> None:
         print(f"[fetcher stderr] {stderr.strip()}", file=sys.stderr)
 
 
-def run_fetcher(fetcher: str, action: str, settings: RunSettings, payload: str = "") -> Any:
-    """
-    Runs the plugin and returns its parsed JSON output. A run that times out, exits with a non-zero
-    code or returns no or invalid JSON is retried up to `settings.retries` times. The delay between
-    two attempts starts at `settings.retry_delay_millis` and doubles after each retry, like
-    FETCHER_RETRY_DELAY_IN_MILLIS in the backend. Exits with code 1 if the last attempt fails.
-    """
+def fetcher_path_of(fetcher: str) -> Path:
     fetcher_path = FETCHERS_DIR / f"{fetcher}.py"
     if not fetcher_path.exists():
         print(f"Error: fetcher '{fetcher}' not found in {FETCHERS_DIR}", file=sys.stderr)
         sys.exit(1)
+    return fetcher_path
 
+
+def run_fetcher_with_retries(
+    fetcher_path: Path, action: str, settings: RunSettings, payload: str = ""
+) -> RunOutcome:
+    """
+    Runs the plugin until an attempt succeeds or all attempts failed. A run that times out, exits
+    with a non-zero code or returns no or invalid JSON is retried up to `settings.retries` times.
+    The delay between two attempts starts at `settings.retry_delay_millis` and doubles after each
+    retry, like FETCHER_RETRY_DELAY_IN_MILLIS in the backend.
+    """
     attempts = settings.retries + 1
     retry_delay_millis = settings.retry_delay_millis
-    for attempt in range(1, attempts):
+    attempt = 1
+    while True:
+        started_at = datetime.now(UTC)
+        start = time.monotonic()
         try:
-            return run_fetcher_once(fetcher_path, action, payload, settings.timeout_seconds)
+            output = run_fetcher_once(fetcher_path, action, payload, settings.timeout_seconds)
+            error = None
         except FetcherRunError as ex:
-            print(
-                f"Attempt {attempt}/{attempts} failed: {ex} Retrying in {retry_delay_millis} ms.",
-                file=sys.stderr,
-            )
+            output = None
+            error = ex
+        duration_millis = round((time.monotonic() - start) * 1000)
+        if error is None or attempt == attempts:
+            return RunOutcome(output, error, attempt, started_at, duration_millis)
+        print(
+            f"Attempt {attempt}/{attempts} failed: {error} Retrying in {retry_delay_millis} ms.",
+            file=sys.stderr,
+        )
         time.sleep(retry_delay_millis / 1000)
         retry_delay_millis *= 2
+        attempt += 1
 
-    try:
-        return run_fetcher_once(fetcher_path, action, payload, settings.timeout_seconds)
-    except FetcherRunError as ex:
-        suffix = f" (attempt {attempts}/{attempts})" if attempts > 1 else ""
-        print(f"Error: {ex}{suffix}", file=sys.stderr)
+
+def run_fetcher(fetcher: str, action: str, settings: RunSettings, payload: str = "") -> Any:
+    """
+    Runs the plugin with retries (see run_fetcher_with_retries) and returns its parsed JSON output.
+    Exits with code 1 if the last attempt fails.
+    """
+    outcome = run_fetcher_with_retries(fetcher_path_of(fetcher), action, settings, payload)
+    if outcome.error is not None:
+        suffix = f" (attempt {outcome.attempts}/{outcome.attempts})" if outcome.attempts > 1 else ""
+        print(f"Error: {outcome.error}{suffix}", file=sys.stderr)
         sys.exit(1)
+    return outcome.output
 
 
 def save_output(action: str, fetcher: str, data: object) -> Path:
@@ -336,6 +387,107 @@ def cmd_references(args, action: str):
     print(f"\n{len(papers)} paper(s) found in {elapsed:.2f}s. Full results saved to: {saved}")
 
 
+SLICE_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def git(*args: str) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(REPO_DIR), *args], capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        print(f"Error: git {' '.join(args)} failed: {result.stderr.strip()}", file=sys.stderr)
+        sys.exit(1)
+    return result.stdout
+
+
+def clean_checkout_commit(slice_dir: Path) -> str:
+    """
+    Returns the commit of the checkout, or exits if the checkout has uncommitted changes, untracked
+    files included. Files ignored by git (config.json, the default output directory), the slice
+    and its staging directory do not count.
+    """
+    pathspec = ["."]
+    for path in (slice_dir, staging_dir(slice_dir)):
+        if path.is_relative_to(REPO_DIR):
+            pathspec.append(f":(exclude){path.relative_to(REPO_DIR)}")
+    changes = git("status", "--porcelain", "--", *pathspec)
+    if changes.strip():
+        print(
+            "Error: the checkout has uncommitted changes, so its commit would not describe the "
+            "code that captured the slice. Commit or stash them first:\n" + changes.rstrip(),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return git("rev-parse", "HEAD").strip()
+
+
+def capture_runner(settings: RunSettings):
+    def run(fetcher: str, action: str, payload: str) -> CallResult:
+        print(f"{fetcher} {action} ...", file=sys.stderr)
+        outcome = run_fetcher_with_retries(fetcher_path_of(fetcher), action, settings, payload)
+        records = outcome.output if isinstance(outcome.output, list) else None
+        if outcome.error is not None:
+            error = outcome.error.full_text()
+            print(f"  failed after {outcome.attempts} attempt(s): {outcome.error}", file=sys.stderr)
+        elif records is None:
+            error = f"fetcher '{fetcher}' returned JSON that is not an array."
+            print(f"  failed: {error}", file=sys.stderr)
+        else:
+            error = None
+            print(f"  {len(records)} record(s)", file=sys.stderr)
+        return CallResult(
+            records, error, outcome.attempts, outcome.started_at, outcome.duration_millis
+        )
+
+    return run
+
+
+def cmd_capture(args):
+    slice_id: str = args.slice_id
+    if not SLICE_ID_PATTERN.fullmatch(slice_id):
+        print(
+            f"Error: slice id '{slice_id}' may only contain lowercase letters, digits and "
+            "hyphens, and must not start with a hyphen.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    slice_dir = (Path(args.output_dir) / slice_id).resolve()
+    commit = clean_checkout_commit(slice_dir)
+    settings = run_settings(args)
+    started_at = datetime.now(UTC)
+
+    fetchers = []
+    for fetcher in available_fetchers():
+        info: dict = run_fetcher(fetcher, "info", settings)
+        fetchers.append(Fetcher(fetcher, info.get("name", fetcher), get_options_for(fetcher)))
+
+    try:
+        summary = capture(
+            slice_dir=slice_dir,
+            query=args.query,
+            fetchers=fetchers,
+            settings={
+                "timeoutSeconds": settings.timeout_seconds,
+                "retries": settings.retries,
+                "retryDelayMillis": settings.retry_delay_millis,
+            },
+            backend_commit=commit,
+            runner=capture_runner(settings),
+            started_at=started_at,
+        )
+    except CaptureError as ex:
+        print(f"Error: {ex}", file=sys.stderr)
+        sys.exit(1)
+
+    verb = "Resumed" if summary.resumed else "Captured"
+    print(
+        f"{verb} slice {slice_dir}: ran {summary.calls_run} call(s), "
+        f"{summary.calls_total - summary.calls_failed}/{summary.calls_total} succeeded."
+    )
+    if summary.calls_failed:
+        print(f"{summary.calls_failed} call(s) failed. Run the same command again to retry them.")
+
+
 # --- Entry point ---
 
 
@@ -428,6 +580,26 @@ def main():
     )
     p_init.add_argument("--overwrite", action="store_true", help="Overwrite existing config.json.")
 
+    p_capture = sub.add_parser(
+        "capture",
+        parents=plugin_run_options,
+        help="Record a whole snowballing run as a slice, or resume an existing slice.",
+    )
+    p_capture.add_argument(
+        "slice_id", help="Slice id: lowercase letters, digits and hyphens, e.g. <date>-<query>."
+    )
+    p_capture.add_argument(
+        "query",
+        nargs="?",
+        help="Search query. Required for a new slice; on a resume it must match the slice's.",
+    )
+    p_capture.add_argument(
+        "--output-dir",
+        default=str(SLICES_DIR),
+        metavar="DIR",
+        help=f"Directory that holds the slice directory (default: {SLICES_DIR}).",
+    )
+
     args = parser.parse_args()
     {
         "list": cmd_list,
@@ -436,6 +608,7 @@ def main():
         "forwards": lambda a: cmd_references(a, "forwards"),
         "backwards": lambda a: cmd_references(a, "backwards"),
         "init-config": cmd_init_config,
+        "capture": cmd_capture,
     }[args.command](args)
 
 
