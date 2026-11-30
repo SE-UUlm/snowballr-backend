@@ -78,6 +78,11 @@ class InvitationService(
 
     override suspend fun getInviteCandidates(projectId: UUID?, query: String): List<User> =
         withUser(userRepo) { currentUser ->
+            if (projectId != null) {
+                val projectResult = projectRepo.getProjectById(projectId)
+                accessChecker.isAllowedToInviteUserToProject(currentUser, projectId, projectResult)
+            }
+
             val searchQuery = query.trim()
 
             // Check whether the search query is too short, i.e., 3 or fewer characters long
