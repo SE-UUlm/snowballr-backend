@@ -15,6 +15,7 @@ import se.uulm.snowballr.backend.mail.IEmailManager
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.UserIdentifierType
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserSettingsWithCriteria
@@ -28,6 +29,7 @@ import se.uulm.snowballr.backend.model.incoming.user.UpdateUserSettingsRequest
 import se.uulm.snowballr.backend.repository.ICriterionTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.IUserTableRepo
+import java.time.OffsetDateTime
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
@@ -156,17 +158,25 @@ class UserService(
             return
         }
 
-        // Create the user together with their verification token, so that either both or neither are stored
-        val verificationToken = NanoId.generate(VERIFICATION_TOKEN_LENGTH)
-        val user = userRepo.createUser(request, passwordHash, UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
+        // Create the user together with their verification token, so that either both or neither are stored. This must
+        // not be cancelled: a cancellation can be reported after the transaction was committed, which would skip the
+        // email or the undo below and leave the user unconfirmed for good.
+        val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
+        val verificationToken = NewVerificationToken(
+            token = NanoId.generate(VERIFICATION_TOKEN_LENGTH),
+            expiresAt = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays),
+        )
+        val user = withContext(NonCancellable) {
+            userRepo.createUser(request, passwordHash, UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
+        }
 
         // Send the verification email. Without it, the user cannot confirm their account, so undo the registration if
         // it fails. This lets the user register again.
         @Suppress("TooGenericExceptionCaught")
         try {
-            sendVerificationEmail(user, verificationToken)
+            sendVerificationEmail(user, verificationToken.token)
         } catch (e: Exception) {
-            undoRegistration(user, e)
+            undoRegistration(user)
             throw e
         }
         logger.info { "User ${user.id} registered (${user.email})" }
@@ -184,12 +194,13 @@ class UserService(
     }
 
     /**
-     * Deletes the just registered [user] after a later registration step failed with [cause].
+     * Deletes the just registered [user] after a later registration step failed.
      *
      * This runs even if the request was cancelled. If the deletion fails, the account stays stuck in
-     * [UserStatus.ACTIVE_UNCONFIRMED], so this is logged as an error and the failure is added to [cause].
+     * [UserStatus.ACTIVE_UNCONFIRMED], so this is logged as an error. The failure is not rethrown, so that the caller
+     * can rethrow the exception that caused the undo.
      */
-    private suspend fun undoRegistration(user: User, cause: Exception) {
+    private suspend fun undoRegistration(user: User) {
         @Suppress("TooGenericExceptionCaught")
         try {
             val isDeleted = withContext(NonCancellable) { userRepo.deleteUnconfirmedUser(user.id) }
@@ -199,7 +210,6 @@ class UserService(
                 logger.debug { "Registration of user ${user.id} not undone, the user is no longer unconfirmed" }
             }
         } catch (e: Exception) {
-            cause.addSuppressed(e)
             logger.error(e) {
                 "Failed to undo registration of user ${user.id} (${user.email}), the account stays unconfirmed"
             }

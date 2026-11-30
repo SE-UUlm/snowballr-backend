@@ -20,10 +20,10 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
-import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.IdentifierType
 import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
@@ -108,7 +108,7 @@ interface IUserTableRepo {
         request: RegisterRequest,
         passwordHash: String,
         status: UserStatus,
-        verificationToken: String? = null,
+        verificationToken: NewVerificationToken? = null,
     ): User
 
     /**
@@ -182,12 +182,10 @@ interface IUserTableRepo {
  * concrete methods for CRUD operations on user records within the database.
  *
  * @param db The database abstraction used for executing queries within a transaction.
- * @param envReader The environment reader that provides access to configuration values.
  */
 @Suppress("TooManyFunctions")
 class UserTableRepo(
     private val db: IDatabase,
-    private val envReader: EnvReader,
 ) : IUserTableRepo {
     companion object {
         private const val MAXIMUM_NUMBER_OF_INVITE_CANDIDATES = 10
@@ -285,7 +283,7 @@ class UserTableRepo(
         request: RegisterRequest,
         passwordHash: String,
         status: UserStatus,
-        verificationToken: String?,
+        verificationToken: NewVerificationToken?,
     ): User = db.query {
         val user = UserTable.insertAndGet(ResultRow::toUser) {
             it[email] = request.email
@@ -296,7 +294,7 @@ class UserTableRepo(
             it[UserTable.status] = status
         }
         if (verificationToken != null) {
-            insertVerificationToken(user.id, verificationToken, envReader)
+            insertVerificationToken(user.id, verificationToken)
         }
         user
     }

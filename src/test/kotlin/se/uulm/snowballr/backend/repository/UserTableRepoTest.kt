@@ -1,6 +1,5 @@
 package se.uulm.snowballr.backend.repository
 
-import io.mockk.every
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.eq
@@ -26,6 +25,7 @@ import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
@@ -54,7 +54,7 @@ class UserTableRepoTest :
     RepositoryTest(
         arrayOf(UserTable, CriterionTable, ProjectTable, ProjectMemberTable, PaperTable, VerificationTokenTable),
     ) {
-    private val repo = UserTableRepo(db, envReaderMock)
+    private val repo = UserTableRepo(db)
     private val verificationTokenRepo = VerificationTokenTableRepo(db, envReaderMock)
     private val criterionTableRepo = CriterionTableRepo(db)
 
@@ -191,25 +191,25 @@ class UserTableRepoTest :
 
         @Test
         fun `When a user is created with a verification token, then the token is stored for the user`() = runTest {
-            every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-            val expectedExpirationDate = OffsetDateTime.now().plusDays(1)
+            val expiresAt = OffsetDateTime.now().plusDays(3)
+            val verificationToken = NewVerificationToken("verification-token", expiresAt)
 
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, "verification-token")
+            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
 
             val token = assertResultSuccess(verificationTokenRepo.getVerificationTokenByValue("verification-token"))
             assertEquals(user.id, token.userId)
-            assertThat(token.expiresAt).isEqualToWithDelta(expectedExpirationDate)
+            assertThat(token.expiresAt).isEqualToWithDelta(expiresAt)
         }
 
         @Test
         fun `When saving the verification token fails, then the user is not created`() = runTest {
-            every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-            repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, "duplicate-token")
+            val verificationToken = NewVerificationToken("duplicate-token", OffsetDateTime.now().plusDays(1))
+            repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
             val otherRequest = request.copy(email = "bob.smith@example.com")
 
             // The token value is unique, so the second insert of the same token fails
             assertThrows<SQLException> {
-                repo.createUser(otherRequest, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, "duplicate-token")
+                repo.createUser(otherRequest, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
             }
 
             assertFalse(repo.doesUserExistByEmail(otherRequest.email))
@@ -284,8 +284,8 @@ class UserTableRepoTest :
 
         @Test
         fun `When an unconfirmed user is deleted, then the user and their verification token are removed`() = runTest {
-            every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, "verification-token")
+            val verificationToken = NewVerificationToken("verification-token", OffsetDateTime.now().plusDays(1))
+            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
 
             val isDeleted = repo.deleteUnconfirmedUser(user.id)
 

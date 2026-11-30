@@ -31,7 +31,7 @@ import java.util.UUID
 
 class ProjectMemberTableRepoTest : RepositoryTest(arrayOf(ProjectTable, ProjectMemberTable), true) {
     private val repo = ProjectMemberTableRepo(db)
-    private val userRepo = UserTableRepo(db, envReaderMock)
+    private val userRepo = UserTableRepo(db)
 
     companion object {
         @JvmStatic

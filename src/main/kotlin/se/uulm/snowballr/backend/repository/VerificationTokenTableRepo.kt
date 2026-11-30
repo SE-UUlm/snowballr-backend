@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.env.EnvReader
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.VerificationToken
 import se.uulm.snowballr.backend.model.exception.notfound.VerificationTokenNotFoundException
 import se.uulm.snowballr.backend.table.VerificationTokenTable
@@ -52,8 +53,11 @@ class VerificationTokenTableRepo(
     private val envReader: EnvReader,
 ) : IVerificationTokenTableRepo {
     override suspend fun saveVerificationToken(userId: UUID, token: String) {
+        val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
+        val expirationDate = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays)
+
         db.query {
-            insertVerificationToken(userId, token, envReader)
+            insertVerificationToken(userId, NewVerificationToken(token, expirationDate))
         }
     }
 
@@ -81,19 +85,14 @@ class VerificationTokenTableRepo(
 }
 
 /**
- * Inserts the verification [token] for the user with the given [userId]. The token expires after the lifetime
- * configured in the [envReader].
+ * Inserts the verification [token] for the user with the given [userId].
  *
  * This must be called inside a transaction. It is shared so that a token can be saved together with other writes, e.g.,
  * in the same transaction that creates the user.
  */
-internal fun insertVerificationToken(userId: UUID, token: String, envReader: EnvReader): VerificationToken {
-    val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
-    val expirationDate = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays)
-
-    return VerificationTokenTable.insertAndGet(ResultRow::toVerificationToken) {
+internal fun insertVerificationToken(userId: UUID, token: NewVerificationToken): VerificationToken =
+    VerificationTokenTable.insertAndGet(ResultRow::toVerificationToken) {
         it[VerificationTokenTable.userId] = userId
-        it[VerificationTokenTable.token] = token
-        it[VerificationTokenTable.expiresAt] = expirationDate
+        it[VerificationTokenTable.token] = token.token
+        it[VerificationTokenTable.expiresAt] = token.expiresAt
     }
-}
