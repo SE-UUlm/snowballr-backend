@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -31,6 +32,7 @@ import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
 import se.uulm.snowballr.backend.table.UserTable
+import se.uulm.snowballr.backend.table.VerificationTokenTable
 import se.uulm.snowballr.backend.table.toUser
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -95,20 +97,28 @@ interface IUserTableRepo {
     suspend fun getUsersMatchingSearchQuery(searchQuery: String, excludedUsers: Set<String>): List<User>
 
     /**
-     * Creates a new user in the database with the provided registration request and password hash.
+     * Creates a new user with the status [UserStatus.ACTIVE], i.e., a user who does not need to verify their email
+     * address.
      *
      * @param request The registration request containing user details such as email, first name, and last name.
      * @param passwordHash The hashed password for the user.
-     * @param status The status the user is created with.
-     * @param verificationToken An optional verification token for the user. If it is passed, it is saved in the same
-     * transaction as the user, so either both or neither are stored.
      * @return The created [User] object representing the newly registered user.
      */
-    suspend fun createUser(
+    suspend fun createActiveUser(request: RegisterRequest, passwordHash: String): User
+
+    /**
+     * Creates a new user with the status [UserStatus.ACTIVE_UNCONFIRMED] together with their [verificationToken]. Both
+     * are saved in the same transaction, so either both or neither are stored.
+     *
+     * @param request The registration request containing user details such as email, first name, and last name.
+     * @param passwordHash The hashed password for the user.
+     * @param verificationToken The token with which the user verifies their email address.
+     * @return The created [User] object representing the newly registered user.
+     */
+    suspend fun createUnconfirmedUser(
         request: RegisterRequest,
         passwordHash: String,
-        status: UserStatus,
-        verificationToken: NewVerificationToken? = null,
+        verificationToken: NewVerificationToken,
     ): User
 
     /**
@@ -279,13 +289,22 @@ class UserTableRepo(
                 .map(ResultRow::toUser)
         }
 
-    override suspend fun createUser(
+    override suspend fun createActiveUser(request: RegisterRequest, passwordHash: String): User = db.query {
+        insertUser(request, passwordHash, UserStatus.ACTIVE)
+    }
+
+    override suspend fun createUnconfirmedUser(
         request: RegisterRequest,
         passwordHash: String,
-        status: UserStatus,
-        verificationToken: NewVerificationToken?,
+        verificationToken: NewVerificationToken,
     ): User = db.query {
-        val user = UserTable.insertAndGet(ResultRow::toUser) {
+        val user = insertUser(request, passwordHash, UserStatus.ACTIVE_UNCONFIRMED)
+        insertVerificationToken(user.id, verificationToken)
+        user
+    }
+
+    private fun insertUser(request: RegisterRequest, passwordHash: String, status: UserStatus): User =
+        UserTable.insertAndGet(ResultRow::toUser) {
             it[email] = request.email
             it[firstName] = request.firstName
             it[lastName] = request.lastName
@@ -293,10 +312,13 @@ class UserTableRepo(
             it[role] = UserRole.DEFAULT
             it[UserTable.status] = status
         }
-        if (verificationToken != null) {
-            insertVerificationToken(user.id, verificationToken)
+
+    private fun insertVerificationToken(userId: UUID, token: NewVerificationToken) {
+        VerificationTokenTable.insert {
+            it[VerificationTokenTable.userId] = userId
+            it[VerificationTokenTable.token] = token.token
+            it[VerificationTokenTable.expiresAt] = token.expiresAt
         }
-        user
     }
 
     @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod")

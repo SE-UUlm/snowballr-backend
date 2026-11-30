@@ -55,7 +55,17 @@ class UserTableRepoTest :
         arrayOf(UserTable, CriterionTable, ProjectTable, ProjectMemberTable, PaperTable, VerificationTokenTable),
     ) {
     private val repo = UserTableRepo(db)
-    private val verificationTokenRepo = VerificationTokenTableRepo(db, envReaderMock)
+    private val verificationTokenRepo = VerificationTokenTableRepo(db)
+
+    private val registerRequest = RegisterRequest(
+        firstName = "Alice",
+        lastName = "Smith",
+        email = "alice.smith@example.com",
+        password = "AAbb__00",
+    )
+
+    private fun newVerificationToken(token: String = "verification-token") =
+        NewVerificationToken(token, OffsetDateTime.now().plusDays(1))
     private val criterionTableRepo = CriterionTableRepo(db)
 
     private val defaultThresholdDate = OffsetDateTime.now().minusDays(30)
@@ -173,58 +183,21 @@ class UserTableRepoTest :
     }
 
     @Nested
-    inner class CreateUser {
-        private val request = RegisterRequest(
-            firstName = "Alice",
-            lastName = "Smith",
-            email = "alice.smith@example.com",
-            password = "AAbb__00",
-        )
-
+    inner class CreateActiveUser {
         @Test
-        fun `When a user is created with the status ACTIVE, then the user is stored as ACTIVE`() = runTest {
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE)
+        fun `When an active user is created, then the user is stored as ACTIVE`() = runTest {
+            val user = repo.createActiveUser(registerRequest, "hashedPassword")
 
             val storedUser = assertResultSuccess(repo.getUserById(user.id))
             assertEquals(UserStatus.ACTIVE, storedUser.status)
         }
+    }
 
+    @Nested
+    inner class CreateUnconfirmedUser {
         @Test
-        fun `When a user is created with a verification token, then the token is stored for the user`() = runTest {
-            val expiresAt = OffsetDateTime.now().plusDays(3)
-            val verificationToken = NewVerificationToken("verification-token", expiresAt)
-
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
-
-            val token = assertResultSuccess(verificationTokenRepo.getVerificationTokenByValue("verification-token"))
-            assertEquals(user.id, token.userId)
-            assertThat(token.expiresAt).isEqualToWithDelta(expiresAt)
-        }
-
-        @Test
-        fun `When saving the verification token fails, then the user is not created`() = runTest {
-            val verificationToken = NewVerificationToken("duplicate-token", OffsetDateTime.now().plusDays(1))
-            repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
-            val otherRequest = request.copy(email = "bob.smith@example.com")
-
-            // The token value is unique, so the second insert of the same token fails
-            assertThrows<SQLException> {
-                repo.createUser(otherRequest, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
-            }
-
-            assertFalse(repo.doesUserExistByEmail(otherRequest.email))
-        }
-
-        @Test
-        fun `When a user is created, then the user is returned`() = runTest {
-            val request = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
-
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED)
+        fun `When an unconfirmed user is created, then the user is returned`() = runTest {
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken())
 
             assertEquals("alice.smith@example.com", user.email)
             assertEquals("Alice", user.firstName)
@@ -234,40 +207,45 @@ class UserTableRepoTest :
         }
 
         @Test
-        fun `When a user with an existent email is created, then an SQLException is thrown`() = runTest {
-            val request = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
+        fun `When an unconfirmed user is created, then their verification token is stored`() = runTest {
+            val expiresAt = OffsetDateTime.now().plusDays(3)
+            val verificationToken = NewVerificationToken("verification-token", expiresAt)
 
-            repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED)
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", verificationToken)
+
+            val token = assertResultSuccess(verificationTokenRepo.getVerificationTokenByValue("verification-token"))
+            assertEquals(user.id, token.userId)
+            assertThat(token.expiresAt).isEqualToWithDelta(expiresAt)
+        }
+
+        @Test
+        fun `When saving the verification token fails, then the user is not created`() = runTest {
+            repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken("duplicate-token"))
+            val otherRequest = registerRequest.copy(email = "bob.smith@example.com")
+
+            // The token value is unique, so the second insert of the same token fails
+            assertThrows<SQLException> {
+                repo.createUnconfirmedUser(otherRequest, "hashedPassword", newVerificationToken("duplicate-token"))
+            }
+
+            assertFalse(repo.doesUserExistByEmail(otherRequest.email))
+        }
+
+        @Test
+        fun `When a user with an existent email is created, then an SQLException is thrown`() = runTest {
+            repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken("token-1"))
 
             assertThrows<SQLException> {
-                repo.createUser(request, "hashedPassword2", UserStatus.ACTIVE_UNCONFIRMED)
+                repo.createUnconfirmedUser(registerRequest, "hashedPassword2", newVerificationToken("token-2"))
             }
         }
 
         @Test
         fun `When two users with different emails are created, then they have different IDs`() = runTest {
-            val request1 = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
+            val user1 = repo.createUnconfirmedUser(registerRequest, "hashedPassword1", newVerificationToken("token-1"))
 
-            val user1 = repo.createUser(request1, "hashedPassword1", UserStatus.ACTIVE_UNCONFIRMED)
-
-            val request2 = RegisterRequest(
-                firstName = "John",
-                lastName = "Smith",
-                email = "john.smith@example.com",
-                password = "BBaa__00",
-            )
-
-            val user2 = repo.createUser(request2, "hashedPassword2", UserStatus.ACTIVE_UNCONFIRMED)
+            val otherRequest = registerRequest.copy(firstName = "John", email = "john.smith@example.com")
+            val user2 = repo.createUnconfirmedUser(otherRequest, "hashedPassword2", newVerificationToken("token-2"))
 
             assertNotEquals(user2.id, user1.id)
         }
@@ -275,17 +253,9 @@ class UserTableRepoTest :
 
     @Nested
     inner class DeleteUnconfirmedUser {
-        private val request = RegisterRequest(
-            firstName = "Alice",
-            lastName = "Smith",
-            email = "alice.smith@example.com",
-            password = "AAbb__00",
-        )
-
         @Test
         fun `When an unconfirmed user is deleted, then the user and their verification token are removed`() = runTest {
-            val verificationToken = NewVerificationToken("verification-token", OffsetDateTime.now().plusDays(1))
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken())
 
             val isDeleted = repo.deleteUnconfirmedUser(user.id)
 
@@ -298,7 +268,7 @@ class UserTableRepoTest :
 
         @Test
         fun `When a confirmed user is passed, then the user is not deleted`() = runTest {
-            val user = repo.createUser(request, "hashedPassword", UserStatus.ACTIVE)
+            val user = repo.createActiveUser(registerRequest, "hashedPassword")
 
             val isDeleted = repo.deleteUnconfirmedUser(user.id)
 

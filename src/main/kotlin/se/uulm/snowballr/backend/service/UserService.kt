@@ -151,7 +151,7 @@ class UserService(
         val passwordHash = PasswordUtils.hashPassword(request.password)
 
         if (envReader.env.miscellaneous.registrationAutoVerifyEnabled) {
-            val user = userRepo.createUser(request, passwordHash, UserStatus.ACTIVE)
+            val user = userRepo.createActiveUser(request, passwordHash)
             logger.info {
                 "User ${user.id} registered (${user.email}) and activated (registration auto-verify)"
             }
@@ -167,7 +167,7 @@ class UserService(
             expiresAt = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays),
         )
         val user = withContext(NonCancellable) {
-            userRepo.createUser(request, passwordHash, UserStatus.ACTIVE_UNCONFIRMED, verificationToken)
+            userRepo.createUnconfirmedUser(request, passwordHash, verificationToken)
         }
 
         // Send the verification email. Without it, the user cannot confirm their account, so undo the registration if

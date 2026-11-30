@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.DataBuilder
+import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.integration.IntegrationTest
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
@@ -90,9 +91,9 @@ class RegressionTest : IntegrationTest() {
         )
         coEvery { emailManagerMock.createVerificationLink(any()) } returns "https://example.com/verify"
         every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-        coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws IllegalStateException("SMTP")
+        coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws TestSpecificException()
 
-        assertThrows<IllegalStateException> { userService.register(request) }
+        assertThrows<TestSpecificException> { userService.register(request) }
 
         // Registers the same email again with a working mail server and verifies the account
         val registeredUser = addUser(user)

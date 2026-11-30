@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.DataBuilder
@@ -50,7 +51,7 @@ class RegisterTest : UserServiceTest() {
             val userData = EmailData.EmailVerification(user.firstName, verificationLink, "tomorrow")
 
             coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
-            coEvery { userRepoMock.createUser(getExampleRequest(user), any(), any(), any()) } returns user
+            coEvery { userRepoMock.createUnconfirmedUser(getExampleRequest(user), any(), any()) } returns user
             every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
             every { emailManagerMock.createVerificationLink(any()) } returns verificationLink
             every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
@@ -71,7 +72,7 @@ class RegisterTest : UserServiceTest() {
             every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
             // The request is cancelled after the user has been stored. Like the database layer, the mock then hits a
             // cancellation check before it returns.
-            coEvery { userRepoMock.createUser(getExampleRequest(user), any(), any(), any()) } coAnswers {
+            coEvery { userRepoMock.createUnconfirmedUser(getExampleRequest(user), any(), any()) } coAnswers {
                 registration.cancel()
                 yield()
                 user
@@ -89,16 +90,18 @@ class RegisterTest : UserServiceTest() {
     @Test
     fun `When undoing the registration fails, then only the exception of the verification email is thrown`() = runTest {
         val user = DataBuilder.createExampleUser(status = UserStatus.ACTIVE_UNCONFIRMED)
+        val emailException = TestSpecificException()
 
         coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
-        coEvery { userRepoMock.createUser(getExampleRequest(user), any(), any(), any()) } returns user
+        coEvery { userRepoMock.createUnconfirmedUser(getExampleRequest(user), any(), any()) } returns user
         every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
         every { emailManagerMock.createVerificationLink(any()) } returns "verification-link"
         every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-        coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws TestSpecificException()
-        coEvery { userRepoMock.deleteUnconfirmedUser(user.id) } throws IllegalStateException("DB unavailable")
+        coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws emailException
+        coEvery { userRepoMock.deleteUnconfirmedUser(user.id) } throws TestSpecificException()
 
         val exception = assertThrows<TestSpecificException> { service.register(getExampleRequest(user)) }
+        assertSame(emailException, exception)
         // The failed undo is logged on its own, so it must not be attached to the rethrown exception, which is
         // logged again by the exception interceptor
         assertEquals(0, exception.suppressed.size)
@@ -115,12 +118,7 @@ class RegisterTest : UserServiceTest() {
 
             coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
             coEvery {
-                userRepoMock.createUser(
-                    getExampleRequest(user),
-                    any(),
-                    UserStatus.ACTIVE_UNCONFIRMED,
-                    capture(tokenSlot),
-                )
+                userRepoMock.createUnconfirmedUser(getExampleRequest(user), any(), capture(tokenSlot))
             } returns user
             every { emailManagerMock.createVerificationLink(any()) } answers {
                 val token = firstArg<String>()
@@ -150,13 +148,11 @@ class RegisterTest : UserServiceTest() {
 
             coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
             every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns true
-            coEvery {
-                userRepoMock.createUser(getExampleRequest(user), any(), UserStatus.ACTIVE, null)
-            } returns user
+            coEvery { userRepoMock.createActiveUser(getExampleRequest(user), any()) } returns user
 
             service.register(getExampleRequest(user))
 
-            coVerify(exactly = 1) { userRepoMock.createUser(getExampleRequest(user), any(), UserStatus.ACTIVE, null) }
+            coVerify(exactly = 1) { userRepoMock.createActiveUser(getExampleRequest(user), any()) }
             coVerify(exactly = 0) { userRepoMock.updateUser(any(), any()) }
             coVerify(exactly = 0) { emailManagerMock.sendVerificationEmail(any(), any()) }
         }
