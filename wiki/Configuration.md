@@ -144,7 +144,8 @@ controlled by the `PROFILE` environment variable or the `AUTH_BYPASS_ENABLED` an
 > [!NOTE]: Restricting Allowed Calls
 >
 > The authentication bypass does not grant unrestricted access. The `authenticationInterceptor` maintains a whitelist of
-> gRPC methods that can be called when `AUTH_BYPASS_ENABLED` is active.
+> gRPC methods (`AUTH_BYPASS_METHODS`) and the REST `RequestContextFilter` a whitelist of routes (`AUTH_BYPASS_ROUTES`)
+> that can be called as the dummy user when `AUTH_BYPASS_ENABLED` is active.
 >
-> To modify this list, update the `AUTH_BYPASS_ENABLED` set in the authenticationInterceptor. Ensure that only endpoints
-> required for local development or testing are permitted to avoid inadvertently bypassing critical authorization logic.
+> To modify these lists, update both sets and keep them in sync. Ensure that only endpoints required for local
+> development or testing are permitted to avoid inadvertently bypassing critical authorization logic.
