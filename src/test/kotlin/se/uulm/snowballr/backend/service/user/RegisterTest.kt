@@ -13,7 +13,6 @@ import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.model.dto.user.User
-import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.email.EmailData
 import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateUserException
@@ -38,21 +37,40 @@ class RegisterTest : UserServiceTest() {
     }
 
     @Test
-    fun `When sending the verification email fails, then a TestSpecificException is thrown`() = runTest {
-        val user = DataBuilder.createExampleUser()
-        val verificationLink = "verification-link"
-        val userData = EmailData.EmailVerification(user.firstName, verificationLink, "tomorrow")
+    fun `When sending the verification email fails, then the new user is deleted and the exception is rethrown`() =
+        runTest {
+            val user = DataBuilder.createExampleUser(status = UserStatus.ACTIVE_UNCONFIRMED)
+            val verificationLink = "verification-link"
+            val userData = EmailData.EmailVerification(user.firstName, verificationLink, "tomorrow")
 
-        coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
-        coEvery { userRepoMock.createUser(getExampleRequest(user), any()) } returns user
-        every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
-        coJustRun { verificationTokenRepoMock.saveVerificationToken(user.id, any()) }
-        every { emailManagerMock.createVerificationLink(any()) } returns verificationLink
-        every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
-        coEvery { emailManagerMock.sendVerificationEmail(user.email, userData) } throws TestSpecificException()
+            coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
+            coEvery { userRepoMock.createUser(getExampleRequest(user), any(), any(), any()) } returns user
+            every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
+            every { emailManagerMock.createVerificationLink(any()) } returns verificationLink
+            every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
+            coEvery { emailManagerMock.sendVerificationEmail(user.email, userData) } throws TestSpecificException()
+            coEvery { userRepoMock.deleteUnconfirmedUser(user.id) } returns true
 
-        assertThrows<TestSpecificException> { service.register(getExampleRequest(user)) }
-    }
+            assertThrows<TestSpecificException> { service.register(getExampleRequest(user)) }
+            coVerify(exactly = 1) { userRepoMock.deleteUnconfirmedUser(user.id) }
+        }
+
+    @Test
+    fun `When undoing the registration fails, then the exception of the verification email is still thrown`() =
+        runTest {
+            val user = DataBuilder.createExampleUser(status = UserStatus.ACTIVE_UNCONFIRMED)
+
+            coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
+            coEvery { userRepoMock.createUser(getExampleRequest(user), any(), any(), any()) } returns user
+            every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
+            every { emailManagerMock.createVerificationLink(any()) } returns "verification-link"
+            every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
+            coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws TestSpecificException()
+            coEvery { userRepoMock.deleteUnconfirmedUser(user.id) } throws IllegalStateException("DB unavailable")
+
+            val exception = assertThrows<TestSpecificException> { service.register(getExampleRequest(user)) }
+            assertThat(exception.suppressed).singleElement().isInstanceOf(IllegalStateException::class.java)
+        }
 
     @Test
     fun `When a user provides valid registration data, then the user is created and a verification email is sent`() =
@@ -64,8 +82,14 @@ class RegisterTest : UserServiceTest() {
             val emailDataSlot = slot<EmailData.EmailVerification>()
 
             coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
-            coEvery { userRepoMock.createUser(getExampleRequest(user), any()) } returns user
-            coJustRun { verificationTokenRepoMock.saveVerificationToken(user.id, capture(tokenSlot)) }
+            coEvery {
+                userRepoMock.createUser(
+                    getExampleRequest(user),
+                    any(),
+                    UserStatus.ACTIVE_UNCONFIRMED,
+                    capture(tokenSlot),
+                )
+            } returns user
             every { emailManagerMock.createVerificationLink(any()) } answers {
                 val token = firstArg<String>()
                 "$testFrontendURL/verifyemail?token=$token"
@@ -87,20 +111,20 @@ class RegisterTest : UserServiceTest() {
         }
 
     @Test
-    fun `When registration auto-verify is enabled, then the user is activated without a verification token or email`() =
+    fun `When registration auto-verify is enabled, then the user is created as active without a token or email`() =
         runTest {
-            val user = DataBuilder.createExampleUser(status = UserStatus.ACTIVE_UNCONFIRMED)
-            val activatedUser = user.copy(status = UserStatus.ACTIVE)
+            val user = DataBuilder.createExampleUser(status = UserStatus.ACTIVE)
 
             coEvery { userRepoMock.doesUserExistByEmail(user.email) } returns false
-            coEvery { userRepoMock.createUser(getExampleRequest(user), any()) } returns user
             every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns true
-            coEvery { userRepoMock.updateUser(activatedUser, setOf(UserField.STATUS)) } returns activatedUser
+            coEvery {
+                userRepoMock.createUser(getExampleRequest(user), any(), UserStatus.ACTIVE, null)
+            } returns user
 
             service.register(getExampleRequest(user))
 
-            coVerify(exactly = 1) { userRepoMock.updateUser(activatedUser, setOf(UserField.STATUS)) }
-            coVerify(exactly = 0) { verificationTokenRepoMock.saveVerificationToken(any(), any()) }
+            coVerify(exactly = 1) { userRepoMock.createUser(getExampleRequest(user), any(), UserStatus.ACTIVE, null) }
+            coVerify(exactly = 0) { userRepoMock.updateUser(any(), any()) }
             coVerify(exactly = 0) { emailManagerMock.sendVerificationEmail(any(), any()) }
         }
 }

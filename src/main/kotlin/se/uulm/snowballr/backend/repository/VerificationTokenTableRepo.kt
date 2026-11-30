@@ -52,15 +52,8 @@ class VerificationTokenTableRepo(
     private val envReader: EnvReader,
 ) : IVerificationTokenTableRepo {
     override suspend fun saveVerificationToken(userId: UUID, token: String) {
-        val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
-        val expirationDate = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays)
-
         db.query {
-            VerificationTokenTable.insertAndGet(ResultRow::toVerificationToken) {
-                it[VerificationTokenTable.userId] = userId
-                it[VerificationTokenTable.token] = token
-                it[VerificationTokenTable.expiresAt] = expirationDate
-            }
+            insertVerificationToken(userId, token, envReader)
         }
     }
 
@@ -84,5 +77,23 @@ class VerificationTokenTableRepo(
         }
 
         logger.info { "Deleted $deletedTokens expired verification tokens." }
+    }
+}
+
+/**
+ * Inserts the verification [token] for the user with the given [userId]. The token expires after the lifetime
+ * configured in the [envReader].
+ *
+ * This must be called inside a transaction. It is shared so that a token can be saved together with other writes, e.g.,
+ * in the same transaction that creates the user.
+ */
+internal fun insertVerificationToken(userId: UUID, token: String, envReader: EnvReader): VerificationToken {
+    val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
+    val expirationDate = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays)
+
+    return VerificationTokenTable.insertAndGet(ResultRow::toVerificationToken) {
+        it[VerificationTokenTable.userId] = userId
+        it[VerificationTokenTable.token] = token
+        it[VerificationTokenTable.expiresAt] = expirationDate
     }
 }

@@ -1,11 +1,14 @@
 package se.uulm.snowballr.backend.integration.regression
 
+import io.mockk.coEvery
+import io.mockk.every
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.integration.IntegrationTest
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
@@ -13,6 +16,7 @@ import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
 import se.uulm.snowballr.backend.model.outgoing.paper.PaperResponse
 
 class RegressionTest : IntegrationTest() {
@@ -74,4 +78,24 @@ class RegressionTest : IntegrationTest() {
                 projectPaperService.getProjectPaperByRelativeId(project.id, projectPaper.localPaperId)
             }
         }
+
+    @Test
+    fun `When sending the verification email fails during registration, then the user can register again`() = runTest {
+        val user = DataBuilder.createExampleUser(email = "retrying.user@example.com")
+        val request = RegisterRequest(
+            firstName = user.firstName,
+            lastName = user.lastName,
+            email = user.email,
+            password = "SecureP@ssw0rd!",
+        )
+        coEvery { emailManagerMock.createVerificationLink(any()) } returns "https://example.com/verify"
+        every { envReaderMock.env.lifetime.verificationTokenLifeTimeInDays } returns 1
+        coEvery { emailManagerMock.sendVerificationEmail(user.email, any()) } throws IllegalStateException("SMTP")
+
+        assertThrows<IllegalStateException> { userService.register(request) }
+
+        // Registers the same email again with a working mail server and verifies the account
+        val registeredUser = addUser(user)
+        assertEquals(UserStatus.ACTIVE, registeredUser.status)
+    }
 }

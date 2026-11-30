@@ -20,6 +20,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
+import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.IdentifierType
 import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
@@ -98,9 +99,17 @@ interface IUserTableRepo {
      *
      * @param request The registration request containing user details such as email, first name, and last name.
      * @param passwordHash The hashed password for the user.
+     * @param status The status the user is created with.
+     * @param verificationToken An optional verification token for the user. If it is passed, it is saved in the same
+     * transaction as the user, so either both or neither are stored.
      * @return The created [User] object representing the newly registered user.
      */
-    suspend fun createUser(request: RegisterRequest, passwordHash: String): User
+    suspend fun createUser(
+        request: RegisterRequest,
+        passwordHash: String,
+        status: UserStatus,
+        verificationToken: String? = null,
+    ): User
 
     /**
      * Updates an existent user in the database with the provided new information.
@@ -110,6 +119,18 @@ interface IUserTableRepo {
      * @return The updated [User] object reflecting the changes from the [userData].
      */
     suspend fun updateUser(userData: User, fields: Set<UserField>): User
+
+    /**
+     * Hard-deletes the user with the given [id] if their status is still [UserStatus.ACTIVE_UNCONFIRMED]. Their
+     * verification token is deleted with them.
+     *
+     * This undoes a registration that could not be completed. A user who has confirmed their email address in the
+     * meantime is kept.
+     *
+     * @param id The ID of the user to delete.
+     * @return Whether the user was deleted.
+     */
+    suspend fun deleteUnconfirmedUser(id: UUID): Boolean
 
     /**
      * Performs a soft-delete meaning the user with the given [id] is not removed from the database, but only the
@@ -161,10 +182,12 @@ interface IUserTableRepo {
  * concrete methods for CRUD operations on user records within the database.
  *
  * @param db The database abstraction used for executing queries within a transaction.
+ * @param envReader The environment reader that provides access to configuration values.
  */
 @Suppress("TooManyFunctions")
 class UserTableRepo(
     private val db: IDatabase,
+    private val envReader: EnvReader,
 ) : IUserTableRepo {
     companion object {
         private const val MAXIMUM_NUMBER_OF_INVITE_CANDIDATES = 10
@@ -212,6 +235,13 @@ class UserTableRepo(
         false
     }
 
+    override suspend fun deleteUnconfirmedUser(id: UUID): Boolean = db.query {
+        val deletedRows = UserTable.deleteWhere {
+            (UserTable.id eq id) and (status eq UserStatus.ACTIVE_UNCONFIRMED)
+        }
+        deletedRows > 0
+    }
+
     override suspend fun getUserById(id: UUID): Result<User> = db.query {
         getEntityByKeyAsResult(::getUserByIdOrNull, EntityType.USER, id)
     }
@@ -251,15 +281,24 @@ class UserTableRepo(
                 .map(ResultRow::toUser)
         }
 
-    override suspend fun createUser(request: RegisterRequest, passwordHash: String): User = db.query {
-        UserTable.insertAndGet(ResultRow::toUser) {
+    override suspend fun createUser(
+        request: RegisterRequest,
+        passwordHash: String,
+        status: UserStatus,
+        verificationToken: String?,
+    ): User = db.query {
+        val user = UserTable.insertAndGet(ResultRow::toUser) {
             it[email] = request.email
             it[firstName] = request.firstName
             it[lastName] = request.lastName
             it[UserTable.passwordHash] = passwordHash
             it[role] = UserRole.DEFAULT
-            it[status] = UserStatus.ACTIVE_UNCONFIRMED
+            it[UserTable.status] = status
         }
+        if (verificationToken != null) {
+            insertVerificationToken(user.id, verificationToken, envReader)
+        }
+        user
     }
 
     @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod")
