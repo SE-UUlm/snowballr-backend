@@ -39,6 +39,8 @@ fetcher_information = FetcherInformation(
     },
 )
 
+external_id_type: str = "OPEN_ALEX"
+
 base_url = "https://api.openalex.org"
 fields = "id,ids,title,publication_year,authorships,primary_location,abstract_inverted_index"
 
@@ -90,7 +92,7 @@ def backward_references(paper: Paper, options: dict[str, str]) -> list[Paper]:
 
 def _construct_paper_id(paper: Paper, options: dict[str, str]) -> Optional[str]:
     for external_id in paper.external_ids:
-        if external_id.type == "OPEN_ALEX":
+        if external_id.type == external_id_type:
             return _short_openalex_id(external_id.value)
 
     # Retrieve paper by other external IDs to get the OpenAlex ID
@@ -207,7 +209,7 @@ def _paper_from_response(res) -> Paper:
     external_ids = _external_ids_from_response(res)
 
     if (paper_id := res.get("id")) is not None:
-        external_ids.append(ExternalId("OPEN_ALEX", _short_openalex_id(paper_id)))
+        external_ids.append(ExternalId(external_id_type, _short_openalex_id(paper_id)))
 
     authors = [
         _author_from_response(authorship["author"])

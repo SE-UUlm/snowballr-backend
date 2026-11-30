@@ -40,6 +40,7 @@ fetcher_information = FetcherInformation(
     },
 )
 
+external_id_type: str = "SEMANTIC_SCHOLAR"
 corpus_id_metadata_key: str = "SemanticScholarCorpusId"
 
 base_url = "https://api.semanticscholar.org/graph/v1"
@@ -118,7 +119,7 @@ def _construct_paper_id(paper: Paper) -> Optional[str]:
     metadata = paper.fetcher_metadata
     ext_id_map = {ext.type: ext.value for ext in paper.external_ids}
 
-    if (s2_id := ext_id_map.get("SEMANTIC_SCHOLAR")) is not None:
+    if (s2_id := ext_id_map.get(external_id_type)) is not None:
         return s2_id
 
     if (s2_corpus_id := metadata.get(corpus_id_metadata_key)) is not None:
@@ -171,7 +172,7 @@ def _paper_from_response(res) -> Paper:
     metadata = {}
     paper_id = res["paperId"]
     if paper_id is not None:
-        external_ids.append(ExternalId("SEMANTIC_SCHOLAR", paper_id))
+        external_ids.append(ExternalId(external_id_type, paper_id))
     corpus_id = res["corpusId"]
     if corpus_id is not None:
         metadata[corpus_id_metadata_key] = str(corpus_id)

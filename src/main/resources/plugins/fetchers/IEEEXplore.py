@@ -37,6 +37,8 @@ fetcher_information = FetcherInformation(
     },
 )
 
+external_id_type: str = "IEEE_XPLORE"
+
 base_url = "https://ieeexploreapi.ieee.org/api/v1"
 
 # IEEE Xplore allows 10 calls per second by default.
@@ -82,7 +84,7 @@ def forward_references(paper: Paper, options: dict[str, str]) -> list[Paper]:
 
 def _article_number(paper: Paper) -> Optional[str]:
     for external_id in paper.external_ids:
-        if external_id.type == "IEEE_XPLORE":
+        if external_id.type == external_id_type:
             return external_id.value
 
     return None
@@ -158,7 +160,7 @@ def _paper_from_response(res: dict[str, Any]) -> Paper:
     ]
 
     article_number = str(res["article_number"])
-    external_ids = [ExternalId("IEEE_XPLORE", article_number)]
+    external_ids = [ExternalId(external_id_type, article_number)]
     if (doi := res.get("doi")) is not None:
         external_ids.append(ExternalId("DOI", doi))
 
