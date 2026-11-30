@@ -174,6 +174,16 @@ class AccessControlIntegrationTest : IntegrationTest() {
                 }
             }
         }
+
+        @Test
+        fun `When a non-member requests invite candidates for a project, then access is denied`() = runTest {
+            val project = projectService.createProject(CreateProjectRequest(name = "Private Project"))
+            val outsider = addUser(DataBuilder.createExampleUser(email = "outsider@example.com"))
+
+            actAsUser(outsider.id) {
+                assertThrows<UnauthorizedException> { invitationService.getInviteCandidates(project.id, "member") }
+            }
+        }
     }
 
     @Nested
