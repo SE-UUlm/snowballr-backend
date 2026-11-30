@@ -41,7 +41,7 @@ class CreateReviewTest : ReviewServiceTest() {
     private val project = DataBuilder.createExampleProject(
         reviewDecisionMatrix = DataBuilder.createExampleReviewDecisionMatrix(),
     )
-    private val projectPaperId = UUID.randomUUID()
+    private val paperId = UUID.randomUUID()
     private val decision = ReviewDecision.ACCEPTED
     private val defaultCriterion = UUID.randomUUID()
     private val defaultProjectCriterion = DataBuilder.createExampleProjectCriterion(
@@ -51,13 +51,14 @@ class CreateReviewTest : ReviewServiceTest() {
     private val selectedCriteriaIds = listOf<UUID>(defaultCriterion)
 
     private val validCreateReviewRequest = CreateReviewRequest(
-        projectPaperId = projectPaperId,
+        projectId = project.id,
+        paperId = paperId,
         decision = decision,
         selectedCriteriaIds = selectedCriteriaIds,
     )
 
     fun failingFunctions(): Stream<Arguments?> = Stream.of(
-        Arguments.of(projectPaperRepoMock::getProjectPaperById),
+        Arguments.of(projectPaperRepoMock::getProjectPaper),
         Arguments.of(reviewAccessCheckerMock::isAllowedToCreateReview),
         Arguments.of(projectRepoMock::getProjectById),
     )
@@ -89,26 +90,19 @@ class CreateReviewTest : ReviewServiceTest() {
     ) {
         val currentUser = DataBuilder.createExampleUser(id = userId)
         val projectPaper = DataBuilder.createExampleProjectPaper(
-            id = projectPaperId,
+            paperId = paperId,
             projectId = project.id,
             decision = initialPaperDecision,
         )
         val review = DataBuilder.createExampleReview(
-            projectPaperId = projectPaperId,
+            projectId = project.id,
+            paperId = paperId,
             decision = decision,
             userId = currentUser.id,
         )
         val projectResult = Result.success(project)
 
         mockCurrentUser(currentUser)
-
-        if (failAt == projectPaperRepoMock::getProjectPaperById) {
-            coEvery {
-                projectPaperRepoMock.getProjectPaperById(projectPaperId)
-            } returns Result.failure(TestSpecificException())
-            return
-        }
-        coEvery { projectPaperRepoMock.getProjectPaperById(projectPaperId) } returns Result.success(projectPaper)
 
         if (stopBefore == projectRepoMock::getProjectById) {
             return
@@ -130,18 +124,26 @@ class CreateReviewTest : ReviewServiceTest() {
         }
         coJustRun { reviewAccessCheckerMock.isAllowedToCreateReview(currentUser, project.id, projectResult) }
 
+        if (failAt == projectPaperRepoMock::getProjectPaper) {
+            coEvery {
+                projectPaperRepoMock.getProjectPaper(project.id, paperId)
+            } returns Result.failure(TestSpecificException())
+            return
+        }
+        coEvery { projectPaperRepoMock.getProjectPaper(project.id, paperId) } returns Result.success(projectPaper)
+
         if (stopBefore == reviewRepoMock::getAllReviewsForProjectPaper) {
             return
         }
-        coEvery { reviewRepoMock.getAllReviewsForProjectPaper(projectPaperId) } returns existingReviews
+        coEvery { reviewRepoMock.getAllReviewsForProjectPaper(project.id, paperId) } returns existingReviews
         if (stopBefore == reviewRepoMock::createReview) {
             return
         }
         coEvery {
-            reviewRepoMock.createReview(validCreateReviewRequest, project.id, currentUser.id)
+            reviewRepoMock.createReview(validCreateReviewRequest, currentUser.id)
         } returns Result.success(review)
         coEvery { criterionRepoMock.getAllProjectCriteria(project.id) } returns listOf(defaultProjectCriterion)
-        coJustRun { projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, updatedPaperDecision) }
+        coJustRun { projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, updatedPaperDecision) }
         if (project.status != ProjectStatus.ACTIVE_LOCKED) {
             coJustRun {
                 projectRepoMock.updateProject(getUpdateProjectStatusRequest(project.id), setOf(ProjectField.STATUS))
@@ -158,7 +160,7 @@ class CreateReviewTest : ReviewServiceTest() {
         mockCreateReview(failAt = failAt)
 
         assertThrows<TestSpecificException> { service.createReview(validCreateReviewRequest) }
-        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any(), any()) }
+        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any()) }
     }
 
     @Test
@@ -179,15 +181,16 @@ class CreateReviewTest : ReviewServiceTest() {
     @Test
     fun `When a user already reviewed the project paper, then a DuplicateReviewException is thrown`() = runTest {
         val firstReview = DataBuilder.createExampleReview(
-            projectPaperId = projectPaperId,
+            projectId = project.id,
+            paperId = paperId,
             decision = decision,
             userId = userId,
         )
         mockCreateReview(stopBefore = reviewRepoMock::getAllReviewsForProjectPaper)
-        coEvery { reviewRepoMock.getAllReviewsForProjectPaper(projectPaperId) } returns listOf(firstReview)
+        coEvery { reviewRepoMock.getAllReviewsForProjectPaper(project.id, paperId) } returns listOf(firstReview)
 
         assertThrows<DuplicateReviewException> { service.createReview(validCreateReviewRequest) }
-        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any(), any()) }
+        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any()) }
     }
 
     @Test
@@ -198,14 +201,15 @@ class CreateReviewTest : ReviewServiceTest() {
         )
 
         assertThrows<FailedPreconditionException> { service.createReview(validCreateReviewRequest) }
-        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any(), any()) }
+        coVerify(exactly = 0) { reviewRepoMock.createReview(any(), any()) }
     }
 
     @Test
     fun `When another user reviewed the project paper but not finally decided it, then the paper decision is updated accordingly to the review decision matrix`() =
         runTest {
             val reviewByAnotherUser = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = decision,
                 userId = UUID.randomUUID(),
             )
@@ -218,7 +222,7 @@ class CreateReviewTest : ReviewServiceTest() {
             service.createReview(validCreateReviewRequest)
 
             coVerify(exactly = 1) {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.ACCEPTED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.ACCEPTED)
             }
         }
 
@@ -226,12 +230,14 @@ class CreateReviewTest : ReviewServiceTest() {
     fun `When the paper is not finally decided after the required number of reviews, then the paper is only accepted if the next review is an acceptance`() =
         runTest {
             val firstReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.MAYBE,
                 userId = UUID.randomUUID(),
             )
             val secondReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.MAYBE,
                 userId = UUID.randomUUID(),
             )
@@ -244,7 +250,7 @@ class CreateReviewTest : ReviewServiceTest() {
             service.createReview(validCreateReviewRequest)
 
             coVerify(exactly = 1) {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.ACCEPTED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.ACCEPTED)
             }
         }
 
@@ -261,6 +267,7 @@ class CreateReviewTest : ReviewServiceTest() {
                 ),
             )
             val project = DataBuilder.createExampleProject(
+                id = project.id,
                 reviewDecisionMatrix = DataBuilder.createExampleReviewDecisionMatrix(
                     numberOfReviewers = 1,
                     patterns = listOf(declinePattern),
@@ -271,7 +278,8 @@ class CreateReviewTest : ReviewServiceTest() {
             service.createReview(validCreateReviewRequest)
             coVerify(exactly = 1) {
                 projectPaperRepoMock.updateProjectPaperDecision(
-                    projectPaperId,
+                    project.id,
+                    paperId,
                     PaperDecision.IN_REVIEW,
                 )
             }
@@ -287,7 +295,8 @@ class CreateReviewTest : ReviewServiceTest() {
                 category = CriterionCategory.HARD_EXCLUSION,
             )
             val review = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.DECLINED,
                 userId = userId,
             )
@@ -298,17 +307,13 @@ class CreateReviewTest : ReviewServiceTest() {
 
             mockCreateReview(stopBefore = reviewRepoMock::createReview)
             coEvery {
-                reviewRepoMock.createReview(
-                    createReviewRequest,
-                    project.id,
-                    userId,
-                )
+                reviewRepoMock.createReview(createReviewRequest, userId)
             } returns Result.success(review)
             coEvery {
                 criterionRepoMock.getAllProjectCriteria(project.id)
             } returns listOf(exclusionCriterion, hardExclusionCriterion)
             coJustRun {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.DECLINED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.DECLINED)
             }
             coJustRun {
                 projectRepoMock.updateProject(getUpdateProjectStatusRequest(project.id), setOf(ProjectField.STATUS))
@@ -317,7 +322,7 @@ class CreateReviewTest : ReviewServiceTest() {
             service.createReview(createReviewRequest)
 
             coVerify(exactly = 1) {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.DECLINED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.DECLINED)
             }
         }
 
@@ -325,20 +330,24 @@ class CreateReviewTest : ReviewServiceTest() {
     fun `When required review count is exceeded and the latest review is REVIEW_DECISION_DECLINED, then final paper decision is REVIEW_DECISION_DECLINED`() =
         runTest {
             val project = DataBuilder.createExampleProject(
+                id = project.id,
                 reviewDecisionMatrix = DataBuilder.createExampleReviewDecisionMatrix(numberOfReviewers = 2),
             )
             val firstReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.MAYBE,
                 userId = UUID.randomUUID(),
             )
             val secondReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.ACCEPTED,
                 userId = UUID.randomUUID(),
             )
             val declineReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.DECLINED,
                 userId = userId,
             )
@@ -350,15 +359,11 @@ class CreateReviewTest : ReviewServiceTest() {
                 stopBefore = reviewRepoMock::createReview,
             )
             coEvery {
-                reviewRepoMock.createReview(
-                    createReviewRequest,
-                    project.id,
-                    userId,
-                )
+                reviewRepoMock.createReview(createReviewRequest, userId)
             } returns Result.success(declineReview)
             coEvery { criterionRepoMock.getAllProjectCriteria(project.id) } returns listOf(defaultProjectCriterion)
             coJustRun {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.DECLINED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.DECLINED)
             }
             coJustRun {
                 projectRepoMock.updateProject(getUpdateProjectStatusRequest(project.id), setOf(ProjectField.STATUS))
@@ -366,7 +371,7 @@ class CreateReviewTest : ReviewServiceTest() {
 
             service.createReview(createReviewRequest)
             coVerify(exactly = 1) {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.DECLINED)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.DECLINED)
             }
         }
 
@@ -377,7 +382,8 @@ class CreateReviewTest : ReviewServiceTest() {
                 category = CriterionCategory.HARD_EXCLUSION,
             )
             val acceptedReview = DataBuilder.createExampleReview(
-                projectPaperId = projectPaperId,
+                projectId = project.id,
+                paperId = paperId,
                 decision = ReviewDecision.ACCEPTED,
                 userId = userId,
             )
@@ -388,17 +394,13 @@ class CreateReviewTest : ReviewServiceTest() {
 
             mockCreateReview(stopBefore = reviewRepoMock::createReview)
             coEvery {
-                reviewRepoMock.createReview(
-                    createReviewRequest,
-                    project.id,
-                    userId,
-                )
+                reviewRepoMock.createReview(createReviewRequest, userId)
             } returns Result.success(acceptedReview)
             coEvery {
                 criterionRepoMock.getAllProjectCriteria(project.id)
             } returns listOf(defaultProjectCriterion, hardExclusionCriterion)
             coJustRun {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.IN_REVIEW)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.IN_REVIEW)
             }
             coJustRun {
                 projectRepoMock.updateProject(getUpdateProjectStatusRequest(project.id), setOf(ProjectField.STATUS))
@@ -406,7 +408,7 @@ class CreateReviewTest : ReviewServiceTest() {
 
             service.createReview(createReviewRequest)
             coVerify(exactly = 1) {
-                projectPaperRepoMock.updateProjectPaperDecision(projectPaperId, PaperDecision.IN_REVIEW)
+                projectPaperRepoMock.updateProjectPaperDecision(project.id, paperId, PaperDecision.IN_REVIEW)
             }
         }
 
@@ -431,11 +433,11 @@ class CreateReviewTest : ReviewServiceTest() {
             )
             mockCreateReview(stopBefore = reviewRepoMock::createReview)
             coEvery {
-                reviewRepoMock.createReview(createReviewRequest, project.id, userId)
+                reviewRepoMock.createReview(createReviewRequest, userId)
             } returns Result.failure(CriteriaNotInProjectException(listOf(foreignCriterionId), project.id))
 
             assertThrows<CriteriaNotInProjectException> { service.createReview(createReviewRequest) }
-            coVerify(exactly = 0) { projectPaperRepoMock.updateProjectPaperDecision(any(), any()) }
+            coVerify(exactly = 0) { projectPaperRepoMock.updateProjectPaperDecision(any(), any(), any()) }
             coVerify(exactly = 0) { projectRepoMock.updateProject(any(), any()) }
         }
 }

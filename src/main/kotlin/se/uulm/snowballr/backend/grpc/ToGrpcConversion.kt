@@ -213,7 +213,6 @@ fun ProjectInformation.toGrpc(): ProjectOuterClass.Project.Information =
         .build()
 
 fun ProjectPaperResponse.toGrpc(): ProjectOuterClass.Project.Paper = ProjectOuterClass.Project.Paper.newBuilder()
-    .setId(this.id.toString())
     .setPaper(this.paper.toGrpc())
     .setStage(this.stage.toLong())
     .setDecision(this.decision.toGrpc())
@@ -233,12 +232,6 @@ fun ReviewResponse.toGrpc(): ReviewOuterClass.Review = ReviewOuterClass.Review
     .setUserId(userId.toString())
     .setDecision(decision.toGrpc())
     .addAllSelectedCriteriaIds(selectedCriteriaIds.map { it.toString() })
-    .build()
-
-@JvmName("toGrpcReviewList")
-fun List<ReviewResponse>.toGrpc(): ReviewOuterClass.Review.List = ReviewOuterClass.Review.List
-    .newBuilder()
-    .addAllReviews(this.map { it.toGrpc() })
     .build()
 
 fun FileExport.toGrpc(): Export.ExportResponse = Export.ExportResponse.newBuilder()

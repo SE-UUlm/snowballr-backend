@@ -25,7 +25,8 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
     private suspend fun reviewPaper(projectPaper: ProjectPaperResponse, decision: ReviewDecision) =
         reviewService.createReview(
             CreateReviewRequest(
-                projectPaperId = projectPaper.id,
+                projectId = projectPaper.projectId,
+                paperId = projectPaper.paper.id,
                 decision = decision,
                 selectedCriteriaIds = emptyList(),
             ),
@@ -96,7 +97,7 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
             val fetched = projectPaperService.getProjectPaperByRelativeId(project.id, added.localPaperId)
 
-            assertEquals(added.id, fetched.id)
+            assertEquals(added.paper.id, fetched.paper.id)
         }
 
         @Test
@@ -108,8 +109,8 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
             val fetchedA = projectPaperService.getProjectPaperByRelativeId(project.id, ppA.localPaperId)
             val fetchedB = projectPaperService.getProjectPaperByRelativeId(project.id, ppB.localPaperId)
 
-            assertEquals(ppA.id, fetchedA.id)
-            assertEquals(ppB.id, fetchedB.id)
+            assertEquals(ppA.paper.id, fetchedA.paper.id)
+            assertEquals(ppB.paper.id, fetchedB.paper.id)
         }
     }
 
@@ -131,7 +132,7 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
             val toReview = projectPaperService.getPapersToReviewForProject(project.id)
 
-            assertTrue(toReview.any { it.id == pp.id })
+            assertTrue(toReview.any { it.paper.id == pp.paper.id })
         }
 
         @Test
@@ -143,7 +144,7 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
             val toReview = projectPaperService.getPapersToReviewForProject(project.id)
 
-            assertFalse(toReview.any { it.id == pp.id })
+            assertFalse(toReview.any { it.paper.id == pp.paper.id })
         }
 
         @Test
@@ -163,7 +164,7 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
                 val toReview = projectPaperService.getPapersToReviewForProject(project.id)
 
-                assertFalse(toReview.any { it.id == pp.id })
+                assertFalse(toReview.any { it.paper.id == pp.paper.id })
             }
 
         @Test
@@ -177,8 +178,8 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
                 val toReview = projectPaperService.getPapersToReviewForProject(project.id)
 
-                assertFalse(toReview.any { it.id == ppA.id })
-                assertTrue(toReview.any { it.id == ppB.id })
+                assertFalse(toReview.any { it.paper.id == ppA.paper.id })
+                assertTrue(toReview.any { it.paper.id == ppB.paper.id })
             }
     }
 
@@ -192,9 +193,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
                 val ppB = addToProject(project, createPaper("B"))
                 addToProject(project, createPaper("C"))
 
-                val next = projectPaperService.getNextPaper(ppA.id)
+                val next = projectPaperService.getNextPaper(ppA.projectId, ppA.paper.id)
 
-                assertEquals(ppB.id, next.id)
+                assertEquals(ppB.paper.id, next.paper.id)
             }
 
         @Test
@@ -205,9 +206,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
                 val ppB = addToProject(project, createPaper("B"))
                 val ppC = addToProject(project, createPaper("C"))
 
-                val previous = projectPaperService.getPreviousPaper(ppC.id)
+                val previous = projectPaperService.getPreviousPaper(ppC.projectId, ppC.paper.id)
 
-                assertEquals(ppB.id, previous.id)
+                assertEquals(ppB.paper.id, previous.paper.id)
             }
 
         @Test
@@ -215,7 +216,7 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
             val project = projectService.createProject(CreateProjectRequest(name = "Test Project"))
             val ppA = addToProject(project, createPaper())
 
-            assertThrows<FailedPreconditionException> { projectPaperService.getNextPaper(ppA.id) }
+            assertThrows<FailedPreconditionException> { projectPaperService.getNextPaper(ppA.projectId, ppA.paper.id) }
         }
 
         @Test
@@ -223,7 +224,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
             val project = projectService.createProject(CreateProjectRequest(name = "Test Project"))
             val ppA = addToProject(project, createPaper())
 
-            assertThrows<FailedPreconditionException> { projectPaperService.getPreviousPaper(ppA.id) }
+            assertThrows<FailedPreconditionException> {
+                projectPaperService.getPreviousPaper(ppA.projectId, ppA.paper.id)
+            }
         }
     }
 
@@ -235,9 +238,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
             val ppA = addToProject(project, createPaper("A"))
             val ppB = addToProject(project, createPaper("B"))
 
-            val next = projectPaperService.getNextPaperToReview(ppA.id)
+            val next = projectPaperService.getNextPaperToReview(ppA.projectId, ppA.paper.id)
 
-            assertEquals(ppB.id, next.id)
+            assertEquals(ppB.paper.id, next.paper.id)
         }
 
         @Test
@@ -246,7 +249,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
                 val project = projectService.createProject(CreateProjectRequest(name = "Test Project"))
                 val ppA = addToProject(project, createPaper())
 
-                assertThrows<FailedPreconditionException> { projectPaperService.getNextPaperToReview(ppA.id) }
+                assertThrows<FailedPreconditionException> {
+                    projectPaperService.getNextPaperToReview(ppA.projectId, ppA.paper.id)
+                }
             }
 
         @Test
@@ -258,7 +263,9 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
                 reviewPaper(ppB, ReviewDecision.ACCEPTED)
 
-                assertThrows<FailedPreconditionException> { projectPaperService.getNextPaperToReview(ppA.id) }
+                assertThrows<FailedPreconditionException> {
+                    projectPaperService.getNextPaperToReview(ppA.projectId, ppA.paper.id)
+                }
             }
     }
 }
