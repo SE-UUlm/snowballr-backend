@@ -19,7 +19,7 @@ kotlinx-kover = "0.9.11"
 protobuf = "0.10.0"
 grpc-kotlin = "1.5.0"
 # Must match the grpc-java version managed by Spring Boot (spring-boot-dependencies), since gRPC artifacts must share a version
-grpc = "1.84.1"
+grpc = "1.86.0"
 protobuf-kotlin = "4.36.2"
 shadow-jar = "9.6.1"
 archunit = "1.5.1"
