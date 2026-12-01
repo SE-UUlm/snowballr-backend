@@ -16,6 +16,7 @@ import se.uulm.snowballr.backend.auth.REFRESH_TOKEN_COOKIE_NAME
 import se.uulm.snowballr.backend.context.RequestContext
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.auth.AuthenticationStatus
+import se.uulm.snowballr.backend.rest.controllers.Routes
 
 class RequestContextFilter(
     private val authenticationManager: IAuthenticationManager,
@@ -30,7 +31,9 @@ class RequestContextFilter(
         val context = RequestContext()
 
         when {
-            envReader.env.miscellaneous.authBypassEnabled -> {
+            // Like gRPC's AUTH_BYPASS_METHODS, only whitelisted routes run as the dummy user. Every other request
+            // stays unauthenticated: public routes still work, all others are answered 401 by SecurityConfig.
+            envReader.env.miscellaneous.authBypassEnabled -> if (isAuthBypassRoute(request)) {
                 context.userId = DummyUser.id
                 context.authStatus = AuthenticationStatus.AUTHENTICATED
             }
@@ -69,6 +72,11 @@ class RequestContextFilter(
         authenticationManager
             .authenticate(accessToken, refreshToken, skipRefresh = false, requestContext = context)
             .onSuccess { claims -> context.userId = claims.userId }
+    }
+
+    private fun isAuthBypassRoute(request: HttpServletRequest): Boolean {
+        val path = request.requestURI.removePrefix(request.contextPath)
+        return AUTH_BYPASS_ROUTES.any { (method, route) -> request.method == method.name() && path == route }
     }
 
     private fun passesCsrfDefenseInDepthCheck(request: HttpServletRequest): Boolean {
@@ -112,5 +120,11 @@ class RequestContextFilter(
         val SAFE_HTTP_METHODS = setOf(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS, HttpMethod.TRACE)
             .map { it.name() }
             .toSet()
+
+        /**
+         * The routes the dummy user may call when `AUTH_BYPASS_ENABLED` is active, mirroring gRPC's
+         * `AUTH_BYPASS_METHODS`. Keep both lists in sync.
+         */
+        val AUTH_BYPASS_ROUTES = setOf(HttpMethod.GET to "${Routes.AUTH_ROUTE}/status")
     }
 }
