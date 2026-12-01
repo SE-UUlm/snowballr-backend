@@ -36,7 +36,7 @@ ben-manes-versions = "0.66.0"
 spring-boot = "4.1.2"
 spring-dep-man = "1.1.7"
 springdoc = "3.2.0"
-openapi-generator = "7.26.0"
+openapi-generator = "7.28.0"
 
 [libraries]
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
