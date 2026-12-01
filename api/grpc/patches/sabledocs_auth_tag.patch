@@ -2,7 +2,7 @@ diff --git a/proto_descriptor_parser.py b/proto_descriptor_parser.py
 index 062dc84..b7ac025 100644
 --- a/proto_descriptor_parser.py
 +++ b/proto_descriptor_parser.py
-@@ -228,6 +228,7 @@ def parse_service_method(service_method: MethodDescriptorProto, ctx: ParseContex
+@@ -230,6 +230,7 @@ def parse_service_method(service_method: MethodDescriptorProto, ctx: ParseContex
      sm = ServiceMethod()
      sm.name = service_method.name
      sm.description = ctx.config.comments_parser.ParseServiceMethod(ctx.GetComments())

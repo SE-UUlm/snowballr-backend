@@ -2,7 +2,7 @@ diff --git a/proto_descriptor_parser.py b/proto_descriptor_parser.py
 index 062dc84..e15986e 100644
 --- a/proto_descriptor_parser.py
 +++ b/proto_descriptor_parser.py
-@@ -275,11 +275,11 @@ def parse_services(services: Sequence[ServiceDescriptorProto], ctx: ParseContext
+@@ -277,11 +277,11 @@ def parse_services(services: Sequence[ServiceDescriptorProto], ctx: ParseContext
  
  
  def extract_package_name_from_full_name(full_type_name: str):
