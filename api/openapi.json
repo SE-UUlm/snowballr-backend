@@ -292,7 +292,11 @@
                             "$ref": "#/components/schemas/DecisionMatrixPatternEntry"
                         }
                     }
-                }
+                },
+                "required": [
+                    "decision",
+                    "entries"
+                ]
             },
             "DecisionMatrixPatternEntry": {
                 "type": "object",
@@ -309,7 +313,11 @@
                         "type": "integer",
                         "format": "int32"
                     }
-                }
+                },
+                "required": [
+                    "count",
+                    "decision"
+                ]
             },
             "ProjectResponse": {
                 "type": "object",
@@ -393,7 +401,11 @@
                             "$ref": "#/components/schemas/DecisionMatrixPattern"
                         }
                     }
-                }
+                },
+                "required": [
+                    "numberOfReviewers",
+                    "patterns"
+                ]
             },
             "LoginRequest": {
                 "type": "object",
