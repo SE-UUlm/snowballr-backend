@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.gradle \
     gradle shadowJar --no-daemon --stacktrace
 
 # Stage 2: Provide uv binary
-FROM ghcr.io/astral-sh/uv:0.13.6 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.12 AS uv
 
 # Stage 3: Generate the gRPC API documentation (static HTML, served by the backend under /grpc-docs)
 # The sabledocs image is amd64-only; its output is architecture-independent, so always run it on the build platform.
