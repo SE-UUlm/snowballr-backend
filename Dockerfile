@@ -25,7 +25,7 @@ FROM ghcr.io/astral-sh/uv:0.13.12 AS uv
 
 # Stage 3: Generate the gRPC API documentation (static HTML, served by the backend under /grpc-docs)
 # The sabledocs image is amd64-only; its output is architecture-independent, so always run it on the build platform.
-FROM --platform=$BUILDPLATFORM markvincze/sabledocs:0.16.893-slim AS grpc-docs
+FROM --platform=$BUILDPLATFORM markvincze/sabledocs:0.19.1050-slim AS grpc-docs
 
 WORKDIR /build
 COPY api/grpc/sabledocs.toml ./
