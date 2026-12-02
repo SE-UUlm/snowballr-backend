@@ -19,5 +19,13 @@ data class UpdateCriterionRequest(
             description = criterion.description,
             category = criterion.category,
         )
+
+        fun fromCriterionRequestBody(criterionId: UUID, body: UpdateCriterionRequestBody) = UpdateCriterionRequest(
+            criterionId = criterionId,
+            tag = body.tag,
+            name = body.name,
+            description = body.description,
+            category = body.category,
+        )
     }
 }
