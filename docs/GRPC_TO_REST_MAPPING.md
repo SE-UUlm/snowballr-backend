@@ -207,7 +207,7 @@ gets the same `/me` treatment instead of a flat top-level `/reading-list`.
 | gRPC method     | HTTP | Endpoint                                         | Exists | Notes                                                                                   |
 |-----------------|------|--------------------------------------------------|:------:|-----------------------------------------------------------------------------------------|
 | `GetReviewById` | GET  | `/reviews/{reviewId}`                            |        | `unused` Case (a): request is just the review ID, no project or paper ID to nest under. |
-| `CreateReview`  | POST | `/projects/{projectId}/papers/{paperId}/reviews` |        |                                                                                         |
+| `CreateReview`  | POST | `/projects/{projectId}/papers/{paperId}/reviews` |   x    |                                                                                         |
 
 ## Criterion
 

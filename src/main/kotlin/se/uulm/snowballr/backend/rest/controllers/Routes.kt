@@ -11,6 +11,7 @@ object Routes {
 
     // Project routes
     const val PROJECT_MEMBERS_ROUTE = "$PROJECTS_ROUTE/{projectId}/members"
+    const val PROJECT_PAPER_REVIEWS_ROUTE = "$PROJECTS_ROUTE/{projectId}/papers/{paperId}/reviews"
 
     // User routes
     const val READING_LIST_ROUTE = "$USERS_ROUTE/me/reading-list"

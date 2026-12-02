@@ -569,6 +569,56 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/papers/{paperId}/reviews": {
+            "post": {
+                "tags": [
+                    "review-controller"
+                ],
+                "operationId": "createReview",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateReviewRequestBody"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{projectId}/invitations": {
             "get": {
                 "tags": [
@@ -1940,6 +1990,30 @@
                     "id",
                     "selectedCriteriaIds",
                     "userId"
+                ]
+            },
+            "CreateReviewRequestBody": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "DECLINED",
+                            "MAYBE",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "selectedCriteriaIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "selectedCriteriaIds"
                 ]
             },
             "InviteUserRequest": {
