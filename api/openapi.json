@@ -1306,6 +1306,90 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/paper-candidates/local": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "searchLocalProjectPaperCandidates",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/paper-candidates/fetcher": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "searchFetcherProjectPaperCandidates",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FetcherPaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{projectId}/members": {
             "get": {
                 "tags": [
@@ -1540,6 +1624,30 @@
                                     "items": {
                                         "$ref": "#/components/schemas/PaperResponse"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/fetchers": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "getAvailableFetchers",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FetcherInformationWithId"
+                                    },
+                                    "uniqueItems": true
                                 }
                             }
                         }
@@ -2588,6 +2696,74 @@
                     "statistics"
                 ]
             },
+            "FetcherPaperResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "fetcherMetadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "backwardReferencedIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "backwardReferencedIds",
+                    "externalIds",
+                    "fetcherMetadata",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
             "ProjectMemberResponse": {
                 "type": "object",
                 "properties": {
@@ -2671,6 +2847,94 @@
                     "creationDate",
                     "lastStageStarted",
                     "progress"
+                ]
+            },
+            "FetcherInformation": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Link"
+                        }
+                    },
+                    "optionsSchema": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/FetcherOptionsSchema"
+                        }
+                    }
+                },
+                "required": [
+                    "description",
+                    "links",
+                    "name",
+                    "optionsSchema"
+                ]
+            },
+            "FetcherInformationWithId": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "information": {
+                        "$ref": "#/components/schemas/FetcherInformation"
+                    }
+                },
+                "required": [
+                    "id",
+                    "information"
+                ]
+            },
+            "FetcherOptionsSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "isRequired": {
+                        "type": "boolean"
+                    },
+                    "isSecret": {
+                        "type": "boolean"
+                    },
+                    "defaultValue": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "description",
+                    "isRequired",
+                    "isSecret",
+                    "name"
+                ]
+            },
+            "Link": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "url"
                 ]
             },
             "RemoveProjectMemberRequest": {

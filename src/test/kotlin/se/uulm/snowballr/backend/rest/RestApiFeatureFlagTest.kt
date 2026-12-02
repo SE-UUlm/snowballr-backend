@@ -22,6 +22,7 @@ import se.uulm.snowballr.backend.rest.controllers.Routes
 import se.uulm.snowballr.backend.service.IAuthenticationService
 import se.uulm.snowballr.backend.service.ICriterionService
 import se.uulm.snowballr.backend.service.IExportService
+import se.uulm.snowballr.backend.service.IFetcherService
 import se.uulm.snowballr.backend.service.IInvitationService
 import se.uulm.snowballr.backend.service.IPaperService
 import se.uulm.snowballr.backend.service.IProjectMemberService
@@ -92,6 +93,7 @@ class RestApiFeatureFlagTest(@Autowired private val mvc: MockMvc) {
                         single<IReviewService> { mockk() }
                         single<ICriterionService> { mockk() }
                         single<IPaperService> { mockk() }
+                        single<IFetcherService> { mockk() }
                     },
                 )
             }
