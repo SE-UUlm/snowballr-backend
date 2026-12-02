@@ -31,6 +31,7 @@ import se.uulm.snowballr.backend.service.IProjectMemberService
 import se.uulm.snowballr.backend.service.IProjectPaperService
 import se.uulm.snowballr.backend.service.IProjectService
 import se.uulm.snowballr.backend.service.IReadingListService
+import se.uulm.snowballr.backend.service.IReviewService
 import se.uulm.snowballr.backend.service.IUserService
 import java.io.File
 
@@ -127,6 +128,7 @@ class OpenApiContractTest(@Autowired private val mvc: MockMvc) {
                         single<IProjectMemberService> { mockk() }
                         single<IReadingListService> { mockk() }
                         single<IProjectPaperService> { mockk() }
+                        single<IReviewService> { mockk() }
                     },
                 )
             }
