@@ -7,4 +7,7 @@ object Routes {
     const val PROJECTS_ROUTE = "$BASE_ROUTE/projects"
     const val USERS_ROUTE = "$BASE_ROUTE/users"
     const val EXPORT_ROUTE = "$BASE_ROUTE/export"
+
+    // Project routes
+    const val PROJECT_MEMBERS_ROUTE = "$PROJECTS_ROUTE/{projectId}/members"
 }
