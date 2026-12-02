@@ -422,6 +422,69 @@
                 }
             }
         },
+        "/api/v1/criteria/{criterionId}": {
+            "put": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "updateCriterion",
+                "parameters": [
+                    {
+                        "name": "criterionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCriterionRequestBody"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "deleteCriterion",
+                "parameters": [
+                    {
+                        "name": "criterionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "post": {
                 "tags": [
@@ -704,6 +767,36 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/criteria": {
+            "post": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "createCriterion",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCriterionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1252,6 +1345,40 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/criteria": {
+            "get": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "getAllCriteriaForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CriterionResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/export/projects/{projectId}": {
             "get": {
                 "tags": [
@@ -1743,6 +1870,34 @@
                     "role"
                 ]
             },
+            "UpdateCriterionRequestBody": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
+                        ]
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "name",
+                    "tag"
+                ]
+            },
             "RegisterRequest": {
                 "type": "object",
                 "properties": {
@@ -2036,6 +2191,41 @@
                 },
                 "required": [
                     "token"
+                ]
+            },
+            "CreateCriterionRequest": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
+                        ]
+                    },
+                    "projectId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "name",
+                    "tag"
                 ]
             },
             "VerifyEmailRequest": {
