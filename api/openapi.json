@@ -496,6 +496,79 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/papers": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getAllProjectPapersForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectPaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "addPaperToProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddPaperToProjectRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{projectId}/invitations": {
             "get": {
                 "tags": [
@@ -789,6 +862,200 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ProjectDecisionStatistics"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/previous": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getPreviousPaper",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/next": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getNextPaper",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/next-to-review": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getNextPaperToReview",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/by-relative-id/{relativeId}": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getProjectPaperByRelativeId",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "relativeId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers-to-review": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getPapersToReviewForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectPaperResponse"
+                                    }
                                 }
                             }
                         }
@@ -1460,67 +1727,21 @@
                     "name"
                 ]
             },
-            "InviteUserRequest": {
+            "AddPaperToProjectRequest": {
                 "type": "object",
                 "properties": {
-                    "userEmail": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "userEmail"
-                ]
-            },
-            "AcceptInvitationRequest": {
-                "type": "object",
-                "properties": {
-                    "token": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "token"
-                ]
-            },
-            "VerifyEmailRequest": {
-                "type": "object",
-                "properties": {
-                    "token": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "token"
-                ]
-            },
-            "LoginRequest": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string"
+                    "paperId": {
+                        "type": "string",
+                        "format": "uuid"
                     },
-                    "password": {
-                        "type": "string"
+                    "stage": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "required": [
-                    "email",
-                    "password"
-                ]
-            },
-            "ChangePasswordRequest": {
-                "type": "object",
-                "properties": {
-                    "oldPassword": {
-                        "type": "string"
-                    },
-                    "newPassword": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "newPassword",
-                    "oldPassword"
+                    "paperId",
+                    "stage"
                 ]
             },
             "Author": {
@@ -1630,6 +1851,158 @@
                     "publisher",
                     "title",
                     "year"
+                ]
+            },
+            "ProjectPaperResponse": {
+                "type": "object",
+                "properties": {
+                    "stage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "UNREVIEWED",
+                            "IN_REVIEW",
+                            "DECLINED",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "projectId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "localPaperId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "paper": {
+                        "$ref": "#/components/schemas/PaperResponse"
+                    },
+                    "reviews": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewResponse"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "localPaperId",
+                    "paper",
+                    "projectId",
+                    "reviews",
+                    "stage"
+                ]
+            },
+            "ReviewResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "DECLINED",
+                            "MAYBE",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "modifiedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "selectedCriteriaIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "createdAt",
+                    "decision",
+                    "id",
+                    "selectedCriteriaIds",
+                    "userId"
+                ]
+            },
+            "InviteUserRequest": {
+                "type": "object",
+                "properties": {
+                    "userEmail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "userEmail"
+                ]
+            },
+            "AcceptInvitationRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "VerifyEmailRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "LoginRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "ChangePasswordRequest": {
+                "type": "object",
+                "properties": {
+                    "oldPassword": {
+                        "type": "string"
+                    },
+                    "newPassword": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "newPassword",
+                    "oldPassword"
                 ]
             },
             "ReadingListStatusResponse": {
