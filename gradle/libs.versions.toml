@@ -35,7 +35,7 @@ git-versioning = "7.0.0"
 ben-manes-versions = "0.66.0"
 spring-boot = "4.2.0"
 spring-dep-man = "1.1.7"
-springdoc = "3.2.0"
+springdoc = "3.2.1"
 openapi-generator = "7.28.0"
 
 [libraries]
