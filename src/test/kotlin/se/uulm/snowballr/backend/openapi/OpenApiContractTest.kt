@@ -28,6 +28,7 @@ import se.uulm.snowballr.backend.service.IAuthenticationService
 import se.uulm.snowballr.backend.service.ICriterionService
 import se.uulm.snowballr.backend.service.IExportService
 import se.uulm.snowballr.backend.service.IInvitationService
+import se.uulm.snowballr.backend.service.IPaperService
 import se.uulm.snowballr.backend.service.IProjectMemberService
 import se.uulm.snowballr.backend.service.IProjectPaperService
 import se.uulm.snowballr.backend.service.IProjectService
@@ -131,6 +132,7 @@ class OpenApiContractTest(@Autowired private val mvc: MockMvc) {
                         single<IProjectPaperService> { mockk() }
                         single<IReviewService> { mockk() }
                         single<ICriterionService> { mockk() }
+                        single<IPaperService> { mockk() }
                     },
                 )
             }
