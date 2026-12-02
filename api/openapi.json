@@ -421,6 +421,95 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/invitations": {
+            "get": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "getPendingInvitationsForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InvitationResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "inviteUserToProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InviteUserRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/invitations/accept": {
+            "post": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "acceptProjectInvitation",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptInvitationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/verify-email": {
             "post": {
                 "tags": [
@@ -671,6 +760,48 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/invite-candidates": {
+            "get": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "getInviteCandidatesForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UserResponse"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1231,6 +1362,28 @@
                     "name"
                 ]
             },
+            "InviteUserRequest": {
+                "type": "object",
+                "properties": {
+                    "userEmail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "userEmail"
+                ]
+            },
+            "AcceptInvitationRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
             "VerifyEmailRequest": {
                 "type": "object",
                 "properties": {
@@ -1325,6 +1478,50 @@
                 "required": [
                     "role",
                     "user"
+                ]
+            },
+            "InvitationResponse": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ACTIVE_UNCONFIRMED",
+                            "ACTIVE",
+                            "DELETED",
+                            "CLEARED"
+                        ]
+                    }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "lastName",
+                    "role",
+                    "status"
                 ]
             },
             "ProjectInformation": {
