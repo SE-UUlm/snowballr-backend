@@ -228,11 +228,11 @@ under `/projects`.
 
 | gRPC method                   | HTTP | Endpoint                                | Exists | Notes         |
 |-------------------------------|------|-----------------------------------------|:------:|---------------|
-| `GetPaperById`                | GET  | `/papers/{paperId}`                     |        |               |
-| `CreatePaper`                 | POST | `/papers`                               |        |               |
-| `UpdatePaper`                 | PUT  | `/papers/{paperId}`                     |        | Full-replace. |
-| `GetForwardReferencedPapers`  | GET  | `/papers/{paperId}/forward-references`  |        |               |
-| `GetBackwardReferencedPapers` | GET  | `/papers/{paperId}/backward-references` |        |               |
+| `GetPaperById`                | GET  | `/papers/{paperId}`                     |   x    |               |
+| `CreatePaper`                 | POST | `/papers`                               |   x    |               |
+| `UpdatePaper`                 | PUT  | `/papers/{paperId}`                     |   x    | Full-replace. |
+| `GetForwardReferencedPapers`  | GET  | `/papers/{paperId}/forward-references`  |   x    |               |
+| `GetBackwardReferencedPapers` | GET  | `/papers/{paperId}/backward-references` |   x    |               |
 
 ## Fetcher
 
