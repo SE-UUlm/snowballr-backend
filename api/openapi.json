@@ -171,6 +171,81 @@
                 }
             }
         },
+        "/api/v1/users/me/reading-list/{paperId}": {
+            "get": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "isPaperOnReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadingListStatusResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "addPaperToReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "removePaperFromReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{projectId}": {
             "get": {
                 "tags": [
@@ -618,6 +693,29 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/reading-list": {
+            "get": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "getReadingList",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
                                 }
                             }
                         }
@@ -1423,6 +1521,126 @@
                 "required": [
                     "newPassword",
                     "oldPassword"
+                ]
+            },
+            "Author": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "firstName",
+                    "lastName"
+                ]
+            },
+            "ExternalId": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "DOI",
+                            "ARXIV",
+                            "MAG",
+                            "ACL",
+                            "PUB_MED",
+                            "MEDLINE",
+                            "PUB_MED_CENTRAL",
+                            "DBLP",
+                            "SEMANTIC_SCHOLAR",
+                            "OPEN_ALEX",
+                            "IEEE_XPLORE"
+                        ]
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "value"
+                ]
+            },
+            "PaperResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "fetcherMetadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "backwardReferencedIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "backwardReferencedIds",
+                    "externalIds",
+                    "fetcherMetadata",
+                    "id",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
+            "ReadingListStatusResponse": {
+                "type": "object",
+                "properties": {
+                    "isOnReadingList": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "isOnReadingList"
                 ]
             },
             "ProjectDecisionCount": {
