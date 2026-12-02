@@ -8,6 +8,10 @@ until a single final cutover. The enabling idea is a **domain-model seam** — m
 layer transport-neutral *first*, so both gRPC (now) and REST (later) are thin mappers over the
 same Kotlin types. No protobuf hop survives in the REST path, so nothing ossifies.
 
+Frontend counterpart:
+[`REST_MIGRATION_PLAN.md`](https://github.com/SE-UUlm/snowballr-frontend/blob/develop/docs/REST_MIGRATION_PLAN.md)
+(tracking issue [SE-UUlm/snowballr-frontend#827](https://github.com/SE-UUlm/snowballr-frontend/issues/827)).
+
 > **Biggest risk — Phase 0 discipline.** If REST controllers are written before the service
 > layer is genuinely proto-free, the double-mapping ossifies and the whole benefit is lost.
 > **Phase 0 must land first.**
@@ -96,7 +100,7 @@ green.
   Spring beans; controllers use constructor injection instead of
   `KoinComponent`; extend it as more domains get controllers)
 - [x] Add `springdoc-openapi`; emit `openapi.json` at build; CI drift-check vs annotations
-- [x] CI: generate + publish TS npm client (semver); keep `snowballr-api` publishing until retired
+- [x] CI: generate + publish the TS npm clients (semver): REST, and gRPC until the cutover
 
 ### 1.2 Cross-cutting web layer
 
@@ -118,14 +122,17 @@ For each domain —
 - [ ] DTO ↔ domain mappers
 - [ ] Controller endpoints: full-replace for simple updates, **intent endpoints** for special cases
 - [ ] Thin `@WebMvcTest` slice (mapping, status, validation, auth) — small, added incrementally
-- [ ] Frontend integrates this domain against staging via the generated client
+- [ ] Frontend integrates this domain via the generated client (step 5 of the
+  [frontend plan](https://github.com/SE-UUlm/snowballr-frontend/blob/develop/docs/REST_MIGRATION_PLAN.md#step-5-switch-per-domain))
 
-In progress (#600): controllers for `Authentication` (login, logout, status, renew, verify-email, change-password),
-`User` (register, current user, get and update user, update role, get and update settings, invite candidates) and
-`Project` (list, get, create, update, update settings, delete, information, decision statistics). Controllers return
-response models from `model/outgoing/`, never DTOs (enforced by `LayerArchitectureTest`). Request/response models exist
-under `model/incoming/` and `model/outgoing/` for most domains but have no Bean Validation yet. No `@WebMvcTest` slices
-yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and the MockMvc-based `RestApiFeatureFlagTest`).
+In progress (#600): every domain has a controller and its endpoints are in `api/openapi.json`, following
+`GRPC_TO_REST_MAPPING.md`. Controllers return response models from `model/outgoing/`, never DTOs (enforced by
+`LayerArchitectureTest`). The request/response models under `model/incoming/` and `model/outgoing/` have no Bean
+Validation yet, and there are no `@WebMvcTest` slices yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and
+the MockMvc-based `RestApiFeatureFlagTest`). Open follow-ups for the REST contract: #742 (distinguishable error kinds),
+\#743 (required properties in the spec) and #744 (project settings as `PATCH`, `PUT` as full replace). Follow-ups from
+the review of #738: #745 (hide fetcher secrets from project members), #746 (move the response models out of the service
+layer once gRPC is removed) and #747 (load the entity once in the update endpoints).
 
 ### 1.4 Special cases
 
@@ -140,14 +147,14 @@ yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and the MockMvc-b
 - [ ] One or two `@SpringBootTest` smoke tests per domain
 - [ ] OpenAPI-driven fuzzing/resilience pass (e.g. Schemathesis) against the running REST API
 - [ ] **Single production switch** to REST
-- [ ] Drop the Envoy proxy
+- [ ] Drop the gRPC-Web proxy (`grpcwebproxy`, `Dockerfile.proxy`)
 - [ ] Move the API documentation from the `.proto` files to the REST API (OpenAPI annotations on controllers and
   DTOs), so it ends up in `openapi.json` and the generated client. Must happen before the `.proto` files go away
 - [ ] Give the service layer methods their own KDoc instead of "Service implementation of
   [SnowballRService.x]", and remove the `import se.uulm.snowballr.backend.grpc.SnowballRService` lines from the 12
   service files. These imports would no longer resolve once the gRPC server is deleted and break the build
 - [ ] Delete gRPC server, interceptors, `.proto` consumption, reflection/health
-- [ ] Retire the `snowballr-api` repo (publishing already relocated to backend CI)
+- [x] Retire the `snowballr-api` repo (publishing relocated to backend CI, #663)
 
 ## Phase 3 — DI migration (last)
 
