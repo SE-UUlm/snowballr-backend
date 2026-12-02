@@ -24,6 +24,7 @@ import se.uulm.snowballr.backend.service.IExportService
 import se.uulm.snowballr.backend.service.IInvitationService
 import se.uulm.snowballr.backend.service.IProjectMemberService
 import se.uulm.snowballr.backend.service.IProjectService
+import se.uulm.snowballr.backend.service.IReadingListService
 import se.uulm.snowballr.backend.service.IUserService
 
 /**
@@ -82,6 +83,7 @@ class RestApiFeatureFlagTest(@Autowired private val mvc: MockMvc) {
                         single<IInvitationService> { mockk() }
                         single<IExportService> { mockk() }
                         single<IProjectMemberService> { mockk() }
+                        single<IReadingListService> { mockk() }
                     },
                 )
             }
