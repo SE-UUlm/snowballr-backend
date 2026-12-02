@@ -27,7 +27,7 @@ index 062dc84..a835a28 100644
      m.parent_message = parent_message
      m.description = ctx.config.comments_parser.ParseMessage(ctx.GetComments())
      m.description_html = markdown_to_html(m.description, ctx.config)
-@@ -219,7 +221,7 @@ def parse_messages(messages: Sequence[DescriptorProto], ctx: ParseContext, paren
+@@ -221,7 +223,7 @@ def parse_messages(messages: Sequence[DescriptorProto], ctx: ParseContext, paren
          ctx.package.messages.append(parse_message(message, ctx.ExtendPath(i), parent_message, nested_type_chain))
  
      if ctx.config.member_ordering == MemberOrdering.ALPHABETICAL:

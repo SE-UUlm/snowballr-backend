@@ -2,7 +2,7 @@ diff --git a/proto_descriptor_parser.py b/proto_descriptor_parser.py
 index 2ee9df7..defa0cc 100644
 --- a/proto_descriptor_parser.py
 +++ b/proto_descriptor_parser.py
-@@ -231,13 +231,13 @@ def parse_service_method(service_method: MethodDescriptorProto, ctx: ParseContex
+@@ -233,13 +233,13 @@ def parse_service_method(service_method: MethodDescriptorProto, ctx: ParseContex
      sm.description_html = markdown_to_html(sm.description, ctx.config)
      sm.line_number = ctx.GetLineNumber()
      sm.request = ServiceMethodArgument(
