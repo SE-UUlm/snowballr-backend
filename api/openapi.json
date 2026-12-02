@@ -92,16 +92,29 @@
                     "auth-controller"
                 ],
                 "operationId": "verifyEmail",
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyEmailRequest"
+                            }
                         }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
                     }
+                }
+            }
+        },
+        "/api/v1/auth/renew": {
+            "post": {
+                "tags": [
+                    "auth-controller"
                 ],
+                "operationId": "renewSession",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -406,6 +419,14 @@
                     "numberOfReviewers",
                     "patterns"
                 ]
+            },
+            "VerifyEmailRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                }
             },
             "LoginRequest": {
                 "type": "object",
