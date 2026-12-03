@@ -634,7 +634,11 @@
                     "lastName": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "firstName",
+                    "lastName"
+                ]
             },
             "UserResponse": {
                 "type": "object",
@@ -659,7 +663,14 @@
                             "ADMIN"
                         ]
                     }
-                }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "id",
+                    "lastName",
+                    "role"
+                ]
             },
             "UpdateUserRoleRequest": {
                 "type": "object",
@@ -671,7 +682,10 @@
                             "ADMIN"
                         ]
                     }
-                }
+                },
+                "required": [
+                    "role"
+                ]
             },
             "DecisionMatrixPattern": {
                 "type": "object",
@@ -744,8 +758,7 @@
                         "type": "boolean"
                     },
                     "isReviewModeEnabled": {
-                        "type": "boolean",
-                        "writeOnly": true
+                        "type": "boolean"
                     },
                     "similarityThreshold": {
                         "type": "number",
@@ -773,11 +786,17 @@
                     },
                     "reviewMaybeAllowed": {
                         "type": "boolean"
-                    },
-                    "reviewModeEnabled": {
-                        "type": "boolean"
                     }
-                }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "decisionMatrix",
+                    "fetchers",
+                    "isReviewModeEnabled",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
             },
             "CriterionResponse": {
                 "type": "object",
@@ -803,7 +822,14 @@
                             "HARD_EXCLUSION"
                         ]
                     }
-                }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "id",
+                    "name",
+                    "tag"
+                ]
             },
             "ProjectSettings": {
                 "type": "object",
@@ -835,7 +861,14 @@
                             }
                         }
                     }
-                }
+                },
+                "required": [
+                    "fetchers",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
             },
             "UserSettings": {
                 "type": "object",
@@ -844,16 +877,17 @@
                         "type": "boolean"
                     },
                     "isReviewModeEnabled": {
-                        "type": "boolean",
-                        "writeOnly": true
+                        "type": "boolean"
                     },
                     "defaultProjectSettings": {
                         "$ref": "#/components/schemas/ProjectSettings"
-                    },
-                    "reviewModeEnabled": {
-                        "type": "boolean"
                     }
-                }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "defaultProjectSettings",
+                    "isReviewModeEnabled"
+                ]
             },
             "UserSettingsResponse": {
                 "type": "object",
@@ -867,7 +901,11 @@
                             "$ref": "#/components/schemas/CriterionResponse"
                         }
                     }
-                }
+                },
+                "required": [
+                    "criteria",
+                    "settings"
+                ]
             },
             "UpdateProjectDataRequest": {
                 "type": "object",
@@ -875,7 +913,10 @@
                     "name": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "name"
+                ]
             },
             "ProjectResponse": {
                 "type": "object",
@@ -912,7 +953,16 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                }
+                },
+                "required": [
+                    "currentStage",
+                    "currentStageStartedAt",
+                    "id",
+                    "maxStage",
+                    "name",
+                    "settings",
+                    "status"
+                ]
             },
             "UpdateProjectSettingRequest": {
                 "type": "object",
@@ -944,7 +994,14 @@
                     "decisionMatrix": {
                         "$ref": "#/components/schemas/ReviewDecisionMatrix"
                     }
-                }
+                },
+                "required": [
+                    "decisionMatrix",
+                    "fetchers",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
             },
             "RegisterRequest": {
                 "type": "object",
@@ -961,7 +1018,13 @@
                     "password": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "lastName",
+                    "password"
+                ]
             },
             "CreateProjectRequest": {
                 "type": "object",
@@ -969,7 +1032,10 @@
                     "name": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "name"
+                ]
             },
             "VerifyEmailRequest": {
                 "type": "object",
@@ -977,7 +1043,10 @@
                     "token": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "token"
+                ]
             },
             "LoginRequest": {
                 "type": "object",
@@ -988,7 +1057,11 @@
                     "password": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
             },
             "ChangePasswordRequest": {
                 "type": "object",
@@ -999,7 +1072,11 @@
                     "newPassword": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "newPassword",
+                    "oldPassword"
+                ]
             },
             "ProjectDecisionCount": {
                 "type": "object",
@@ -1017,7 +1094,11 @@
                         "type": "integer",
                         "format": "int32"
                     }
-                }
+                },
+                "required": [
+                    "count",
+                    "decision"
+                ]
             },
             "ProjectDecisionStatistics": {
                 "type": "object",
@@ -1028,7 +1109,10 @@
                             "$ref": "#/components/schemas/ProjectDecisionCount"
                         }
                     }
-                }
+                },
+                "required": [
+                    "statistics"
+                ]
             },
             "ProjectInformation": {
                 "type": "object",
@@ -1045,7 +1129,12 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                }
+                },
+                "required": [
+                    "creationDate",
+                    "lastStageStarted",
+                    "progress"
+                ]
             }
         }
     }
