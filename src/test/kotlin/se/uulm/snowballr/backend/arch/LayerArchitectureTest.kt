@@ -9,14 +9,19 @@ import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
+import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.junit.ArchTests
+import com.tngtech.archunit.lang.ArchCondition
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveNameMatching
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveSimpleName
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveSimpleNameEndingWith
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
@@ -218,6 +223,37 @@ private class StructureRules {
             .because("the REST API must stay disabled unless REST_API_ENABLED is set")
             .check(classes)
     }
+
+    @ArchTest
+    fun `When a REST controller method returns a DTO, then this test should fail`(classes: JavaClasses) {
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(RestController::class.java)
+            .and()
+            .arePublic()
+            .should(notReturnTypesFrom("$BASE_PACKAGE.model.dto.."))
+            .because(
+                "DTOs are internal models: every field added to them would be exposed by default. Return a " +
+                    "Response model from the model.outgoing package that maps only the intended fields",
+            )
+            .check(classes)
+    }
+
+    /**
+     * Fails for a method whose return type, or any of its type arguments (e.g. `List<User>`), resides in [pkg].
+     */
+    private fun notReturnTypesFrom(pkg: String) =
+        object : ArchCondition<JavaMethod>("not return types residing in package '$pkg'") {
+            override fun check(method: JavaMethod, events: ConditionEvents) {
+                method.returnType.allInvolvedRawTypes
+                    .filter { resideInAPackage(pkg).test(it) }
+                    .forEach {
+                        val message = "${method.fullName} returns ${it.name} in ${method.sourceCodeLocation}"
+                        events.add(SimpleConditionEvent.violated(method, message))
+                    }
+            }
+        }
 }
 
 private class NamingConventions {
