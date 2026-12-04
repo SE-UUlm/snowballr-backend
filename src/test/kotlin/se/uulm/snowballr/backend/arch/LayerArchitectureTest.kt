@@ -6,10 +6,12 @@
 package se.uulm.snowballr.backend.arch
 
 import com.tngtech.archunit.base.DescribedPredicate.not
+import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.domain.JavaMethod
+import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
@@ -30,8 +32,18 @@ import com.tngtech.archunit.library.metrics.ArchitectureMetrics
 import com.tngtech.archunit.library.metrics.MetricsComponents
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.dto.paper.Author
+import se.uulm.snowballr.backend.model.dto.paper.ExternalId
+import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 
 private const val BASE_PACKAGE = "se.uulm.snowballr.backend"
+
+/** DTO value types that response models may nest as-is (see wiki/Contributing.md). Enums are always allowed. */
+private val NESTABLE_DTO_VALUE_TYPES: Set<Class<*>> = setOf(
+    Author::class.java,
+    ExternalId::class.java,
+    ReviewDecisionMatrix::class.java,
+)
 
 @AnalyzeClasses(packages = [BASE_PACKAGE], importOptions = [ImportOption.DoNotIncludeTests::class])
 @Suppress("UNUSED")
@@ -239,6 +251,40 @@ private class StructureRules {
             )
             .check(classes)
     }
+
+    @ArchTest
+    fun `When a response model has a DTO field, then this test should fail`(classes: JavaClasses) {
+        classes()
+            .that()
+            .resideInAPackage("$BASE_PACKAGE.model.outgoing..")
+            .should(notHaveFieldTypesFrom("$BASE_PACKAGE.model.dto..", allowed = NESTABLE_DTO_VALUE_TYPES))
+            .because(
+                "a nested DTO exposes every field added to it later. Map it into a Response model, or add it to " +
+                    "NESTABLE_DTO_VALUE_TYPES if it is a small value type without internal or sensitive data",
+            )
+            .check(classes)
+    }
+
+    /**
+     * Fails for a class with a non-static field whose type, or any of its type arguments (e.g. `List<Paper>`),
+     * resides in [pkg], unless that type is an enum or in [allowed].
+     */
+    private fun notHaveFieldTypesFrom(pkg: String, allowed: Set<Class<*>>) =
+        object : ArchCondition<JavaClass>("not have field types residing in package '$pkg'") {
+            override fun check(javaClass: JavaClass, events: ConditionEvents) {
+                javaClass.fields
+                    .filterNot { JavaModifier.STATIC in it.modifiers }
+                    .forEach { field ->
+                        field.type.allInvolvedRawTypes
+                            .filter { resideInAPackage(pkg).test(it) }
+                            .filterNot { it.isEnum || allowed.any(it::isEquivalentTo) }
+                            .forEach {
+                                val message = "${field.fullName} has type ${it.name} in ${field.sourceCodeLocation}"
+                                events.add(SimpleConditionEvent.violated(field, message))
+                            }
+                    }
+            }
+        }
 
     /**
      * Fails for a method whose return type, or any of its type arguments (e.g. `List<User>`), resides in [pkg].
