@@ -2278,12 +2278,6 @@
                             "$ref": "#/components/schemas/Author"
                         }
                     },
-                    "fetcherMetadata": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    },
                     "backwardReferencedIds": {
                         "type": "array",
                         "items": {
@@ -2297,7 +2291,6 @@
                     "authors",
                     "backwardReferencedIds",
                     "externalIds",
-                    "fetcherMetadata",
                     "id",
                     "publicationName",
                     "publicationType",
