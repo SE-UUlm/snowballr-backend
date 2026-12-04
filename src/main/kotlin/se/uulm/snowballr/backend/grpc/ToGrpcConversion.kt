@@ -11,7 +11,6 @@ import se.uulm.snowballr.backend.model.dto.paper.Author
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPatternEntry
-import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
@@ -36,6 +35,7 @@ import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionCount
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionStatistics
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectInformation
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
+import se.uulm.snowballr.backend.model.outgoing.project.ProjectSettingsResponse
 import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
 import se.uulm.snowballr.backend.model.outgoing.review.ReviewResponse
 import snowballr.Authentication
@@ -72,7 +72,7 @@ fun Author.toGrpc(): PaperOuterClass.Author = PaperOuterClass.Author.newBuilder(
 
 fun List<Author>.toGrpc(): List<PaperOuterClass.Author> = this.map(Author::toGrpc)
 
-fun ProjectSettings.toGrpc(): ProjectOuterClass.Project.Settings = ProjectOuterClass.Project.Settings
+fun ProjectSettingsResponse.toGrpc(): ProjectOuterClass.Project.Settings = ProjectOuterClass.Project.Settings
     .newBuilder()
     .setSimilarityThreshold(this.similarityThreshold)
     .setDecisionMatrix(this.reviewDecisionMatrix.toGrpc())
@@ -139,7 +139,9 @@ fun UserSettingsWithCriteria.toGrpc(): UserSettingsOuterClass.UserSettings =
         .setShowHotkeys(settings.areHotkeysShown)
         .setReviewMode(settings.isReviewModeEnabled)
         .setDefaultCriteria(criteria.toGrpc())
-        .setDefaultProjectSettings(settings.defaultProjectSettings.toGrpc())
+        .setDefaultProjectSettings(
+            ProjectSettingsResponse.fromProjectSettings(settings.defaultProjectSettings).toGrpc(),
+        )
         .build()
 
 fun InvitationResponse.toGrpc(): UserOuterClass.User = UserOuterClass.User.newBuilder()

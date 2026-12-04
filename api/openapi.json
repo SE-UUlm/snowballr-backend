@@ -831,7 +831,7 @@
                     "tag"
                 ]
             },
-            "ProjectSettings": {
+            "ProjectSettingsResponse": {
                 "type": "object",
                 "properties": {
                     "similarityThreshold": {
@@ -870,30 +870,11 @@
                     "snowballingType"
                 ]
             },
-            "UserSettings": {
-                "type": "object",
-                "properties": {
-                    "areHotkeysShown": {
-                        "type": "boolean"
-                    },
-                    "isReviewModeEnabled": {
-                        "type": "boolean"
-                    },
-                    "defaultProjectSettings": {
-                        "$ref": "#/components/schemas/ProjectSettings"
-                    }
-                },
-                "required": [
-                    "areHotkeysShown",
-                    "defaultProjectSettings",
-                    "isReviewModeEnabled"
-                ]
-            },
             "UserSettingsResponse": {
                 "type": "object",
                 "properties": {
                     "settings": {
-                        "$ref": "#/components/schemas/UserSettings"
+                        "$ref": "#/components/schemas/UserSettingsValuesResponse"
                     },
                     "criteria": {
                         "type": "array",
@@ -905,6 +886,25 @@
                 "required": [
                     "criteria",
                     "settings"
+                ]
+            },
+            "UserSettingsValuesResponse": {
+                "type": "object",
+                "properties": {
+                    "areHotkeysShown": {
+                        "type": "boolean"
+                    },
+                    "isReviewModeEnabled": {
+                        "type": "boolean"
+                    },
+                    "defaultProjectSettings": {
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
+                    }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "defaultProjectSettings",
+                    "isReviewModeEnabled"
                 ]
             },
             "UpdateProjectDataRequest": {
@@ -947,7 +947,7 @@
                         "format": "int32"
                     },
                     "settings": {
-                        "$ref": "#/components/schemas/ProjectSettings"
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
                     },
                     "currentStageStartedAt": {
                         "type": "string",
