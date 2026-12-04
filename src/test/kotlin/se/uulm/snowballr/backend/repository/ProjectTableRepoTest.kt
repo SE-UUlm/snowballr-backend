@@ -289,7 +289,7 @@ class ProjectTableRepoTest :
                             "Opt1" to "Val1",
                         ),
                     ),
-                    decisionMatrix = ReviewDecisionMatrix(
+                    reviewDecisionMatrix = ReviewDecisionMatrix(
                         numberOfReviewers = 2,
                         patterns = listOf(pattern),
                     ),
@@ -378,7 +378,7 @@ class ProjectTableRepoTest :
                     snowballingType = originalSettings.snowballingType,
                     reviewMaybeAllowed = originalSettings.reviewMaybeAllowed,
                     fetchers = originalSettings.fetchers,
-                    decisionMatrix = updatedDecisionMatrix,
+                    reviewDecisionMatrix = updatedDecisionMatrix,
                 ),
             )
 
@@ -402,7 +402,7 @@ class ProjectTableRepoTest :
                         snowballingType = SnowballingType.BOTH,
                         reviewMaybeAllowed = false,
                         fetchers = emptyMap(),
-                        decisionMatrix = ReviewDecisionMatrix(
+                        reviewDecisionMatrix = ReviewDecisionMatrix(
                             numberOfReviewers = 2,
                             patterns = emptyList(),
                         ),

@@ -764,7 +764,7 @@
                         "type": "number",
                         "format": "float"
                     },
-                    "decisionMatrix": {
+                    "reviewDecisionMatrix": {
                         "$ref": "#/components/schemas/ReviewDecisionMatrix"
                     },
                     "fetchers": {
@@ -790,9 +790,9 @@
                 },
                 "required": [
                     "areHotkeysShown",
-                    "decisionMatrix",
                     "fetchers",
                     "isReviewModeEnabled",
+                    "reviewDecisionMatrix",
                     "reviewMaybeAllowed",
                     "similarityThreshold",
                     "snowballingType"
@@ -991,13 +991,13 @@
                             }
                         }
                     },
-                    "decisionMatrix": {
+                    "reviewDecisionMatrix": {
                         "$ref": "#/components/schemas/ReviewDecisionMatrix"
                     }
                 },
                 "required": [
-                    "decisionMatrix",
                     "fetchers",
+                    "reviewDecisionMatrix",
                     "reviewMaybeAllowed",
                     "similarityThreshold",
                     "snowballingType"

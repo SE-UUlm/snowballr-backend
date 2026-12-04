@@ -234,7 +234,7 @@ class SnowballRService :
                 areHotkeysShown = settings.showHotkeys,
                 isReviewModeEnabled = settings.reviewMode,
                 similarityThreshold = projectSettings.similarityThreshold,
-                decisionMatrix = reviewDecisionMatrixFromGrpc(
+                reviewDecisionMatrix = reviewDecisionMatrixFromGrpc(
                     projectSettings.decisionMatrix,
                     includePatterns = fields.contains(UserField.DECISION_MATRIX_PATTERNS),
                 ),
@@ -341,7 +341,7 @@ class SnowballRService :
                     snowballingType = snowballingType,
                     reviewMaybeAllowed = request.project.settings.reviewMaybeAllowed,
                     fetchers = request.project.settings.fetchersMap.mapValues { it.value.optionsMap },
-                    decisionMatrix = reviewDecisionMatrixFromGrpc(
+                    reviewDecisionMatrix = reviewDecisionMatrixFromGrpc(
                         request.project.settings.decisionMatrix,
                         includePatterns = fields.contains(ProjectField.DECISION_MATRIX_PATTERNS),
                     ),
