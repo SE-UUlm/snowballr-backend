@@ -2447,17 +2447,6 @@
                             "ACCEPTED"
                         ]
                     },
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "modifiedAt": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
                     "selectedCriteriaIds": {
                         "type": "array",
                         "items": {
@@ -2467,7 +2456,6 @@
                     }
                 },
                 "required": [
-                    "createdAt",
                     "decision",
                     "id",
                     "selectedCriteriaIds",
