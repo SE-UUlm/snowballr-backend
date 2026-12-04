@@ -365,8 +365,10 @@ fields are exposed on purpose.
 Nesting small DTO value types inside a response model (enums, `Author`, `ExternalId`) is fine, as long as they hold no
 internal or sensitive data. Choose this deliberately, since such a type becomes part of the API contract.
 
-`LayerArchitectureTest` enforces the top-level rule. It checks the return type of every public method of a
-`@RestController` class, including type arguments such as `List<User>`.
+`LayerArchitectureTest` enforces both rules. It checks the return type of every public method of a `@RestController`
+class, including type arguments such as `List<User>`. It also checks the field types of every class in `model/outgoing`
+and only lets enums and the DTO value types listed in `NESTABLE_DTO_VALUE_TYPES` through. To nest another DTO, add it to
+that list; otherwise map it into its own response model.
 
 ## TypeScript API Client
 
