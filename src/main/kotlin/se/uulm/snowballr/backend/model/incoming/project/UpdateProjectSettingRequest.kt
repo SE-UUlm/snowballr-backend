@@ -11,7 +11,7 @@ data class UpdateProjectSettingRequest(
     val snowballingType: SnowballingType,
     val reviewMaybeAllowed: Boolean,
     val fetchers: FetcherMap,
-    val decisionMatrix: ReviewDecisionMatrix,
+    val reviewDecisionMatrix: ReviewDecisionMatrix,
 ) {
     companion object {
         fun fromProject(project: Project) = UpdateProjectSettingRequest(
@@ -19,7 +19,7 @@ data class UpdateProjectSettingRequest(
             snowballingType = project.settings.snowballingType,
             reviewMaybeAllowed = project.settings.reviewMaybeAllowed,
             fetchers = project.settings.fetchers,
-            decisionMatrix = project.settings.reviewDecisionMatrix,
+            reviewDecisionMatrix = project.settings.reviewDecisionMatrix,
         )
 
         fun fromProjectResponse(project: ProjectResponse) = UpdateProjectSettingRequest(
@@ -27,7 +27,7 @@ data class UpdateProjectSettingRequest(
             snowballingType = project.settings.snowballingType,
             reviewMaybeAllowed = project.settings.reviewMaybeAllowed,
             fetchers = project.settings.fetchers,
-            decisionMatrix = project.settings.reviewDecisionMatrix,
+            reviewDecisionMatrix = project.settings.reviewDecisionMatrix,
         )
     }
 }

@@ -6,11 +6,18 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectDataRequest
+import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectSettingRequest
+import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionStatistics
+import se.uulm.snowballr.backend.model.outgoing.project.ProjectInformation
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
 import se.uulm.snowballr.backend.rest.REST_API_ENABLED_PROPERTY
 import se.uulm.snowballr.backend.rest.onRequest
@@ -24,8 +31,10 @@ class ProjectsController(private val projectService: IProjectService) {
     @GetMapping
     fun getAllProjects(): List<ProjectResponse> = onRequest { projectService.getAllProjects() }
 
-    @GetMapping("/{id}")
-    fun getProject(@PathVariable id: UUID): ProjectResponse = onRequest { projectService.getProjectById(id) }
+    @GetMapping("/{projectId}")
+    fun getProject(@PathVariable projectId: UUID): ProjectResponse = onRequest {
+        projectService.getProjectById(projectId)
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -33,10 +42,47 @@ class ProjectsController(private val projectService: IProjectService) {
         projectService.createProject(request)
     }
 
-    @DeleteMapping("/{id}")
-    fun deleteProject(@PathVariable id: UUID) {
+    @PutMapping("/{projectId}")
+    fun updateProject(@PathVariable projectId: UUID, @RequestBody request: UpdateProjectDataRequest): ProjectResponse =
+        updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
+
+    @PutMapping("/{projectId}/settings")
+    fun updateProjectSettings(
+        @PathVariable projectId: UUID,
+        @RequestBody request: UpdateProjectSettingRequest,
+    ): ProjectResponse = updateProjectFields(projectId, ProjectField.entries.filter { it.isSettingsField }.toSet()) {
+        it.copy(settings = request)
+    }
+
+    @DeleteMapping("/{projectId}")
+    fun deleteProject(@PathVariable projectId: UUID) {
         onRequest {
-            projectService.softDeleteProject(id)
+            projectService.softDeleteProject(projectId)
         }
+    }
+
+    @GetMapping("/{projectId}/information")
+    fun getProjectInformation(@PathVariable projectId: UUID): ProjectInformation = onRequest {
+        // Empty paths means "no mask", i.e. every field is included - see ProjectService.getProjectInformation.
+        projectService.getProjectInformation(projectId, emptySet())
+    }
+
+    @GetMapping("/{projectId}/stages/{stage}/decision-statistics")
+    fun getDecisionStatisticsForStage(
+        @PathVariable projectId: UUID,
+        @PathVariable stage: Int,
+    ): ProjectDecisionStatistics = onRequest { projectService.getDecisionStatisticsForStage(projectId, stage) }
+
+    /**
+     * The service takes a whole [UpdateProjectRequest] but only writes the given [fields], so the request is built
+     * from the stored project and only the [fields] are replaced by [update].
+     */
+    private fun updateProjectFields(
+        projectId: UUID,
+        fields: Set<ProjectField>,
+        update: (UpdateProjectRequest) -> UpdateProjectRequest,
+    ): ProjectResponse = onRequest {
+        val project = projectService.getProjectById(projectId)
+        projectService.updateProject(update(UpdateProjectRequest.fromProjectResponse(project)), fields)
     }
 }

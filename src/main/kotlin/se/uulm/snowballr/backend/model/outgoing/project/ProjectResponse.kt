@@ -1,7 +1,6 @@
 package se.uulm.snowballr.backend.model.outgoing.project
 
 import se.uulm.snowballr.backend.model.dto.project.Project
-import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -12,7 +11,7 @@ data class ProjectResponse(
     val status: ProjectStatus,
     val currentStage: Int,
     val maxStage: Int,
-    val settings: ProjectSettings,
+    val settings: ProjectSettingsResponse,
     val currentStageStartedAt: OffsetDateTime,
 ) {
     companion object {
@@ -22,7 +21,7 @@ data class ProjectResponse(
             status = project.status,
             currentStage = project.currentStage,
             maxStage = project.maxStage,
-            settings = project.settings,
+            settings = ProjectSettingsResponse.fromProjectSettings(project.settings),
             currentStageStartedAt = project.currentStageStartedAt,
         )
     }
