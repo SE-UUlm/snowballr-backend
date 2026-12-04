@@ -14,6 +14,7 @@ import se.uulm.snowballr.backend.model.export.ExportFormat
 import se.uulm.snowballr.backend.rest.REST_API_ENABLED_PROPERTY
 import se.uulm.snowballr.backend.rest.onRequest
 import se.uulm.snowballr.backend.service.IExportService
+import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 @RestController
@@ -32,7 +33,10 @@ class ExportController(private val exportService: IExportService) {
                 .contentType(format.mediaType)
                 .header(
                     HttpHeaders.CONTENT_DISPOSITION,
-                    ContentDisposition.attachment().filename(export.filename).build().toString(),
+                    ContentDisposition.attachment().filename(
+                        export.filename,
+                        StandardCharsets.UTF_8,
+                    ).build().toString(),
                 )
                 .body(export.data)
         }
