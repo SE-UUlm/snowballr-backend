@@ -9,6 +9,7 @@ import se.uulm.snowballr.backend.fetcher.IFetcherManager
 import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
+import se.uulm.snowballr.backend.model.outgoing.project.ProjectSettingsResponse
 import se.uulm.snowballr.backend.repository.ICriterionTableRepo
 import se.uulm.snowballr.backend.repository.IInvitationTokenTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
@@ -65,6 +66,6 @@ sealed class ProjectServiceTest : BaseServiceTest {
         assertEquals(expected.status, actual.status)
         assertEquals(expected.currentStage, actual.currentStage)
         assertEquals(expected.maxStage, actual.maxStage)
-        assertEquals(expected.settings, actual.settings)
+        assertEquals(ProjectSettingsResponse.fromProjectSettings(expected.settings), actual.settings)
     }
 }
