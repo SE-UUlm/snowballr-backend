@@ -37,7 +37,6 @@ sealed class PaperServiceTest : BaseServiceTest {
         for (i in expected.authors.indices) {
             assertAuthorEquality(expected.authors[i], actual.authors[i])
         }
-        assertEquals(expected.fetcherMetadata, actual.fetcherMetadata)
     }
 
     private fun assertAuthorEquality(expected: Author, actual: Author) {

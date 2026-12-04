@@ -193,7 +193,6 @@ fun PaperResponse.toGrpc(): PaperOuterClass.Paper = PaperOuterClass.Paper.newBui
     .setPublicationName(publicationName)
     .setPublicationType(publicationType)
     .addAllAuthors(authors.toGrpc())
-    .putAllFetcherMetadata(fetcherMetadata)
     .addAllBackwardReferencedIds(backwardReferencedIds.map { it.toString() })
     .build()
 

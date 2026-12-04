@@ -25,8 +25,11 @@ import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.rest.REST_API_ENABLED_PROPERTY
 import se.uulm.snowballr.backend.rest.SnowballRApplication
 import se.uulm.snowballr.backend.service.IAuthenticationService
+import se.uulm.snowballr.backend.service.ICriterionService
 import se.uulm.snowballr.backend.service.IExportService
+import se.uulm.snowballr.backend.service.IFetcherService
 import se.uulm.snowballr.backend.service.IInvitationService
+import se.uulm.snowballr.backend.service.IPaperService
 import se.uulm.snowballr.backend.service.IProjectMemberService
 import se.uulm.snowballr.backend.service.IProjectPaperService
 import se.uulm.snowballr.backend.service.IProjectService
@@ -129,6 +132,9 @@ class OpenApiContractTest(@Autowired private val mvc: MockMvc) {
                         single<IReadingListService> { mockk() }
                         single<IProjectPaperService> { mockk() }
                         single<IReviewService> { mockk() }
+                        single<ICriterionService> { mockk() }
+                        single<IPaperService> { mockk() }
+                        single<IFetcherService> { mockk() }
                     },
                 )
             }
