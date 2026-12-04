@@ -37,7 +37,7 @@ class JacksonKotlinMappingTest(@Autowired private val mapper: JsonMapper) {
             areHotkeysShown = true,
             isReviewModeEnabled = true,
             similarityThreshold = 0.7f,
-            decisionMatrix = ReviewDecisionMatrix(1, emptyList()),
+            reviewDecisionMatrix = ReviewDecisionMatrix(1, emptyList()),
             fetchers = emptyMap(),
             snowballingType = SnowballingType.BACKWARD,
             reviewMaybeAllowed = true,

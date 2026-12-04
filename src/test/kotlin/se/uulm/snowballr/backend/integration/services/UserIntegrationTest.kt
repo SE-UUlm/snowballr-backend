@@ -212,7 +212,7 @@ class UserIntegrationTest : IntegrationTest() {
                 similarityThreshold = 0.75F,
                 snowballingType = SnowballingType.FORWARD,
                 reviewMaybeAllowed = true,
-                decisionMatrix = ReviewDecisionMatrix(
+                reviewDecisionMatrix = ReviewDecisionMatrix(
                     numberOfReviewers = 3,
                     patterns = listOf(DecisionMatrixPattern(PaperDecision.ACCEPTED, emptyList())),
                 ),

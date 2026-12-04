@@ -49,7 +49,7 @@ object ProjectSettingsValidator {
 
     private fun Raise<ValidationIssue>.ensureDecisionMatrixValidity(
         selectedFields: List<String>,
-        decisionMatrix: ReviewDecisionMatrix,
+        reviewDecisionMatrix: ReviewDecisionMatrix,
         fieldName: String,
     ) {
         val decisionMatrixFields = selectedFields.map { it.substringAfter("$fieldName.") }.toSet()
@@ -57,14 +57,14 @@ object ProjectSettingsValidator {
         if ("number_of_reviewers" in decisionMatrixFields) {
             ensureNumberFieldInRange(
                 "$fieldName.number_of_reviewers",
-                decisionMatrix.numberOfReviewers,
+                reviewDecisionMatrix.numberOfReviewers,
                 NUMBER_OF_REVIEWERS_MIN_VALUE,
                 NUMBER_OF_REVIEWERS_MAX_VALUE,
             )
         }
 
         if ("patterns" in decisionMatrixFields) {
-            decisionMatrix.patternsList.forEachIndexed { i, pattern ->
+            reviewDecisionMatrix.patternsList.forEachIndexed { i, pattern ->
                 val patternFieldName = "$fieldName.patterns[$i]"
                 ensureEnumNotUnspecified("$patternFieldName.decision", pattern.decision)
                 pattern.entriesList.forEachIndexed { j, entry ->
