@@ -14,11 +14,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import se.uulm.snowballr.backend.DataBuilder
+import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.fetcher.FetcherOrchestrator
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
 import se.uulm.snowballr.backend.matching.IPaperMatcher
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
+import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
 import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
@@ -26,6 +28,7 @@ import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
+import java.sql.SQLException
 import kotlin.time.Duration.Companion.seconds
 
 sealed class FetcherOrchestratorTest {
@@ -168,5 +171,29 @@ sealed class FetcherOrchestratorTest {
         for (forwardRef in forwardRefs) {
             coJustRun { citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id) }
         }
+    }
+
+    protected fun stopAtAddingPapersToProject(job: FetcherEnqueueJob, project: Project) {
+        if (project.settings.snowballingType.isBackwardOrBoth) {
+            coEvery {
+                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        } else {
+            coEvery {
+                citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        }
+    }
+
+    protected fun stopAtPaperCitation(job: FetcherEnqueueJob, project: Project, backwardRef: Paper, forwardRef: Paper) {
+        coEvery {
+            citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
+        } throws SQLException("Citing backwards failed")
+        coEvery {
+            citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
+        } throws SQLException("Citing forwards failed")
+
+        // Nothing in createCitation can actually fail, so we need to stop at runAddingPapersToProject
+        stopAtAddingPapersToProject(job, project)
     }
 }
