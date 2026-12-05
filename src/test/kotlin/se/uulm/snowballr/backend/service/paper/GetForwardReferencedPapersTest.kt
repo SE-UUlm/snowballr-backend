@@ -54,7 +54,7 @@ class GetForwardReferencedPapersTest : PaperServiceTest() {
             } returns listOf(forwardReferenceId)
             coEvery { paperRepoMock.getPaperById(forwardReferenceId) } returns Result.success(citingPaper)
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(forwardReferenceId)
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(forwardReferenceId)
             } returns listOf(UUID.randomUUID())
 
             val result = service.getForwardReferencedPapers(paper.id)

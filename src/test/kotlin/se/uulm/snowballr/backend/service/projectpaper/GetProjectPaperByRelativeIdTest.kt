@@ -23,7 +23,7 @@ class GetProjectPaperByRelativeIdTest : ProjectPaperServiceTest() {
             projectPaperRepoMock.getProjectPaperByRelativeId(project.id, relativeId)
         } returns Result.success(projectPaper)
         coEvery { paperRepoMock.getPaperById(paper.id) } returns Result.success(paper)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                 projectPaper.projectId,

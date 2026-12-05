@@ -37,7 +37,7 @@ class AddPaperToProjectTest : ProjectPaperServiceTest() {
             coEvery { paperRepoMock.getPaperById(paper.id) } returns Result.success(paper)
             coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, paper.id) } returns false
             coEvery { projectPaperRepoMock.addPaperToProject(project.id, paper.id, 0, user.id) } returns projectPaper
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id) } returns backwardReferences
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns backwardReferences
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                     projectPaper.projectId,

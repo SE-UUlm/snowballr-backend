@@ -28,7 +28,7 @@ class GetNextPaperTest : ProjectPaperServiceTest() {
             projectPaperRepoMock.getAdjacentPaper(project.id, projectPaper.localPaperId, PaperNavigationDirection.NEXT)
         } returns Result.success(nextProjectPaper)
         coEvery { paperRepoMock.getPaperById(nextProjectPaper.paperId) } returns Result.success(otherPaper)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                 nextProjectPaper.projectId,

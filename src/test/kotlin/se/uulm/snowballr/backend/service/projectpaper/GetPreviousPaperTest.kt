@@ -33,7 +33,7 @@ class GetPreviousPaperTest : ProjectPaperServiceTest() {
                 )
             } returns Result.success(previousProjectPaper)
             coEvery { paperRepoMock.getPaperById(previousProjectPaper.paperId) } returns Result.success(otherPaper)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                     previousProjectPaper.projectId,
