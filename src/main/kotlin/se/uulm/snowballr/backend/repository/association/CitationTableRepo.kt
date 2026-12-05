@@ -31,9 +31,23 @@ interface ICitationTableRepo {
     suspend fun addBackwardReferencedPaper(id: UUID, referencedPaperId: UUID)
 
     /**
+     * Adds a list of backward references: records that paper [id] cites all [referencedPaperIds].
+     *
+     * This call is idempotent. If one or more references already exist, no exception will be thrown.
+     */
+    suspend fun addBackwardReferencedPapers(id: UUID, referencedPaperIds: List<UUID>)
+
+    /**
      * Adds a forward reference: records that paper [citingPaperId] cites paper [id].
      */
     suspend fun addForwardReferencedPaper(id: UUID, citingPaperId: UUID)
+
+    /**
+     * Adds a list of forward references: records that all [referencedPaperIds] cite paper [id].
+     *
+     * This call is idempotent. If one or more references already exist, no exception will be thrown.
+     */
+    suspend fun addForwardReferencedPapers(id: UUID, referencedPaperIds: List<UUID>)
 }
 
 /**
@@ -67,8 +81,16 @@ class CitationTableRepo(
     override suspend fun addBackwardReferencedPaper(id: UUID, referencedPaperId: UUID) =
         addReferencedPaper(id, referencedPaperId)
 
+    override suspend fun addBackwardReferencedPapers(id: UUID, referencedPaperIds: List<UUID>) {
+        TODO("Not yet implemented")
+    }
+
     override suspend fun addForwardReferencedPaper(id: UUID, citingPaperId: UUID) =
         addReferencedPaper(citingPaperId, id)
+
+    override suspend fun addForwardReferencedPapers(id: UUID, referencedPaperIds: List<UUID>) {
+        TODO("Not yet implemented")
+    }
 
     private suspend fun addReferencedPaper(citingPaperId: UUID, citedPaperId: UUID) {
         db.query {

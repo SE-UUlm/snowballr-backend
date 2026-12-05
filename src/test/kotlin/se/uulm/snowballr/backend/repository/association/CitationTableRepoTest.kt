@@ -6,6 +6,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryTest
@@ -127,6 +128,34 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
     }
 
     @Nested
+    inner class AddBackwardReferencedPapers {
+        @Test
+        fun `When adding backward references, then they appear in the backward references`() = runTest {
+            val paperId = insertPaperAndGetId()
+            val referencedPaperId1 = insertPaperAndGetId()
+            val referencedPaperId2 = insertPaperAndGetId()
+
+            repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+
+            val actualReferences = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            assertThat(actualReferences).containsExactly(referencedPaperId1, referencedPaperId2)
+        }
+
+        @Test
+        fun `When adding the same backward references twice, then no SQLException is thrown`() = runTest {
+            val paperId = insertPaperAndGetId()
+            val referencedPaperId1 = insertPaperAndGetId()
+            val referencedPaperId2 = insertPaperAndGetId()
+
+            repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+
+            assertDoesNotThrow {
+                repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            }
+        }
+    }
+
+    @Nested
     inner class AddForwardReferencedPaper {
         @Test
         fun `When adding a forward reference, then it appears in the forward references`() = runTest {
@@ -148,6 +177,34 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
 
             val ex = assertThrows<SQLException> { repo.addForwardReferencedPaper(paperId, citingPaperId) }
             assertTrue(ex.isUniqueConstraintViolation())
+        }
+    }
+
+    @Nested
+    inner class AddForwardReferencedPapers {
+        @Test
+        fun `When adding forward references, then they appear in the forward references`() = runTest {
+            val paperId = insertPaperAndGetId()
+            val referencedPaperId1 = insertPaperAndGetId()
+            val referencedPaperId2 = insertPaperAndGetId()
+
+            repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+
+            val actualReferences = repo.getForwardReferencedPaperIdsOfPaperById(paperId)
+            assertThat(actualReferences).containsExactly(referencedPaperId1, referencedPaperId2)
+        }
+
+        @Test
+        fun `When adding the same forward references twice, then no SQLException is thrown`() = runTest {
+            val paperId = insertPaperAndGetId()
+            val referencedPaperId1 = insertPaperAndGetId()
+            val referencedPaperId2 = insertPaperAndGetId()
+
+            repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+
+            assertDoesNotThrow {
+                repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            }
         }
     }
 }
