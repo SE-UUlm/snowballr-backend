@@ -21,12 +21,12 @@ import se.uulm.snowballr.backend.model.fetcher.FetcherProcessingJob
 import se.uulm.snowballr.backend.model.fetcher.FetchingDirection
 import se.uulm.snowballr.backend.model.fetcher.FetchingResults
 import se.uulm.snowballr.backend.model.fetcher.PaperCreationResults
-import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
 import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
 import se.uulm.snowballr.backend.repository.isUniqueConstraintViolation
+import se.uulm.snowballr.backend.resolution.IPaperResolver
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -90,6 +90,7 @@ class FetcherOrchestrator(
     private val citationRepo: ICitationTableRepo,
     private val projectPaperRepo: IProjectPaperTableRepo,
     private val paperMatcher: IPaperMatcher,
+    private val paperResolver: IPaperResolver,
     private val fetchRetries: Int,
     private val fetchRetryDelay: Duration,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -308,92 +309,15 @@ class FetcherOrchestrator(
      */
     private suspend fun runPaperCreation(results: FetchingResults, job: FetcherProcessingJob): PaperCreationResults {
         val createdBackwardRefs = createRefs(results.backwardRefs, job.similarityThreshold)
-        logger.info { "Created ${createdBackwardRefs.size} backward referenced papers" }
+        logger.info { "Created ${createdBackwardRefs.size} backward referenced paper(s)" }
         val createdForwardRefs = createRefs(results.forwardRefs, job.similarityThreshold)
-        logger.info { "Created ${createdForwardRefs.size} forward referenced papers" }
+        logger.info { "Created ${createdForwardRefs.size} forward referenced paper(s)" }
 
         return PaperCreationResults(createdBackwardRefs, createdForwardRefs)
     }
 
-    /**
-     * Resolves each [FetcherPaper] in [refs] against the DB:
-     * 1. External-ID fast path — if an exact match exists, merge metadata and reuse it.
-     * 2. Year-filtered similarity fallback — if a similar paper is found, merge metadata and reuse it.
-     * 3. No match — create a new paper.
-     */
-    private suspend fun createRefs(refs: Set<FetcherPaper>, threshold: Float): Set<Paper> {
-        val result = mutableSetOf<Paper>()
-        val candidatesByYear = mutableMapOf<Int, List<Paper>>()
-
-        for (ref in refs) {
-            val paper = resolveByExternalIds(ref)
-                ?: resolveExistingPaper(ref, threshold, candidatesByYear)
-                ?: createNewPaper(ref)
-
-            if (paper != null) result += paper
-        }
-        return result
-    }
-
-    private suspend fun resolveExistingPaper(
-        ref: FetcherPaper,
-        threshold: Float,
-        candidatesByYear: MutableMap<Int, List<Paper>>,
-    ): Paper? {
-        val candidates = candidatesByYear.getOrPut(ref.year) {
-            paperRepo.getPapersByYear(ref.year, paperMatcher.config.yearTolerance)
-        }
-        val match = paperMatcher.findMatch(ref, candidates, threshold)
-
-        if (match != null) {
-            mergeMetadata(match, ref)
-            return match
-        }
-
-        return null
-    }
-
-    /**
-     * Resolves a paper by the external IDs of [ref].
-     */
-    private suspend fun resolveByExternalIds(ref: FetcherPaper): Paper? {
-        if (ref.externalIds.isEmpty()) return null
-
-        val existingPapers = paperRepo.getPapersByExternalIds(ref.externalIds)
-            .sortedBy { it.createdAt }
-
-        if (existingPapers.isEmpty()) return null
-
-        if (existingPapers.size > 1) {
-            logger.error {
-                "External IDs of fetcher paper (${ref.externalIds}) refer to many existing papers: " +
-                    "$existingPapers"
-            }
-        }
-
-        val paper = existingPapers.first()
-        mergeMetadata(paper, ref)
-        return paper
-    }
-
-    private suspend fun mergeMetadata(dbPaper: Paper, ref: FetcherPaper) {
-        if (ref.fetcherMetadata.isEmpty()) return
-
-        try {
-            paperRepo.mergeFetcherMetadata(dbPaper.id, ref.fetcherMetadata)
-        } catch (ex: SQLException) {
-            logger.error(ex) {
-                "Failed to merge fetcher metadata for paper ${dbPaper.id}: ${ex.message ?: "<empty>"}"
-            }
-        }
-    }
-
-    private suspend fun createNewPaper(ref: FetcherPaper): Paper? = try {
-        paperRepo.createPaper(CreatePaperRequest.fromFetcherPaper(ref))
-    } catch (ex: SQLException) {
-        logger.error(ex) { "Failed to create paper for fetched paper: ${ex.message ?: "<empty>"}" }
-        null
-    }
+    private suspend fun createRefs(refs: Set<FetcherPaper>, threshold: Float) =
+        paperResolver.resolvePapers(refs, threshold)
 
     /**
      * Runs the citation part of the job processing.

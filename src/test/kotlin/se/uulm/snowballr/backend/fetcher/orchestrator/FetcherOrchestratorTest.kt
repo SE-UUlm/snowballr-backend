@@ -21,11 +21,11 @@ import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
-import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
 import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
+import se.uulm.snowballr.backend.resolution.IPaperResolver
 import kotlin.time.Duration.Companion.seconds
 
 sealed class FetcherOrchestratorTest {
@@ -35,6 +35,7 @@ sealed class FetcherOrchestratorTest {
     val citationRepoMock = mockk<ICitationTableRepo>()
     val projectPaperRepoMock = mockk<IProjectPaperTableRepo>()
     val paperMatcherMock = mockk<IPaperMatcher>()
+    val paperResolverMock = mockk<IPaperResolver>()
 
     val fetchRetries = 3
     val fetchRetryDelay = 1.seconds
@@ -46,6 +47,7 @@ sealed class FetcherOrchestratorTest {
         citationRepoMock,
         projectPaperRepoMock,
         paperMatcherMock,
+        paperResolverMock,
     )
 
     @AfterEach
@@ -69,6 +71,7 @@ sealed class FetcherOrchestratorTest {
         citationRepo = citationRepoMock,
         projectPaperRepo = projectPaperRepoMock,
         paperMatcher = paperMatcherMock,
+        paperResolver = paperResolverMock,
         fetchRetries = fetchRetries,
         fetchRetryDelay = fetchRetryDelay,
         dispatcher = UnconfinedTestDispatcher(scheduler),
@@ -138,26 +141,11 @@ sealed class FetcherOrchestratorTest {
         every { paperMatcherMock.deduplicatePapers(backwardFetcherRefs, any()) } returns backwardFetcherRefs
         every { paperMatcherMock.deduplicatePapers(forwardFetcherRefs, any()) } returns forwardFetcherRefs
 
-        every { paperMatcherMock.config.yearTolerance } returns 1
-
-        // No year-based candidates → falls through to createPaper
-        for (ref in backwardFetcherRefs + forwardFetcherRefs) {
-            coEvery { paperRepoMock.getPapersByYear(ref.year, 1) } returns emptyList()
-            coEvery { paperMatcherMock.findMatch(ref, emptyList(), any()) } returns null
-        }
-
-        for (backwardRef in backwardRefs) {
-            val backwardFetcherRef = backwardRef.toFetcherPaper()
-            coEvery {
-                paperRepoMock.createPaper(CreatePaperRequest.fromFetcherPaper(backwardFetcherRef))
-            } returns backwardRef
-        }
-        for (forwardRef in forwardRefs) {
-            val forwardFetcherRef = forwardRef.toFetcherPaper()
-            coEvery {
-                paperRepoMock.createPaper(CreatePaperRequest.fromFetcherPaper(forwardFetcherRef))
-            } returns forwardRef
-        }
+        // References are resolved
+        val backwardRefsSet = backwardRefs.map(Paper::toFetcherPaper).toSet()
+        coEvery { paperResolverMock.resolvePapers(backwardRefsSet, any()) } returns backwardRefs
+        val forwardRefsSet = forwardRefs.map(Paper::toFetcherPaper).toSet()
+        coEvery { paperResolverMock.resolvePapers(forwardRefsSet, any()) } returns forwardRefs
     }
 
     protected fun mockRunPaperCitation(job: FetcherEnqueueJob, backwardRefs: Set<Paper>, forwardRefs: Set<Paper>) {
