@@ -37,7 +37,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
         coEvery { paperRepoMock.updatePaper(request, emptySet()) } returns examplePaper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         val result = service.updatePaper(request, emptySet())
 
@@ -102,7 +102,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
             coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
             coEvery { paperRepoMock.updatePaper(request, setOf(PaperField.EXTERNAL_IDS)) } returns examplePaper
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             service.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
 
@@ -126,7 +126,7 @@ class UpdatePaperTest : PaperServiceTest() {
             coEvery {
                 paperRepoMock.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
             } returns existingPaperWithSameExternalId
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             val result = service.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
 
@@ -145,7 +145,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
         coEvery { paperRepoMock.updatePaper(request, emptySet()) } returns updatedPaper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         service.updatePaper(request, emptySet())
         coVerify(exactly = 0) { paperRepoMock.getPapersByExternalIds(any()) }
@@ -159,7 +159,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
         coEvery { paperRepoMock.updatePaper(normalizedRequest, emptySet()) } returns examplePaper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         service.updatePaper(request, emptySet())
 

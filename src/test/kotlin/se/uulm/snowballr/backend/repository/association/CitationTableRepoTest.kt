@@ -27,12 +27,12 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
     }
 
     @Nested
-    inner class GetBackwardsReferencedPaperIdsOfPaperById {
+    inner class GetBackwardReferencedPaperIdsOfPaperById {
         @Test
         fun `When a paper has no backward references, then none are returned`() = runTest {
             val paperId = insertPaperAndGetId()
 
-            val backwardReferencedPaperIds = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            val backwardReferencedPaperIds = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
 
             assertThat(backwardReferencedPaperIds).isEmpty()
         }
@@ -43,7 +43,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val paperId2 = insertPaperAndGetId()
             addCitation(paperId, paperId2)
 
-            val actualReferences = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
 
             assertThat(actualReferences).hasSize(1)
             assertThat(actualReferences).containsExactly(paperId2)
@@ -57,7 +57,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             addCitation(paperId, paperId2)
             addCitation(paperId, paperId3)
 
-            val actualReferences = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
 
             assertThat(actualReferences).hasSize(2)
             assertThat(actualReferences).containsExactlyInAnyOrder(paperId2, paperId3)
@@ -111,7 +111,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
 
             repo.addBackwardReferencedPaper(paperId, referencedPaperId)
 
-            val actualReferences = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
             assertThat(actualReferences).containsExactly(referencedPaperId)
         }
 
@@ -137,7 +137,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
 
             repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
-            val actualReferences = repo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+            val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
             assertThat(actualReferences).containsExactly(referencedPaperId1, referencedPaperId2)
         }
 

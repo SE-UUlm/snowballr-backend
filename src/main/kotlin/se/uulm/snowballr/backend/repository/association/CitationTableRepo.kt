@@ -19,7 +19,7 @@ interface ICitationTableRepo {
     /**
      * Returns the backward references of a paper by its ID.
      */
-    suspend fun getBackwardsReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
+    suspend fun getBackwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
 
     /**
      * Returns the forward references of a paper by its ID.
@@ -63,7 +63,7 @@ interface ICitationTableRepo {
 class CitationTableRepo(
     private val db: IDatabase,
 ) : ICitationTableRepo {
-    override suspend fun getBackwardsReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
+    override suspend fun getBackwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
         CitationTable
             .select(CitationTable.citedPaperId)
             .where { CitationTable.paperId eq id }
