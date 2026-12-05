@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import se.uulm.snowballr.backend.matching.IPaperMatcher
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
+import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.exception.FetcherException
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.fetcher.FetcherMap
@@ -180,7 +181,7 @@ class FetcherOrchestrator(
 
         val (_, citationTime) = measureTime { runPaperCitation(job.paperId, creationResults) }
 
-        val (_, addingTime) = measureTime { runAddingPapersToProject(job, creationResults) }
+        val (_, addingTime) = measureTime { runAddingPapersToProject(job) }
 
         logger.info { "Finished fetcher processing job for paper ${job.paperId}" }
         logger.debug {
@@ -442,34 +443,35 @@ class FetcherOrchestrator(
     /**
      * Runs the part of the job processing in which the created papers are added to the project.
      *
-     * All papers in [creationResults] are added to the target stage in the project, if not already added. If the
-     * maximum stage of the project is below the target stage, it will be increased. A paper that has already been added
-     * to the project is a reference of a paper in an earlier stage.
+     * All referenced papers are added to the target stage in the project, if not already added. If the maximum stage of
+     * the project is below the target stage, it will be increased. A paper that has already been added to the project
+     * is a reference of a paper in an earlier stage.
      */
-    private suspend fun runAddingPapersToProject(job: FetcherProcessingJob, creationResults: PaperCreationResults) {
-        val filteredRefs = mutableListOf<Paper>()
-        // TODO: don't use creation result, re-fetch all refs to also include existing refs
-        for (createdRef in creationResults.allRefs) {
-            val doesAlreadyExist = projectPaperRepo.doesProjectPaperExist(job.projectId, createdRef.id)
+    private suspend fun runAddingPapersToProject(job: FetcherProcessingJob) {
+        val allReferencedIds = getAllReferencedPaperIdsOfPaperById(job.paperId, job.snowballingType)
+
+        val filteredReferencedIds = mutableListOf<UUID>()
+        for (id in allReferencedIds) {
+            val doesAlreadyExist = projectPaperRepo.doesProjectPaperExist(job.projectId, id)
             if (doesAlreadyExist) {
                 logger.debug {
-                    "Skipping paper ${createdRef.id} because it is already added to the project"
+                    "Skipping paper $id because it is already added to the project"
                 }
                 continue
             }
 
-            filteredRefs += createdRef
+            filteredReferencedIds += id
         }
 
         logger.debug {
-            "Adding ${filteredRefs.size}/${creationResults.allRefs.size} papers to project ${job.projectId}"
+            "Adding ${filteredReferencedIds.size}/${allReferencedIds.size} papers to project ${job.projectId}"
         }
 
-        if (filteredRefs.isNotEmpty()) {
+        if (filteredReferencedIds.isNotEmpty()) {
             projectRepo.updateMaxStageIfExceeded(job.projectId, job.targetStage)
         }
 
-        for ((id) in filteredRefs) {
+        for (id in filteredReferencedIds) {
             try {
                 projectPaperRepo.addPaperToProject(job.projectId, id, job.targetStage, job.triggeringUserId)
             } catch (ex: SQLException) {
@@ -479,6 +481,19 @@ class FetcherOrchestrator(
                 }
             }
         }
+    }
+
+    private suspend fun getAllReferencedPaperIdsOfPaperById(paperId: UUID, type: SnowballingType): Set<UUID> {
+        val referencedIds = mutableSetOf<UUID>()
+
+        if (type.isBackwardOrBoth) {
+            referencedIds += citationRepo.getBackwardsReferencedPaperIdsOfPaperById(paperId)
+        }
+        if (type.isForwardOrBoth) {
+            referencedIds += citationRepo.getForwardReferencedPaperIdsOfPaperById(paperId)
+        }
+
+        return referencedIds
     }
 
     private suspend fun <T> measureTime(block: suspend () -> T): Pair<T, Long> {
