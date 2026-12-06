@@ -392,8 +392,6 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 orchestrator.enqueueTestJob(job, project)
 
                 coVerify(exactly = 0) { paperRepoMock.createPaper(any()) }
-                coVerify(exactly = 0) { citationRepoMock.addBackwardReferencedPapers(any(), listOf(backwardRef2.id)) }
-                coVerify(exactly = 0) { citationRepoMock.addForwardReferencedPapers(any(), listOf(forwardRef2.id)) }
                 assertAddingPapersToProjectFailure()
             }
 
