@@ -7,6 +7,7 @@ See the capture subcommand in wiki/Tools.md for the slice format.
 import gzip
 import json
 import os
+import random
 import shutil
 import zlib
 from collections.abc import Callable, Mapping
@@ -27,6 +28,21 @@ MIN_SCRUBBED_LENGTH = 4
 
 class CaptureError(Exception):
     """The capture cannot run at all; nothing is written."""
+
+
+@dataclass(frozen=True)
+class SecondLevel:
+    """
+    The second level asked for on the command line. Both fields may be None on a resume of a
+    slice that already has a second level; then the recorded values are used.
+    """
+
+    seed_count: int | None
+    sample_seed: int | None
+
+
+def pick_sample_seed() -> int:
+    return random.SystemRandom().randrange(2**31)
 
 
 class _SeedError(Exception):
@@ -70,6 +86,12 @@ class CaptureSummary:
     """Records of all succeeded calls of the slice, identical records counted each time."""
     records_run: int
     """Records fetched by the calls that succeeded in this run."""
+    second_level: dict[str, int] | None
+    """The slice's `secondLevel`; None for a one-level run."""
+    second_level_seeds: int
+    """Level-2 seeds of the slice."""
+    second_level_waiting_for: int
+    """Failed first-level calls the second-level draw waits for; 0 once drawn or with no level."""
 
 
 def capture(
@@ -80,11 +102,14 @@ def capture(
     backend_commit: str,
     runner: Runner,
     started_at: datetime,
+    second_level: SecondLevel = SecondLevel(None, None),
+    pick_seed: Callable[[], int] = pick_sample_seed,
 ) -> CaptureSummary:
     """
     Captures a new slice into `slice_dir`, or resumes the slice found there: a resume reruns only
     the failed calls and plans the reference calls of any seed a retried search now gives.
-    `query` may be None on a resume. `started_at` is the start of this run. Raises CaptureError
+    `query` may be None on a resume. `started_at` is the start of this run. `second_level` asks
+    for a deeper run; `pick_seed` picks its sample seed when none is given. Raises CaptureError
     before anything is written if the capture cannot run.
     """
     session = _Session(slice_dir, fetchers, runner)
@@ -107,6 +132,7 @@ def capture(
             "query": query,
             "fetchers": _describe_fetchers(fetchers),
             "settings": {},
+            "secondLevel": None,
             "seeds": [],
             "calls": [],
         }
@@ -114,6 +140,9 @@ def capture(
             session.plan(fetcher.id, "query", None)
         session.unwritten = {}
     session.manifest["settings"] = dict(settings)
+    session.manifest["secondLevel"] = _resolve_second_level(
+        session.manifest["secondLevel"], second_level, pick_seed
+    )
 
     session.run_pending(action="query")
     session.plan_new_seeds()
@@ -121,6 +150,9 @@ def capture(
         raise CaptureError("No search gave a seed, so no slice is written.")
     session.flush()
     session.run_pending()
+    if session.draw_second_level():
+        session.write_manifest()
+        session.run_pending()
 
     return CaptureSummary(
         resumed=resumed,
@@ -129,7 +161,37 @@ def capture(
         calls_total=len(session.calls),
         records_total=sum(c["recordCount"] or 0 for c in session.calls),
         records_run=sum(c["recordCount"] or 0 for c in session.calls if c["number"] in session.ran),
+        second_level=session.manifest["secondLevel"],
+        second_level_seeds=len(session.seeds_of_level(2)),
+        second_level_waiting_for=session.second_level_waiting_for(),
     )
+
+
+def _resolve_second_level(
+    recorded: dict[str, int] | None, asked: SecondLevel, pick_seed: Callable[[], int]
+) -> dict[str, int] | None:
+    """
+    The slice's `secondLevel` for this run. A second level may be added to a slice without one;
+    on a slice that has one, the options may be left out or must equal the recorded values.
+    """
+    if asked.seed_count is None and asked.sample_seed is not None:
+        raise CaptureError("A sample seed needs a number of second-level seeds.")
+    if recorded is None:
+        if asked.seed_count is None:
+            return None
+        if asked.seed_count < 1:
+            raise CaptureError("The number of second-level seeds must be at least 1.")
+        sample_seed = asked.sample_seed if asked.sample_seed is not None else pick_seed()
+        return {"seedCount": asked.seed_count, "sampleSeed": sample_seed}
+    if asked.seed_count not in (None, recorded["seedCount"]) or asked.sample_seed not in (
+        None,
+        recorded["sampleSeed"],
+    ):
+        raise CaptureError(
+            f"The slice has a second level with {recorded['seedCount']} seed(s) and sample seed "
+            f"{recorded['sampleSeed']}. Leave the second-level options out or give these values."
+        )
+    return recorded
 
 
 def slice_fetcher_ids(slice_dir: Path) -> list[str] | None:
@@ -181,6 +243,11 @@ def _load_manifest(path: Path, slice_id: str, query: str | None, commit: str) ->
         raise CaptureError(
             f"The slice was captured with the query '{manifest['query']}', not '{query}'."
         )
+    if "secondLevel" not in manifest:
+        raise CaptureError(
+            f"{path} was written before second levels existed and cannot be resumed. "
+            "Capture the slice again."
+        )
     if commit != manifest["backendCommit"]:
         raise CaptureError(
             f"The slice was captured at commit {manifest['backendCommit']}, but the checkout is at "
@@ -220,15 +287,23 @@ class _Session:
             }
         )
 
+    def seeds_of_level(self, level: int) -> list[dict[str, Any]]:
+        return [seed for seed in self.manifest["seeds"] if seed["level"] == level]
+
     def plan_new_seeds(self) -> None:
-        """Takes the seeds from the succeeded searches and plans the calls of new ones."""
+        """
+        Takes the level-1 seeds from the succeeded searches and plans the calls of new ones. The
+        level-2 seeds are kept, after the level-1 seeds.
+        """
         seeds = [
             {"call": call["number"], "index": index}
             for call in self.calls
             if call["action"] == "query" and call["status"] == "succeeded"
             for index in range(min(SEEDS_PER_SEARCH, call["recordCount"]))
         ]
-        self.manifest["seeds"] = [{"level": 1, "record": seed} for seed in seeds]
+        self.manifest["seeds"] = [
+            {"level": 1, "record": seed} for seed in seeds
+        ] + self.seeds_of_level(2)
         planned = [call["seed"] for call in self.calls]
         for seed in seeds:
             if seed in planned:
@@ -236,6 +311,46 @@ class _Session:
             for action in REFERENCE_ACTIONS:
                 for fetcher in self.fetchers:
                     self.plan(fetcher, action, seed)
+
+    def first_level_calls(self) -> list[dict[str, Any]]:
+        """The search calls and the reference calls of level-1 seeds."""
+        level_1 = [seed["record"] for seed in self.seeds_of_level(1)]
+        return [c for c in self.calls if c["seed"] is None or c["seed"] in level_1]
+
+    def second_level_waiting_for(self) -> int:
+        if self.manifest["secondLevel"] is None or self.seeds_of_level(2):
+            return 0
+        return sum(c["status"] == "failed" for c in self.first_level_calls())
+
+    def draw_second_level(self) -> bool:
+        """
+        Draws the level-2 seeds from the records of the succeeded first-level forwards calls and
+        plans their reference calls, once every first-level call has succeeded. Draws only once:
+        a slice with level-2 seeds never draws again. Returns whether seeds were drawn.
+        """
+        second_level = self.manifest["secondLevel"]
+        if second_level is None or self.seeds_of_level(2):
+            return False
+        first_level = self.first_level_calls()
+        if any(c["status"] != "succeeded" for c in first_level):
+            return False
+        pool = [
+            (c["number"], index)
+            for c in first_level
+            if c["action"] == "forwards"
+            for index in range(c["recordCount"])
+        ]
+        rng = random.Random(second_level["sampleSeed"])
+        drawn = sorted(rng.sample(pool, min(second_level["seedCount"], len(pool))))
+        if not drawn:
+            return False
+        seeds = [{"call": call, "index": index} for call, index in drawn]
+        self.manifest["seeds"] += [{"level": 2, "record": seed} for seed in seeds]
+        for seed in seeds:
+            for action in REFERENCE_ACTIONS:
+                for fetcher in sorted(self.fetchers):
+                    self.plan(fetcher, action, seed)
+        return True
 
     def run_pending(self, action: str | None = None) -> None:
         for call in self.calls:

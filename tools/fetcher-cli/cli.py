@@ -16,6 +16,7 @@ from capture import (
     CallResult,
     CaptureError,
     Fetcher,
+    SecondLevel,
     capture,
     slice_fetcher_ids,
     staging_dir,
@@ -500,6 +501,7 @@ def cmd_capture(args):
             backend_commit=commit,
             runner=capture_runner(settings),
             started_at=started_at,
+            second_level=SecondLevel(args.second_level_seeds, args.sample_seed),
         )
     except CaptureError as ex:
         print(f"Error: {ex}", file=sys.stderr)
@@ -516,6 +518,18 @@ def cmd_capture(args):
     print(f"{fetched}.")
     if summary.calls_failed:
         print(f"{summary.calls_failed} call(s) failed. Run the same command again to retry them.")
+    if summary.second_level is not None:
+        level = summary.second_level
+        if summary.second_level_waiting_for:
+            print(
+                f"The second-level draw is waiting for {summary.second_level_waiting_for} failed "
+                "first-level call(s). Run the same command again to retry them."
+            )
+        else:
+            print(
+                f"Second level: {summary.second_level_seeds} of {level['seedCount']} seed(s) "
+                f"drawn with sample seed {level['sampleSeed']}."
+            )
 
 
 # --- Entry point ---
@@ -532,6 +546,13 @@ def non_negative_int(value: str) -> int:
     number = int(value)
     if number < 0:
         raise argparse.ArgumentTypeError(f"must not be negative, got {value}")
+    return number
+
+
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
     return number
 
 
@@ -636,8 +657,28 @@ def main():
         help="Capture only with this fetcher; repeat for several. Default: on a resume the "
         "slice's fetchers, else all available ones.",
     )
+    p_capture.add_argument(
+        "--second-level-seeds",
+        type=positive_int,
+        metavar="N",
+        help="Make a deeper run: draw N second-level seeds from the first-level forward "
+        "references. On a resume of a slice with a second level it may be left out.",
+    )
+    p_capture.add_argument(
+        "--sample-seed",
+        type=non_negative_int,
+        metavar="S",
+        help="Seed of the second-level draw (default: picked at random and recorded). "
+        "Needs --second-level-seeds.",
+    )
 
     args = parser.parse_args()
+    if (
+        args.command == "capture"
+        and args.sample_seed is not None
+        and args.second_level_seeds is None
+    ):
+        p_capture.error("--sample-seed needs --second-level-seeds")
     {
         "list": cmd_list,
         "info": cmd_info,

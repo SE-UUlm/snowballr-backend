@@ -191,10 +191,13 @@ is normalized and nothing is written to a database.
 
 ```bash
 uv run tools/fetcher-cli/cli.py capture <slice-id> [<query>] [--output-dir <dir>] [--fetcher <id>]...
+    [--second-level-seeds <n> [--sample-seed <s>]]
 # e.g.
 just fetcher-cli capture 2026-11-20-mutation-testing "mutation testing" --timeout 300 --retries 3
 # only with OpenAlex and Semantic Scholar
 just fetcher-cli capture 2026-11-20-mutation-testing "mutation testing" --fetcher OpenAlex --fetcher SemanticScholar
+# a deeper run with 20 second-level seeds
+just fetcher-cli capture 2026-11-20-mutation-testing "mutation testing" --second-level-seeds 20 --sample-seed 7
 ```
 
 `--fetcher` limits the capture to the given fetchers, by plugin file name
@@ -220,12 +223,44 @@ The run:
 A call that still fails after its retries is recorded in the manifest with its
 error text and has no record file; the run carries on.
 
+**Second level**: `--second-level-seeds <n>` (at least 1) makes a _deeper run_,
+which draws second-level seeds from the first level's forward references and
+fetches their references too. `--sample-seed <s>` (a non-negative integer) sets
+the seed of the draw and needs `--second-level-seeds`; without it, a seed is
+picked at random. Both values are recorded in `secondLevel`, so the draw can be
+repeated.
+
+* The _first-level calls_ are the search calls and the reference calls of the
+  level-1 seeds. The draw happens only once every first-level call has
+  succeeded. Until then the run carries on as usual, and the summary says how
+  many failed first-level calls the draw is waiting for; running the command
+  again retries them.
+* The _pool_ is every record of every succeeded first-level `forwards` call, as
+  `(call number, index)` pairs ordered by call number and then index, one pair
+  per line, duplicates included. The draw is
+  `random.Random(sample_seed).sample(pool, min(seed_count, len(pool)))`. The
+  drawn pairs are sorted by call number and then index, and appended to `seeds`
+  as level-2 seeds after all level-1 seeds.
+* The draw happens once: a slice with level-2 seeds never draws again. An empty
+  pool gives no level-2 seeds; a later run draws from it again, which changes
+  nothing, as the pool can no longer change.
+* The reference calls of the level-2 seeds get the next free call numbers, per
+  seed in `seeds` order: `backwards` for every fetcher by id, then `forwards` for
+  every fetcher by id. They run like any other reference call: the seed record
+  is read from its call file and sent unchanged, and failures are recorded and
+  retried on a resume. There is no third level.
+* A second level may be asked for on the first run, or on a resume of a slice
+  without one. On a resume of a slice that has one, the two options may be left
+  out, and the recorded values are used, or must equal the recorded values.
+
 **Resume**: running the command again for an existing slice retries only the
 failed calls, and plans the reference calls of any seed a retried search now
 gives. The query may be left out; if given, it must match the slice's. A resume
 must run at the commit the slice was captured at, with the same fetchers and the
 same options set in `config.json` (the values may differ, e.g. a renewed API
-key), so all calls of a slice run under the same options. A reference call whose
+key), so all calls of a slice run under the same options. A slice captured
+before second levels existed has no `secondLevel` field and cannot be resumed;
+capture it again. A reference call whose
 seed cannot be read from its call file fails with that error and the run carries
 on. A resume first deletes what an interrupted run left in `calls/`: the
 `*.tmp` files of unfinished writes and the record files of failed calls, so a
@@ -262,34 +297,37 @@ A call number is given once, when the call is planned, and never changes.
 `manifest.json` uses camelCase field names. Every field is always present, with
 `null` where it does not apply. Times are ISO 8601 UTC to the second.
 
-| Field                       | Type                            | Meaning                                                           |
-|-----------------------------|---------------------------------|-------------------------------------------------------------------|
-| `formatVersion`             | integer                         | `1`                                                               |
-| `sliceId`                   | string                          | equal to the directory name                                       |
-| `backendCommit`             | string                          | full commit hash of the checkout                                  |
-| `capturedAt`                | time                            | start of the first run                                            |
-| `query`                     | string                          | the search query as given to the plugins                          |
-| `fetchers[]`                | array                           | the fetchers of the slice, sorted by id                           |
-| `fetchers[].id`             | string                          | plugin file name without `.py`                                    |
-| `fetchers[].name`           | string                          | display name                                                      |
-| `fetchers[].options`        | array of strings                | names of the options set, never values; the same for every run    |
-| `settings.timeoutSeconds`   | number                          | timeout of one plugin run, of the latest run                      |
-| `settings.retries`          | integer                         | retries after the first attempt, of the latest run                |
-| `settings.retryDelayMillis` | integer                         | delay before the first retry, of the latest run                   |
-| `seeds[]`                   | array                           | the seeds, by search call and then index                          |
-| `seeds[].level`             | integer                         | `1` for a seed from a search call                                 |
-| `seeds[].record`            | `{ "call", "index" }`           | the record the seed was taken from; index from 0                  |
-| `calls[]`                   | array                           | every plugin call, by call number                                 |
-| `calls[].number`            | integer                         | from 1, without gaps                                              |
-| `calls[].fetcher`           | string                          | a `fetchers[].id`                                                 |
-| `calls[].action`            | string                          | `query`, `forwards` or `backwards`                                |
-| `calls[].seed`              | `{ "call", "index" }` or `null` | the seed's record; `null` for a `query` call                      |
-| `calls[].startedAt`         | time or `null`                  | start of the last attempt                                         |
-| `calls[].durationMillis`    | integer or `null`               | duration of the last attempt                                      |
-| `calls[].status`            | string                          | `succeeded` or `failed`, after all attempts                       |
-| `calls[].attempts`          | integer                         | plugin runs for this call, added up across resumed runs           |
-| `calls[].error`             | string or `null`                | full error text of the last failed attempt, including stderr      |
-| `calls[].recordCount`       | integer or `null`               | lines in the call's file; `null` when failed                      |
+| Field                       | Type                                      | Meaning                                                                                    |
+|-----------------------------|-------------------------------------------|--------------------------------------------------------------------------------------------|
+| `formatVersion`             | integer                                   | `1`                                                                                        |
+| `sliceId`                   | string                                    | equal to the directory name                                                                |
+| `backendCommit`             | string                                    | full commit hash of the checkout                                                           |
+| `capturedAt`                | time                                      | start of the first run                                                                     |
+| `query`                     | string                                    | the search query as given to the plugins                                                   |
+| `fetchers[]`                | array                                     | the fetchers of the slice, sorted by id                                                    |
+| `fetchers[].id`             | string                                    | plugin file name without `.py`                                                             |
+| `fetchers[].name`           | string                                    | display name                                                                               |
+| `fetchers[].options`        | array of strings                          | names of the options set, never values; the same for every run                             |
+| `settings.timeoutSeconds`   | number                                    | timeout of one plugin run, of the latest run                                               |
+| `settings.retries`          | integer                                   | retries after the first attempt, of the latest run                                         |
+| `settings.retryDelayMillis` | integer                                   | delay before the first retry, of the latest run                                            |
+| `secondLevel`               | `{ "seedCount", "sampleSeed" }` or `null` | `null` for a one-level run                                                                 |
+| `secondLevel.seedCount`     | integer ≥ 1                               | second-level seeds asked for; fewer are drawn when the pool is smaller                     |
+| `secondLevel.sampleSeed`    | integer                                   | the seed of the draw, recorded whether given or picked                                     |
+| `seeds[]`                   | array                                     | the level-1 seeds by search call and then index, then the level-2 seeds                    |
+| `seeds[].level`             | integer                                   | `1` for a seed from a search call, `2` for a seed drawn from a first-level `forwards` call |
+| `seeds[].record`            | `{ "call", "index" }`                     | the record the seed was taken from; index from 0                                           |
+| `calls[]`                   | array                                     | every plugin call, by call number                                                          |
+| `calls[].number`            | integer                                   | from 1, without gaps                                                                       |
+| `calls[].fetcher`           | string                                    | a `fetchers[].id`                                                                          |
+| `calls[].action`            | string                                    | `query`, `forwards` or `backwards`                                                         |
+| `calls[].seed`              | `{ "call", "index" }` or `null`           | the seed's record; `null` for a `query` call                                               |
+| `calls[].startedAt`         | time or `null`                            | start of the last attempt                                                                  |
+| `calls[].durationMillis`    | integer or `null`                         | duration of the last attempt                                                               |
+| `calls[].status`            | string                                    | `succeeded` or `failed`, after all attempts                                                |
+| `calls[].attempts`          | integer                                   | plugin runs for this call, added up across resumed runs                                    |
+| `calls[].error`             | string or `null`                          | full error text of the last failed attempt, including stderr                               |
+| `calls[].recordCount`       | integer or `null`                         | lines in the call's file; `null` when failed                                               |
 
 A call that was planned but not run yet, e.g. because the capture was
 interrupted, is `failed` with `0` attempts, the error `Not run.` and `null`
