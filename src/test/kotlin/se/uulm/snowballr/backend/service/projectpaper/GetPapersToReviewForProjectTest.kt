@@ -32,8 +32,12 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
         )
         val projectPaperWithPaper1 = ProjectPaperWithPaper(projectPaperAlreadyDecided, paper1)
         val projectPaperWithPaper2 = ProjectPaperWithPaper(projectPaperNotAlreadyDecided, paper2)
-        val review = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
-            review = DataBuilder.createExampleReview(userId = UUID.randomUUID()),
+        val reviewOfDecidedPaper = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+            review = DataBuilder.createExampleReview(paperId = paper1.id, userId = UUID.randomUUID()),
+            selectedCriteriaIds = listOf(UUID.randomUUID()),
+        )
+        val reviewOfUndecidedPaper = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+            review = DataBuilder.createExampleReview(paperId = paper2.id, userId = UUID.randomUUID()),
             selectedCriteriaIds = listOf(UUID.randomUUID()),
         )
 
@@ -42,21 +46,13 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
         coEvery {
             projectPaperRepoMock.getAllProjectPapersWithPapers(project.id)
         } returns listOf(projectPaperWithPaper1, projectPaperWithPaper2)
+        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfProjectPapers(project.id) } returns mapOf(
+            paper1.id to listOf(UUID.randomUUID()),
+            paper2.id to listOf(UUID.randomUUID()),
+        )
         coEvery {
-            citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(any())
-        } returns listOf(UUID.randomUUID())
-        coEvery {
-            reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
-                projectPaperAlreadyDecided.projectId,
-                projectPaperAlreadyDecided.paperId,
-            )
-        } returns listOf(review)
-        coEvery {
-            reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
-                projectPaperNotAlreadyDecided.projectId,
-                projectPaperNotAlreadyDecided.paperId,
-            )
-        } returns listOf(review)
+            reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProject(project.id)
+        } returns listOf(reviewOfDecidedPaper, reviewOfUndecidedPaper)
 
         val projectPapers = service.getPapersToReviewForProject(project.id)
 
@@ -86,11 +82,11 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
             val projectPaperWithPaper1 = ProjectPaperWithPaper(projectPaperWithCurrentUserReview, paper1)
             val projectPaperWithPaper2 = ProjectPaperWithPaper(projectPaperWithoutCurrentUserReview, paper2)
             val reviewByCurrentUser = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
-                review = DataBuilder.createExampleReview(userId = currentUser.id),
+                review = DataBuilder.createExampleReview(paperId = paper1.id, userId = currentUser.id),
                 selectedCriteriaIds = listOf(UUID.randomUUID()),
             )
             val reviewByOtherUser = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
-                review = DataBuilder.createExampleReview(userId = UUID.randomUUID()),
+                review = DataBuilder.createExampleReview(paperId = paper2.id, userId = UUID.randomUUID()),
                 selectedCriteriaIds = listOf(UUID.randomUUID()),
             )
 
@@ -100,20 +96,11 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
                 projectPaperRepoMock.getAllProjectPapersWithPapers(project.id)
             } returns listOf(projectPaperWithPaper1, projectPaperWithPaper2)
             coEvery {
-                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(any())
-            } returns listOf(UUID.randomUUID())
+                citationRepoMock.getBackwardsReferencedPaperIdsOfProjectPapers(project.id)
+            } returns mapOf(paper1.id to listOf(UUID.randomUUID()), paper2.id to listOf(UUID.randomUUID()))
             coEvery {
-                reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
-                    projectPaperWithCurrentUserReview.projectId,
-                    projectPaperWithCurrentUserReview.paperId,
-                )
-            } returns listOf(reviewByCurrentUser)
-            coEvery {
-                reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
-                    projectPaperWithoutCurrentUserReview.projectId,
-                    projectPaperWithoutCurrentUserReview.paperId,
-                )
-            } returns listOf(reviewByOtherUser)
+                reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProject(project.id)
+            } returns listOf(reviewByCurrentUser, reviewByOtherUser)
 
             val projectPapers = service.getPapersToReviewForProject(project.id)
 
@@ -138,13 +125,8 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
         mockCurrentUser(currentUser)
         coJustRun { projectAccessCheckerMock.isAllowedToReadProject(currentUser, project.id) }
         coEvery { projectPaperRepoMock.getAllProjectPapersWithPapers(project.id) } returns listOf(projectPaperWithPaper)
-        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
-        coEvery {
-            reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
-                projectPaper.projectId,
-                projectPaper.paperId,
-            )
-        } returns emptyList()
+        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfProjectPapers(project.id) } returns emptyMap()
+        coEvery { reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProject(project.id) } returns emptyList()
 
         val result = service.getPapersToReviewForProject(project.id)
 
