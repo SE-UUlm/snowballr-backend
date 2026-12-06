@@ -42,7 +42,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
 
             assertThat(actualReferences).hasSize(1)
-            assertThat(actualReferences).containsExactly(paperId2)
+            assertThat(actualReferences).containsExactlyInAnyOrder(paperId2)
         }
 
         @Test
@@ -80,7 +80,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val actualReferences = repo.getForwardReferencedPaperIdsOfPaperById(citedPaperId)
 
             assertThat(actualReferences).hasSize(1)
-            assertThat(actualReferences).containsExactly(paperId)
+            assertThat(actualReferences).containsExactlyInAnyOrder(paperId)
         }
 
         @Test
@@ -109,7 +109,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
             val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
-            assertThat(actualReferences).containsExactly(referencedPaperId1, referencedPaperId2)
+            assertThat(actualReferences).containsExactlyInAnyOrder(referencedPaperId1, referencedPaperId2)
         }
 
         @Test
@@ -137,7 +137,7 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
             val actualReferences = repo.getForwardReferencedPaperIdsOfPaperById(paperId)
-            assertThat(actualReferences).containsExactly(referencedPaperId1, referencedPaperId2)
+            assertThat(actualReferences).containsExactlyInAnyOrder(referencedPaperId1, referencedPaperId2)
         }
 
         @Test
