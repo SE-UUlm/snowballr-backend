@@ -216,6 +216,70 @@ class ReviewTableRepoTest : RepositoryTest(
     }
 
     @Nested
+    inner class GetAllReviewsWithSelectedCriteriaIdsForProject {
+        @Test
+        fun `When the project has no reviews, then an empty list is returned`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            insertProjectPaperAndGetId(paperId = insertPaperAndGetId(), projectId = projectId, createdBy = testUserId)
+
+            val reviews = repo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+
+            assertThat(reviews).isEmpty()
+        }
+
+        @Test
+        fun `When several project papers have reviews, then the reviews of all of them are returned with their criteria`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId1 = insertPaperAndGetId()
+                val paperId2 = insertPaperAndGetId()
+                val projectPaperId1 =
+                    insertProjectPaperAndGetId(paperId = paperId1, projectId = projectId, createdBy = testUserId)
+                val projectPaperId2 =
+                    insertProjectPaperAndGetId(paperId = paperId2, projectId = projectId, createdBy = testUserId)
+                val otherUserId = insertUserAndGetId(email = "other@example.com")
+                val reviewId1 = insertReviewAndGetId(projectPaperId1, userId = testUserId)
+                val reviewId2 = insertReviewAndGetId(projectPaperId1, userId = otherUserId)
+                val reviewId3 = insertReviewAndGetId(projectPaperId2, userId = testUserId)
+                val criterionId1 = insertCriterionAndGetId(projectId = projectId, createdBy = testUserId)
+                val criterionId2 = insertCriterionAndGetId(projectId = projectId, createdBy = testUserId)
+                assignCriterionToReview(reviewId1, criterionId1)
+                assignCriterionToReview(reviewId1, criterionId2)
+                assignCriterionToReview(reviewId3, criterionId2)
+
+                val reviews = repo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+                    .associateBy { it.review.id }
+
+                assertThat(reviews.keys).containsExactlyInAnyOrder(reviewId1, reviewId2, reviewId3)
+                assertThat(reviews.getValue(reviewId1).review.paperId).isEqualTo(paperId1)
+                assertThat(reviews.getValue(reviewId1).selectedCriteriaIds)
+                    .containsExactlyInAnyOrder(criterionId1, criterionId2)
+                assertThat(reviews.getValue(reviewId2).review.paperId).isEqualTo(paperId1)
+                assertThat(reviews.getValue(reviewId2).selectedCriteriaIds).isEmpty()
+                assertThat(reviews.getValue(reviewId3).review.paperId).isEqualTo(paperId2)
+                assertThat(reviews.getValue(reviewId3).selectedCriteriaIds).containsExactly(criterionId2)
+            }
+
+        @Test
+        fun `When another project has reviews for the same paper, then only the reviews of the requested project are returned`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val otherProjectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId = insertPaperAndGetId()
+                val projectPaperId =
+                    insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                val otherProjectPaperId =
+                    insertProjectPaperAndGetId(paperId = paperId, projectId = otherProjectId, createdBy = testUserId)
+                val reviewId = insertReviewAndGetId(projectPaperId, userId = testUserId)
+                insertReviewAndGetId(otherProjectPaperId, userId = testUserId)
+
+                val reviews = repo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+
+                assertThat(reviews.map { it.review.id }).containsExactly(reviewId)
+            }
+    }
+
+    @Nested
     inner class CreateReview {
         private fun createReviewRequest(projectId: UUID, paperId: UUID, selectedCriteriaIds: List<UUID> = emptyList()) =
             CreateReviewRequest(
