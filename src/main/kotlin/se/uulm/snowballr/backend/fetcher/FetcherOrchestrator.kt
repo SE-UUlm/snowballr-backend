@@ -422,8 +422,9 @@ class FetcherOrchestrator(
         val refName = "${direction.displayName} references"
 
         try {
-            citeCall.invoke(paperId, refs.map { it.id })
-            logger.info { "Added $refName for paper $paperId" }
+            val added = citeCall.invoke(paperId, refs.map { it.id })
+            val alreadyAdded = refs.size - added
+            logger.info { "Added $added new $refName for paper $paperId ($alreadyAdded already existed)" }
         } catch (ex: SQLException) {
             logger.error(ex) { "Failed to add $refName for paper $paperId: ${ex.message ?: "<empty>"}" }
         }

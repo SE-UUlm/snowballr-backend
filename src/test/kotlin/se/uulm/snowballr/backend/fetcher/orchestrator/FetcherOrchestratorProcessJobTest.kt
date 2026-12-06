@@ -577,7 +577,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 coEvery { paperRepoMock.createPaper(any()) } returns firstRef andThen secondRef
 
                 // Stop at adding papers to project
-                coJustRun { citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, any()) }
+                coEvery { citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, any()) } returns 0
                 coEvery {
                     projectPaperRepoMock.doesProjectPaperExist(project.id, any())
                 } throws TestSpecificException()
@@ -609,9 +609,9 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 coEvery {
                     citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
                 } throws SQLException("Citing backwards failed")
-                coJustRun {
+                coEvery {
                     citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
-                }
+                } returns 1
 
                 stopAtAddingPapersToProject(project, backwardRef)
 
@@ -635,9 +635,9 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val forwardRef = DataBuilder.createExamplePaper(title = "For")
 
                 mockRunPaperCreation(job, setOf(backwardRef), setOf(forwardRef))
-                coJustRun {
+                coEvery {
                     citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
-                }
+                } returns 1
                 coEvery {
                     citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
                 } throws SQLException("Citing forwards failed")
@@ -664,12 +664,12 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val forwardRef = DataBuilder.createExamplePaper(title = "For")
 
                 mockRunPaperCreation(job, setOf(backwardRef), setOf(forwardRef))
-                coJustRun {
+                coEvery {
                     citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
-                }
-                coJustRun {
+                } returns 1
+                coEvery {
                     citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
-                }
+                } returns 1
 
                 stopAtAddingPapersToProject(project, backwardRef)
 

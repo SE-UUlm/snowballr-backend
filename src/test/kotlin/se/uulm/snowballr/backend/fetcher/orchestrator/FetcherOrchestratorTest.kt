@@ -3,7 +3,6 @@ package se.uulm.snowballr.backend.fetcher.orchestrator
 import io.mockk.checkUnnecessaryStub
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
-import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -166,14 +165,14 @@ sealed class FetcherOrchestratorTest {
     protected fun mockRunPaperCitation(job: FetcherEnqueueJob, backwardRefs: Set<Paper>, forwardRefs: Set<Paper>) {
         mockRunPaperCreation(job, backwardRefs, forwardRefs)
         if (backwardRefs.isNotEmpty()) {
-            coJustRun {
+            coEvery {
                 citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, backwardRefs.map { it.id })
-            }
+            } returns backwardRefs.size
         }
         if (forwardRefs.isNotEmpty()) {
-            coJustRun {
+            coEvery {
                 citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, forwardRefs.map { it.id })
-            }
+            } returns forwardRefs.size
         }
     }
 

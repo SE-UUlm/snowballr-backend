@@ -3,6 +3,7 @@ package se.uulm.snowballr.backend.repository.association
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -106,8 +107,9 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val referencedPaperId1 = insertPaperAndGetId()
             val referencedPaperId2 = insertPaperAndGetId()
 
-            repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            val added = repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
+            assertEquals(2, added)
             val actualReferences = repo.getBackwardReferencedPaperIdsOfPaperById(paperId)
             assertThat(actualReferences).containsExactlyInAnyOrder(referencedPaperId1, referencedPaperId2)
         }
@@ -118,11 +120,13 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val referencedPaperId1 = insertPaperAndGetId()
             val referencedPaperId2 = insertPaperAndGetId()
 
-            repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            val added1 = repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
-            assertDoesNotThrow {
+            assertEquals(2, added1)
+            val added2 = assertDoesNotThrow {
                 repo.addBackwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
             }
+            assertEquals(0, added2)
         }
     }
 
@@ -134,8 +138,9 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val referencedPaperId1 = insertPaperAndGetId()
             val referencedPaperId2 = insertPaperAndGetId()
 
-            repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            val added = repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
+            assertEquals(2, added)
             val actualReferences = repo.getForwardReferencedPaperIdsOfPaperById(paperId)
             assertThat(actualReferences).containsExactlyInAnyOrder(referencedPaperId1, referencedPaperId2)
         }
@@ -146,11 +151,13 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
             val referencedPaperId1 = insertPaperAndGetId()
             val referencedPaperId2 = insertPaperAndGetId()
 
-            repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
+            val added1 = repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
 
-            assertDoesNotThrow {
+            assertEquals(2, added1)
+            val added2 = assertDoesNotThrow {
                 repo.addForwardReferencedPapers(paperId, listOf(referencedPaperId1, referencedPaperId2))
             }
+            assertEquals(0, added2)
         }
     }
 }
