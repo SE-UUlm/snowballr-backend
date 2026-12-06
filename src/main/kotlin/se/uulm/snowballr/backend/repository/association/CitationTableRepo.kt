@@ -1,10 +1,12 @@
 package se.uulm.snowballr.backend.repository.association
 
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.select
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.table.association.CitationTable
+import se.uulm.snowballr.backend.table.association.ProjectPaperTable
 import java.util.UUID
 
 /**
@@ -19,6 +21,12 @@ interface ICitationTableRepo {
      * Returns the backward references of a paper by its ID.
      */
     suspend fun getBackwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
+
+    /**
+     * Returns the backward references of all papers in the project with the given [projectId], keyed by the ID of the
+     * citing paper. Papers without backward references are not contained in the map.
+     */
+    suspend fun getBackwardsReferencedPaperIdsOfProjectPapers(projectId: UUID): Map<UUID, List<UUID>>
 
     /**
      * Returns the forward references of a paper by its ID.
@@ -61,6 +69,19 @@ class CitationTableRepo(
             .map { it[CitationTable.citedPaperId].value }
             .toList()
     }
+
+    override suspend fun getBackwardsReferencedPaperIdsOfProjectPapers(projectId: UUID): Map<UUID, List<UUID>> =
+        db.query {
+            CitationTable
+                .join(
+                    ProjectPaperTable,
+                    JoinType.INNER,
+                    onColumn = CitationTable.paperId,
+                    otherColumn = ProjectPaperTable.paperId,
+                ).select(CitationTable.paperId, CitationTable.citedPaperId)
+                .where { ProjectPaperTable.projectId eq projectId }
+                .groupBy({ it[CitationTable.paperId].value }, { it[CitationTable.citedPaperId].value })
+        }
 
     override suspend fun getForwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
         CitationTable

@@ -8,12 +8,19 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryTest
 import se.uulm.snowballr.backend.table.PaperTable
+import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.association.CitationTable
+import se.uulm.snowballr.backend.table.association.ProjectPaperTable
 import java.util.UUID
 
-class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable), false) {
+class CitationTableRepoTest : RepositoryTest(
+    arrayOf(PaperTable, CitationTable, ProjectTable, ProjectPaperTable),
+    true,
+) {
     private val repo = CitationTableRepo(db)
 
     private suspend fun addCitation(paperId: UUID, referencedPaperId: UUID) = db.query {
@@ -58,6 +65,66 @@ class CitationTableRepoTest : RepositoryTest(arrayOf(PaperTable, CitationTable),
 
             assertThat(actualReferences).hasSize(2)
             assertThat(actualReferences).containsExactlyInAnyOrder(paperId2, paperId3)
+        }
+    }
+
+    @Nested
+    inner class GetBackwardsReferencedPaperIdsOfProjectPapers {
+        @Test
+        fun `When no project paper has backward references, then an empty map is returned`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            insertProjectPaperAndGetId(paperId = insertPaperAndGetId(), projectId = projectId, createdBy = testUserId)
+
+            val references = repo.getBackwardsReferencedPaperIdsOfProjectPapers(projectId)
+
+            assertThat(references).isEmpty()
+        }
+
+        @Test
+        fun `When project papers have backward references, then they are returned keyed by the citing paper`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId1 = insertPaperAndGetId()
+                val paperId2 = insertPaperAndGetId()
+                val paperWithoutReferencesId = insertPaperAndGetId()
+                val citedPaperId1 = insertPaperAndGetId()
+                val citedPaperId2 = insertPaperAndGetId()
+                for (paperId in listOf(paperId1, paperId2, paperWithoutReferencesId)) {
+                    insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                }
+                addCitation(paperId1, citedPaperId1)
+                addCitation(paperId1, citedPaperId2)
+                addCitation(paperId2, citedPaperId2)
+
+                val references = repo.getBackwardsReferencedPaperIdsOfProjectPapers(projectId)
+
+                assertThat(references.keys).containsExactlyInAnyOrder(paperId1, paperId2)
+                assertThat(references.getValue(paperId1)).containsExactlyInAnyOrder(citedPaperId1, citedPaperId2)
+                assertThat(references.getValue(paperId2)).containsExactly(citedPaperId2)
+            }
+
+        @Test
+        fun `When papers outside the project have backward references, then they are not returned`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            val otherProjectId = insertProjectAndGetId(createdBy = testUserId)
+            val projectPaperId = insertPaperAndGetId()
+            val otherProjectPaperId = insertPaperAndGetId()
+            val paperInNoProjectId = insertPaperAndGetId()
+            val citedPaperId = insertPaperAndGetId()
+            insertProjectPaperAndGetId(paperId = projectPaperId, projectId = projectId, createdBy = testUserId)
+            insertProjectPaperAndGetId(
+                paperId = otherProjectPaperId,
+                projectId = otherProjectId,
+                createdBy = testUserId,
+            )
+            addCitation(projectPaperId, citedPaperId)
+            addCitation(otherProjectPaperId, citedPaperId)
+            addCitation(paperInNoProjectId, citedPaperId)
+
+            val references = repo.getBackwardsReferencedPaperIdsOfProjectPapers(projectId)
+
+            assertThat(references).containsOnlyKeys(projectPaperId)
+            assertThat(references.getValue(projectPaperId)).containsExactly(citedPaperId)
         }
     }
 
