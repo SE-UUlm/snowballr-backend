@@ -23,7 +23,7 @@ import java.time.OffsetDateTime
  * Columns:
  * - [paperId]: Foreign key referencing the [PaperTable.id] column. Represents the paper.
  * - [projectId]: Foreign key referencing the [ProjectTable.id] column. Represents the project.
- * - [localPaperId]: Represents the unique identifier for the paper specific to the project as a [Long].
+ * - [localPaperId]: Represents the unique identifier for the paper specific to the project as an [Int].
  * - [stage]: Represents the stage of the associated paper within the project as a [Long].
  * - [decision]: Represents the decision related to the paper, as per the [PaperDecision] enumeration.
  * - [createdAt]: Represents the timestamp of when the project paper was created as an [OffsetDateTime].
@@ -36,6 +36,7 @@ import java.time.OffsetDateTime
  *
  * Unique Constraints:
  * - The combination of [paperId] and [projectId] is unique, so a paper can be added to a project only once.
+ * - The combination of [projectId] and [localPaperId] is unique, so a [localPaperId] is unique in each project.
  */
 object ProjectPaperTable : UUIDTable("project_paper") {
     /**
@@ -54,10 +55,6 @@ object ProjectPaperTable : UUIDTable("project_paper") {
      */
     val projectId = reference("project_id", ProjectTable, ReferenceOption.CASCADE, ReferenceOption.CASCADE)
 
-    init {
-        uniqueIndex(paperId, projectId)
-    }
-
     val localPaperId = integer("local_paper_id")
     val stage = integer("stage")
     val decision = enumeration<PaperDecision>("decision")
@@ -68,6 +65,11 @@ object ProjectPaperTable : UUIDTable("project_paper") {
     val createdBy = createdBy()
     val modifiedAt = modifiedAt()
     val modifiedBy = modifiedBy()
+
+    init {
+        uniqueIndex(paperId, projectId)
+        uniqueIndex(projectId, localPaperId)
+    }
 }
 
 /**
