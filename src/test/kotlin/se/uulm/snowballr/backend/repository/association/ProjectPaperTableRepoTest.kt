@@ -410,6 +410,64 @@ class ProjectPaperTableRepoTest :
     }
 
     @Nested
+    inner class AddPapersToProject {
+        @Test
+        fun `When project papers are added to a project with the correct values, then their correct number is returned`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId1 = insertPaperAndGetId()
+                val paperId2 = insertPaperAndGetId()
+                val paperId3 = insertPaperAndGetId()
+
+                val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
+
+                assertEquals(3, added)
+                val paper1 = repo.getProjectPaper(projectId, paperId1).getOrThrow()
+                assertEquals(0, paper1.localPaperId)
+                val paper2 = repo.getProjectPaper(projectId, paperId2).getOrThrow()
+                assertEquals(1, paper2.localPaperId)
+                val paper3 = repo.getProjectPaper(projectId, paperId3).getOrThrow()
+                assertEquals(2, paper3.localPaperId)
+            }
+
+        @Test
+        fun `When project papers are added to a project and some of them already exist, then the existing are skipped and new ones are added sequentially`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId1 = insertPaperAndGetId()
+                val paperId2 = insertPaperAndGetId()
+                val paperId3 = insertPaperAndGetId()
+
+                repo.addPaperToProject(projectId, paperId2, 0, testUserId)
+
+                val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
+
+                assertEquals(2, added)
+                val paper1 = repo.getProjectPaper(projectId, paperId1).getOrThrow()
+                assertEquals(1, paper1.localPaperId)
+                val paper2 = repo.getProjectPaper(projectId, paperId2).getOrThrow()
+                assertEquals(0, paper2.localPaperId)
+                val paper3 = repo.getProjectPaper(projectId, paperId3).getOrThrow()
+                assertEquals(2, paper3.localPaperId)
+            }
+
+        @Test
+        fun `When project papers are added and all of them already exist, then no papers are added to the project`() =
+            runTest {
+                val projectId = insertProjectAndGetId(createdBy = testUserId)
+                val paperId1 = insertPaperAndGetId()
+                val paperId2 = insertPaperAndGetId()
+                val paperId3 = insertPaperAndGetId()
+
+                repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
+
+                val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
+
+                assertEquals(0, added)
+            }
+    }
+
+    @Nested
     inner class GetProjectInformation {
         @Test
         fun `When there are no papers, then the project progress is 0,0`() = runTest {
