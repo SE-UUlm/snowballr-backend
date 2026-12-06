@@ -39,6 +39,7 @@ import java.util.UUID
  */
 object RepositoryHelper {
     lateinit var db: IDatabase
+    private var projectPaperLocalId = -1
 
     /**
      * Creates an example user in the database with the specified properties.
@@ -182,7 +183,7 @@ object RepositoryHelper {
     suspend fun insertProjectPaperAndGetId(
         paperId: UUID,
         projectId: UUID,
-        localPaperId: Int = 0,
+        localPaperId: Int? = null,
         stage: Int = 0,
         decision: PaperDecision = PaperDecision.ACCEPTED,
         createdBy: UUID,
@@ -190,7 +191,7 @@ object RepositoryHelper {
         ProjectPaperTable.insertAndGetId {
             it[ProjectPaperTable.paperId] = paperId
             it[ProjectPaperTable.projectId] = projectId
-            it[ProjectPaperTable.localPaperId] = localPaperId
+            it[ProjectPaperTable.localPaperId] = localPaperId ?: ++projectPaperLocalId
             it[ProjectPaperTable.stage] = stage
             it[ProjectPaperTable.decision] = decision
             it[ProjectPaperTable.createdBy] = createdBy

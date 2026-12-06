@@ -45,7 +45,12 @@ class ProjectPaperTableRepoTest :
             runTest {
                 val projectId = insertProjectAndGetId(createdBy = testUserId)
                 val paperId = insertPaperAndGetId()
-                insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                insertProjectPaperAndGetId(
+                    paperId = paperId,
+                    projectId = projectId,
+                    localPaperId = 0,
+                    createdBy = testUserId,
+                )
 
                 val result = repo.getProjectPaper(projectId, paperId)
 
@@ -97,7 +102,12 @@ class ProjectPaperTableRepoTest :
                 val projectId = insertProjectAndGetId(createdBy = testUserId)
                 val paperId = insertPaperAndGetId()
                 val projectPaperId =
-                    insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                    insertProjectPaperAndGetId(
+                        paperId = paperId,
+                        projectId = projectId,
+                        localPaperId = 0,
+                        createdBy = testUserId,
+                    )
                 var projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
                 val result = repo.getProjectPaperByRelativeId(projectId, projectPaper.localPaperId)
 
