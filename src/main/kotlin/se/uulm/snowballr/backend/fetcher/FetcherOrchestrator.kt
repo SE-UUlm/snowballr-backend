@@ -440,36 +440,27 @@ class FetcherOrchestrator(
      */
     private suspend fun runAddingPapersToProject(job: FetcherProcessingJob) {
         val allReferencedIds = getAllReferencedPaperIdsOfPaperById(job.paperId, job.snowballingType)
+        if (allReferencedIds.isEmpty()) return
 
-        val filteredReferencedIds = mutableListOf<UUID>()
-        for (id in allReferencedIds) {
-            val doesAlreadyExist = projectPaperRepo.doesProjectPaperExist(job.projectId, id)
-            if (doesAlreadyExist) {
-                logger.debug {
-                    "Skipping paper $id because it is already added to the project"
-                }
-                continue
+        try {
+            val added = projectPaperRepo.addPapersToProject(
+                job.projectId,
+                allReferencedIds,
+                job.targetStage,
+                job.triggeringUserId,
+            )
+
+            logger.debug {
+                "Added $added/${allReferencedIds.size} papers to project ${job.projectId}"
             }
 
-            filteredReferencedIds += id
-        }
-
-        logger.debug {
-            "Adding ${filteredReferencedIds.size}/${allReferencedIds.size} papers to project ${job.projectId}"
-        }
-
-        if (filteredReferencedIds.isNotEmpty()) {
-            projectRepo.updateMaxStageIfExceeded(job.projectId, job.targetStage)
-        }
-
-        for (id in filteredReferencedIds) {
-            try {
-                projectPaperRepo.addPaperToProject(job.projectId, id, job.targetStage, job.triggeringUserId)
-            } catch (ex: SQLException) {
-                logger.error(ex) {
-                    "Failed to add paper $id to project ${job.projectId} in stage ${job.targetStage}: " +
-                        (ex.message ?: "<empty>")
-                }
+            if (added > 0) {
+                projectRepo.updateMaxStageIfExceeded(job.projectId, job.targetStage)
+            }
+        } catch (ex: SQLException) {
+            logger.error(ex) {
+                "Failed to add ${allReferencedIds.size} to project ${job.projectId} in stage ${job.targetStage}: " +
+                    (ex.message ?: "<empty>")
             }
         }
     }
