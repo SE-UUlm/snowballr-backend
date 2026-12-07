@@ -110,7 +110,8 @@ sealed class FetcherOrchestratorTest {
     }
 
     protected fun assertAddingPapersToProjectFailure() {
-        coVerify(exactly = 0) { projectPaperRepoMock.addPaperToProject(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { projectPaperRepoMock.addPapersToProject(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { projectRepoMock.updateMaxStageIfExceeded(any(), any()) }
     }
 
     protected fun mockRunFetching(
