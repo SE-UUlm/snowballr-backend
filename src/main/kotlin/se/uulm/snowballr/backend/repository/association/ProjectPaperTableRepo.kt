@@ -325,7 +325,7 @@ class ProjectPaperTableRepo(
             .select(maxLocalIdExp)
             .where { ProjectPaperTable.projectId eq projectId }
             .map { it[maxLocalIdExp] }
-            .firstOrNull()
+            .single()
             ?: -1
         return maxLocalId + 1
     }
