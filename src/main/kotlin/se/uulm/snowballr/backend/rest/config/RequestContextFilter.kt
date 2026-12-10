@@ -69,15 +69,21 @@ class RequestContextFilter(
         val cookies = cookieManager.parseCookies(request.getHeader(COOKIE_HEADER))
         val accessToken = cookies[ACCESS_TOKEN_COOKIE_NAME]
         val refreshToken = cookies[REFRESH_TOKEN_COOKIE_NAME]
+        // Like gRPC, the status route only reports the status without renewing the session; POST /auth/renew does.
         authenticationManager
-            .authenticate(accessToken, refreshToken, skipRefresh = false, requestContext = context)
+            .authenticate(
+                accessToken,
+                refreshToken,
+                skipRefresh = request.matches(AUTH_STATUS_ROUTE),
+                requestContext = context,
+            )
             .onSuccess { claims -> context.userId = claims.userId }
     }
 
-    private fun isAuthBypassRoute(request: HttpServletRequest): Boolean {
-        val path = request.requestURI.removePrefix(request.contextPath)
-        return AUTH_BYPASS_ROUTES.any { (method, route) -> request.method == method.name() && path == route }
-    }
+    private fun isAuthBypassRoute(request: HttpServletRequest): Boolean = AUTH_BYPASS_ROUTES.any { request.matches(it) }
+
+    private fun HttpServletRequest.matches(route: Pair<HttpMethod, String>): Boolean =
+        method == route.first.name() && requestURI.removePrefix(contextPath) == route.second
 
     private fun passesCsrfDefenseInDepthCheck(request: HttpServletRequest): Boolean {
         if (request.method in SAFE_HTTP_METHODS) return true
@@ -117,6 +123,7 @@ class RequestContextFilter(
         const val SET_COOKIE_HEADER = "Set-Cookie"
         const val REQUESTED_WITH_HEADER = "X-Requested-With"
         const val REQUESTED_WITH_VALUE = "XMLHttpRequest"
+        val AUTH_STATUS_ROUTE = HttpMethod.GET to "${Routes.AUTH_ROUTE}/status"
         val SAFE_HTTP_METHODS = setOf(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS, HttpMethod.TRACE)
             .map { it.name() }
             .toSet()
@@ -125,6 +132,6 @@ class RequestContextFilter(
          * The routes the dummy user may call when `AUTH_BYPASS_ENABLED` is active, mirroring gRPC's
          * `AUTH_BYPASS_METHODS`. Keep both lists in sync.
          */
-        val AUTH_BYPASS_ROUTES = setOf(HttpMethod.GET to "${Routes.AUTH_ROUTE}/status")
+        val AUTH_BYPASS_ROUTES = setOf(AUTH_STATUS_ROUTE)
     }
 }

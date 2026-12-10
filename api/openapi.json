@@ -12,6 +12,298 @@
         }
     ],
     "paths": {
+        "/api/v1/users/{userId}": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getUser",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUser",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserProfileRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/{userId}/role": {
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUserRole",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/settings": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getUserSettings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettingsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUserSettings",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserSettingsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettingsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}": {
+            "get": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "getProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "updateProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectDataRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "deleteProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/settings": {
+            "put": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "updateProjectSettings",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectSettingRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "post": {
                 "tags": [
@@ -92,16 +384,29 @@
                     "auth-controller"
                 ],
                 "operationId": "verifyEmail",
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyEmailRequest"
+                            }
                         }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
                     }
+                }
+            }
+        },
+        "/api/v1/auth/renew": {
+            "post": {
+                "tags": [
+                    "auth-controller"
                 ],
+                "operationId": "renewSession",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -168,15 +473,108 @@
                 }
             }
         },
-        "/api/v1/projects/{id}": {
+        "/api/v1/users/me": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getCurrentUser",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/invite-candidates": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getInviteCandidates",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UserResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/stages/{stage}/decision-statistics": {
             "get": {
                 "tags": [
                     "projects-controller"
                 ],
-                "operationId": "getProject",
+                "operationId": "getDecisionStatisticsForStage",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "stage",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectDecisionStatistics"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/information": {
+            "get": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "getProjectInformation",
+                "parameters": [
+                    {
+                        "name": "projectId",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -191,32 +589,10 @@
                         "content": {
                             "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProjectResponse"
+                                    "$ref": "#/components/schemas/ProjectInformation"
                                 }
                             }
                         }
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "projects-controller"
-                ],
-                "operationId": "deleteProject",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
                     }
                 }
             }
@@ -249,7 +625,7 @@
     },
     "components": {
         "schemas": {
-            "RegisterRequest": {
+            "UpdateUserProfileRequest": {
                 "type": "object",
                 "properties": {
                     "firstName": {
@@ -257,22 +633,59 @@
                     },
                     "lastName": {
                         "type": "string"
+                    }
+                },
+                "required": [
+                    "firstName",
+                    "lastName"
+                ]
+            },
+            "UserResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
                     },
                     "email": {
                         "type": "string"
                     },
-                    "password": {
+                    "firstName": {
                         "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
                     }
-                }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "id",
+                    "lastName",
+                    "role"
+                ]
             },
-            "CreateProjectRequest": {
+            "UpdateUserRoleRequest": {
                 "type": "object",
                 "properties": {
-                    "name": {
-                        "type": "string"
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
                     }
-                }
+                },
+                "required": [
+                    "role"
+                ]
             },
             "DecisionMatrixPattern": {
                 "type": "object",
@@ -319,44 +732,106 @@
                     "decision"
                 ]
             },
-            "ProjectResponse": {
+            "ReviewDecisionMatrix": {
+                "type": "object",
+                "properties": {
+                    "numberOfReviewers": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "patterns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DecisionMatrixPattern"
+                        }
+                    }
+                },
+                "required": [
+                    "numberOfReviewers",
+                    "patterns"
+                ]
+            },
+            "UpdateUserSettingsRequest": {
+                "type": "object",
+                "properties": {
+                    "areHotkeysShown": {
+                        "type": "boolean"
+                    },
+                    "isReviewModeEnabled": {
+                        "type": "boolean"
+                    },
+                    "similarityThreshold": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
+                    },
+                    "fetchers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "snowballingType": {
+                        "type": "string",
+                        "enum": [
+                            "FORWARD",
+                            "BACKWARD",
+                            "BOTH"
+                        ]
+                    },
+                    "reviewMaybeAllowed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "fetchers",
+                    "isReviewModeEnabled",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
+            },
+            "CriterionResponse": {
                 "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
                         "format": "uuid"
                     },
+                    "tag": {
+                        "type": "string"
+                    },
                     "name": {
                         "type": "string"
                     },
-                    "status": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
                         "type": "string",
                         "enum": [
-                            "ACTIVE",
-                            "ACTIVE_LOCKED",
-                            "ARCHIVED",
-                            "DELETED",
-                            "CLEARED"
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
                         ]
-                    },
-                    "currentStage": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "maxStage": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "settings": {
-                        "$ref": "#/components/schemas/ProjectSettings"
-                    },
-                    "currentStageStartedAt": {
-                        "type": "string",
-                        "format": "date-time"
                     }
-                }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "id",
+                    "name",
+                    "tag"
+                ]
             },
-            "ProjectSettings": {
+            "ProjectSettingsResponse": {
                 "type": "object",
                 "properties": {
                     "similarityThreshold": {
@@ -386,25 +861,191 @@
                             }
                         }
                     }
-                }
+                },
+                "required": [
+                    "fetchers",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
             },
-            "ReviewDecisionMatrix": {
+            "UserSettingsResponse": {
                 "type": "object",
                 "properties": {
-                    "numberOfReviewers": {
-                        "type": "integer",
-                        "format": "int32"
+                    "settings": {
+                        "$ref": "#/components/schemas/UserSettingsValuesResponse"
                     },
-                    "patterns": {
+                    "criteria": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/DecisionMatrixPattern"
+                            "$ref": "#/components/schemas/CriterionResponse"
                         }
                     }
                 },
                 "required": [
-                    "numberOfReviewers",
-                    "patterns"
+                    "criteria",
+                    "settings"
+                ]
+            },
+            "UserSettingsValuesResponse": {
+                "type": "object",
+                "properties": {
+                    "areHotkeysShown": {
+                        "type": "boolean"
+                    },
+                    "isReviewModeEnabled": {
+                        "type": "boolean"
+                    },
+                    "defaultProjectSettings": {
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
+                    }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "defaultProjectSettings",
+                    "isReviewModeEnabled"
+                ]
+            },
+            "UpdateProjectDataRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "ProjectResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ACTIVE",
+                            "ACTIVE_LOCKED",
+                            "ARCHIVED",
+                            "DELETED",
+                            "CLEARED"
+                        ]
+                    },
+                    "currentStage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "maxStage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "settings": {
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
+                    },
+                    "currentStageStartedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "currentStage",
+                    "currentStageStartedAt",
+                    "id",
+                    "maxStage",
+                    "name",
+                    "settings",
+                    "status"
+                ]
+            },
+            "UpdateProjectSettingRequest": {
+                "type": "object",
+                "properties": {
+                    "similarityThreshold": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "snowballingType": {
+                        "type": "string",
+                        "enum": [
+                            "FORWARD",
+                            "BACKWARD",
+                            "BOTH"
+                        ]
+                    },
+                    "reviewMaybeAllowed": {
+                        "type": "boolean"
+                    },
+                    "fetchers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
+                    }
+                },
+                "required": [
+                    "fetchers",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
+            },
+            "RegisterRequest": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "lastName",
+                    "password"
+                ]
+            },
+            "CreateProjectRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "VerifyEmailRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
                 ]
             },
             "LoginRequest": {
@@ -416,7 +1057,11 @@
                     "password": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
             },
             "ChangePasswordRequest": {
                 "type": "object",
@@ -427,7 +1072,69 @@
                     "newPassword": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "newPassword",
+                    "oldPassword"
+                ]
+            },
+            "ProjectDecisionCount": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "UNREVIEWED",
+                            "IN_REVIEW",
+                            "DECLINED",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "required": [
+                    "count",
+                    "decision"
+                ]
+            },
+            "ProjectDecisionStatistics": {
+                "type": "object",
+                "properties": {
+                    "statistics": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProjectDecisionCount"
+                        }
+                    }
+                },
+                "required": [
+                    "statistics"
+                ]
+            },
+            "ProjectInformation": {
+                "type": "object",
+                "properties": {
+                    "progress": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "creationDate": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "lastStageStarted": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "creationDate",
+                    "lastStageStarted",
+                    "progress"
+                ]
             }
         }
     }

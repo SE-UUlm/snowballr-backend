@@ -393,13 +393,15 @@ class ProjectTableRepo(
         settings: UpdateProjectSettingRequest,
         fields: Set<ProjectField>,
     ) {
-        var decisionMatrix = projectSettings.reviewDecisionMatrix
+        var reviewDecisionMatrix = projectSettings.reviewDecisionMatrix
         if (ProjectField.NUMBER_OF_REVIEWERS in fields) {
-            decisionMatrix = decisionMatrix.copy(numberOfReviewers = settings.decisionMatrix.numberOfReviewers)
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
+                numberOfReviewers = settings.reviewDecisionMatrix.numberOfReviewers,
+            )
         }
         if (ProjectField.DECISION_MATRIX_PATTERNS in fields) {
-            decisionMatrix = decisionMatrix.copy(patterns = settings.decisionMatrix.patterns)
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(patterns = settings.reviewDecisionMatrix.patterns)
         }
-        this[ProjectTable.reviewDecisionMatrixBinary] = decisionMatrix.toByteArray()
+        this[ProjectTable.reviewDecisionMatrixBinary] = reviewDecisionMatrix.toByteArray()
     }
 }

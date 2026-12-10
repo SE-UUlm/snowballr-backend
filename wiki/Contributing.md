@@ -355,6 +355,21 @@ The gRPC API definitions live in `api/grpc/proto` and are compiled directly by t
 API, edit the proto files there and recompile the code using `./gradlew compileKotlin`, which regenerates the Java and
 Kotlin stubs.
 
+## REST Response Models
+
+REST controllers never return a class from `model/dto` at the top level, not even inside a list. They return a response
+model from `model/outgoing` (e.g. `UserResponse`), which has a `from...` factory that copies only the fields meant for
+the API. DTOs are internal and may leak sensitive or unnecessary information. By adding a separate response layer, all
+fields are exposed on purpose.
+
+Nesting small DTO value types inside a response model (enums, `Author`, `ExternalId`) is fine, as long as they hold no
+internal or sensitive data. Choose this deliberately, since such a type becomes part of the API contract.
+
+`LayerArchitectureTest` enforces both rules. It checks the return type of every public method of a `@RestController`
+class, including type arguments such as `List<User>`. It also checks the field types of every class in `model/outgoing`
+and only lets enums and the DTO value types listed in `NESTABLE_DTO_VALUE_TYPES` through. To nest another DTO, add it to
+that list; otherwise map it into its own response model.
+
 ## TypeScript API Client
 
 The backend generates a TypeScript client from the committed OpenAPI spec (`api/openapi.json`, see `openApiGenerate`

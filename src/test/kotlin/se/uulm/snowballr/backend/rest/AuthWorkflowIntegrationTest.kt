@@ -90,8 +90,11 @@ class AuthWorkflowIntegrationTest(@Autowired private val mvc: MockMvc) {
                 ),
         ).andExpect(status().isCreated)
 
-        mvc.perform(post("${Routes.AUTH_ROUTE}/verify-email").param("token", verificationToken.captured))
-            .andExpect(status().isOk)
+        mvc.perform(
+            post("${Routes.AUTH_ROUTE}/verify-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"token":"${verificationToken.captured}"}"""),
+        ).andExpect(status().isOk)
 
         val loginResult = mvc.perform(
             post("${Routes.AUTH_ROUTE}/login")

@@ -120,10 +120,12 @@ For each domain —
 - [ ] Thin `@WebMvcTest` slice (mapping, status, validation, auth) — small, added incrementally
 - [ ] Frontend integrates this domain against staging via the generated client
 
-In progress (#600): partial controllers for `Authentication` (login, logout, status, verify-email,
-change-password), `User` (register) and `Project` (list, get, create, delete). Request/response models exist under
-`model/incoming/` and `model/outgoing/` for most domains but have no Bean Validation yet. No `@WebMvcTest` slices yet
-(only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and the MockMvc-based `RestApiFeatureFlagTest`).
+In progress (#600): controllers for `Authentication` (login, logout, status, renew, verify-email, change-password),
+`User` (register, current user, get and update user, update role, get and update settings, invite candidates) and
+`Project` (list, get, create, update, update settings, delete, information, decision statistics). Controllers return
+response models from `model/outgoing/`, never DTOs (enforced by `LayerArchitectureTest`). Request/response models exist
+under `model/incoming/` and `model/outgoing/` for most domains but have no Bean Validation yet. No `@WebMvcTest` slices
+yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and the MockMvc-based `RestApiFeatureFlagTest`).
 
 ### 1.4 Special cases
 

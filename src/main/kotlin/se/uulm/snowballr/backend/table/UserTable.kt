@@ -83,7 +83,7 @@ private const val REVIEW_MAYBE_ALLOWED_DEFAULT = true
  * - [areHotkeysShown]: Represents whether the user has hotkeys displayed as a [Boolean].
  * - [reviewModeEnabled]: Represents whether the user is in review mode as a [Boolean].
  * - [similarityThreshold]: Represents the user's similarity threshold as a [Float].
- * - [decisionMatrix]: Represents the review decision matrix of the user as a binary value.
+ * - [reviewDecisionMatrix]: Represents the review decision matrix of the user as a binary value.
  * - [fetchers]: Represents the fetchers used by the project as a JSON object mapping the fetcher names to their
  * options.
  * - [snowballingType]: Represents the snowballing type associated with the user, stored as an enumeration value of
@@ -107,7 +107,7 @@ object UserTable : UUIDTable("user") {
 
     // Project settings defaults
     val similarityThreshold = float("similarity_threshold").clientDefault { SIMILARITY_THRESHOLD_DEFAULT }
-    val decisionMatrix = redactedBinary("review_decision_matrix").clientDefault { DECISION_MATRIX_DEFAULT }
+    val reviewDecisionMatrix = redactedBinary("review_decision_matrix").clientDefault { DECISION_MATRIX_DEFAULT }
     val fetchers = json<FetcherMap>("fetchers", Json).clientDefault { FETCHERS_DEFAULT }
     val snowballingType =
         enumeration<SnowballingType>("snowballing_type").clientDefault { SNOWBALLING_TYPE_DEFAULT }
@@ -143,7 +143,7 @@ fun ResultRow.toUserSettings() = UserSettings(
     isReviewModeEnabled = this[UserTable.reviewModeEnabled],
     defaultProjectSettings = ProjectSettings(
         similarityThreshold = this[UserTable.similarityThreshold],
-        reviewDecisionMatrix = ReviewDecisionMatrix.parseFrom(this[UserTable.decisionMatrix]),
+        reviewDecisionMatrix = ReviewDecisionMatrix.parseFrom(this[UserTable.reviewDecisionMatrix]),
         fetchers = this[UserTable.fetchers],
         snowballingType = this[UserTable.snowballingType],
         reviewMaybeAllowed = this[UserTable.reviewMaybeAllowed],

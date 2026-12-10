@@ -270,7 +270,7 @@ class UserService(
             similarityThreshold = request.similarityThreshold,
             snowballingType = request.snowballingType,
             reviewMaybeAllowed = request.reviewMaybeAllowed,
-            reviewDecisionMatrix = request.decisionMatrix,
+            reviewDecisionMatrix = request.reviewDecisionMatrix,
             fetchers = request.fetchers,
         )
         userSettings = userSettings.copy(
