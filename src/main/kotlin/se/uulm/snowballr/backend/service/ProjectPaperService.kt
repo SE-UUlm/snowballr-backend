@@ -233,7 +233,7 @@ class ProjectPaperService(
         val projectPaperReviewsMap = mutableMapOf<ProjectPaper, List<ReviewResponse>>()
 
         for ((projectPaper, paper) in projectPapersWithPapers) {
-            paperBackwardReferencesMap[paper] = citationTableRepo.getBackwardsReferencedPaperIdsOfPaperById(paper.id)
+            paperBackwardReferencesMap[paper] = citationTableRepo.getBackwardReferencedPaperIdsOfPaperById(paper.id)
             projectPaperReviewsMap[projectPaper] = reviewTableRepo
                 .getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaper.projectId, projectPaper.paperId)
                 .map { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) }

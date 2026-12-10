@@ -26,7 +26,6 @@ import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
-import se.uulm.snowballr.backend.repository.isUniqueConstraintViolation
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -414,29 +413,21 @@ class FetcherOrchestrator(
      * papers already exists (no-op).
      */
     private suspend fun createCitation(paperId: UUID, refs: Set<Paper>, direction: FetchingDirection) {
+        if (refs.isEmpty()) return
+
         val citeCall = when (direction) {
-            FetchingDirection.BACKWARD -> citationRepo::addBackwardReferencedPaper
-            FetchingDirection.FORWARD -> citationRepo::addForwardReferencedPaper
+            FetchingDirection.BACKWARD -> citationRepo::addBackwardReferencedPapers
+            FetchingDirection.FORWARD -> citationRepo::addForwardReferencedPapers
         }
-        val refName = "${direction.displayName} reference"
+        val refName = "${direction.displayName} references"
 
-        var addedCitations = 0
-        for (ref in refs) {
-            try {
-                citeCall.invoke(paperId, ref.id)
-                addedCitations++
-            } catch (ex: SQLException) {
-                // A unique constraint violation is okay (no-op)
-                if (!ex.isUniqueConstraintViolation()) {
-                    logger.error(ex) {
-                        "Failed to create $refName between paper $paperId and reference ${ref.id}: " +
-                            (ex.message ?: "<empty>")
-                    }
-                }
-            }
+        try {
+            val added = citeCall.invoke(paperId, refs.map { it.id })
+            val alreadyAdded = refs.size - added
+            logger.info { "Added $added new $refName for paper $paperId ($alreadyAdded already existed)" }
+        } catch (ex: SQLException) {
+            logger.error(ex) { "Failed to add $refName for paper $paperId: ${ex.message ?: "<empty>"}" }
         }
-
-        logger.info { "Added $addedCitations ${refName}s for paper $paperId" }
     }
 
     /**

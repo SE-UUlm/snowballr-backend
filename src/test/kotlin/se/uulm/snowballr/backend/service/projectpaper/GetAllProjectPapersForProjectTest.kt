@@ -43,10 +43,10 @@ class GetAllProjectPapersForProjectTest : ProjectPaperServiceTest() {
             coJustRun { projectAccessCheckerMock.isAllowedToReadProject(user, project.id) }
             coEvery { projectPaperRepoMock.getAllProjectPapersWithPapers(project.id) } returns projectPapersWithPapers
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(projectPaper0.paper.id)
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(projectPaper0.paper.id)
             } returns projectPaper0Refs
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(projectPaper1.paper.id)
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(projectPaper1.paper.id)
             } returns projectPaper1Refs
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(

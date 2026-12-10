@@ -30,7 +30,7 @@ class GetBackwardReferencedPapersTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paper.id) } just Runs
         coEvery {
-            citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id)
+            citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id)
         } returns listOf(backwardReferenceId)
         coEvery { paperRepoMock.getPaperById(backwardReferenceId) } throws PaperNotFoundException(paper.id)
 
@@ -49,10 +49,10 @@ class GetBackwardReferencedPapersTest : PaperServiceTest() {
 
             coEvery { paperRepoMock.ensurePaperExists(paper.id) } just Runs
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id)
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id)
             } returns listOf(backwardReferenceId)
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(backwardReferenceId)
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(backwardReferenceId)
             } returns listOf(UUID.randomUUID())
             coEvery { paperRepoMock.getPaperById(backwardReferenceId) } returns Result.success(referencedPaper)
 

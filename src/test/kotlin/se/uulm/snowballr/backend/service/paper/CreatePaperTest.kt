@@ -21,7 +21,7 @@ class CreatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.doesPaperExistByExternalIds(request.externalIds) } returns false
         coEvery { paperRepoMock.createPaper(request) } returns paper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
 
         val result = service.createPaper(request)
 
@@ -45,7 +45,7 @@ class CreatePaperTest : PaperServiceTest() {
             val request = CreatePaperRequest.fromPaper(DataBuilder.createExamplePaper(externalIds = emptyList()))
 
             coEvery { paperRepoMock.createPaper(request) } returns DataBuilder.createExamplePaper(id = paperId)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             service.createPaper(request)
             coVerify(exactly = 0) { paperRepoMock.doesPaperExistByExternalIds(request.externalIds) }
@@ -59,7 +59,7 @@ class CreatePaperTest : PaperServiceTest() {
         val normalizedRequest = request.copy(title = "Messy Title")
 
         coEvery { paperRepoMock.createPaper(normalizedRequest) } returns DataBuilder.createExamplePaper(id = paperId)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         service.createPaper(request)
 

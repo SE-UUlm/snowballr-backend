@@ -60,7 +60,7 @@ class PaperService(
     override suspend fun getPaperById(paperId: UUID) = repo.getPaperById(paperId).getOrThrow().toPaperResponse()
 
     override suspend fun getBackwardReferencedPapers(paperId: UUID): List<PaperResponse> =
-        getReferencePapers(paperId, citationRepo::getBackwardsReferencedPaperIdsOfPaperById)
+        getReferencePapers(paperId, citationRepo::getBackwardReferencedPaperIdsOfPaperById)
 
     override suspend fun getForwardReferencedPapers(paperId: UUID): List<PaperResponse> =
         getReferencePapers(paperId, citationRepo::getForwardReferencedPaperIdsOfPaperById)

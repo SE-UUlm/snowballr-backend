@@ -26,7 +26,7 @@ suspend fun <T> withUser(userRepo: IUserTableRepo, block: suspend (User) -> T): 
  * Populates the given [Paper] with its backward references and converts it to a [PaperResponse].
  */
 suspend fun Paper.toPaperResponse(citationRepo: ICitationTableRepo): PaperResponse {
-    val backwardReferencedIds = citationRepo.getBackwardsReferencedPaperIdsOfPaperById(id)
+    val backwardReferencedIds = citationRepo.getBackwardReferencedPaperIdsOfPaperById(id)
     return PaperResponse.fromPaper(this, backwardReferencedIds)
 }
 

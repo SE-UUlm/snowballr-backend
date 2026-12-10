@@ -43,7 +43,7 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
             projectPaperRepoMock.getAllProjectPapersWithPapers(project.id)
         } returns listOf(projectPaperWithPaper1, projectPaperWithPaper2)
         coEvery {
-            citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(any())
+            citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(any())
         } returns listOf(UUID.randomUUID())
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
@@ -100,7 +100,7 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
                 projectPaperRepoMock.getAllProjectPapersWithPapers(project.id)
             } returns listOf(projectPaperWithPaper1, projectPaperWithPaper2)
             coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(any())
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(any())
             } returns listOf(UUID.randomUUID())
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
@@ -138,7 +138,7 @@ class GetPapersToReviewForProjectTest : ProjectPaperServiceTest() {
         mockCurrentUser(currentUser)
         coJustRun { projectAccessCheckerMock.isAllowedToReadProject(currentUser, project.id) }
         coEvery { projectPaperRepoMock.getAllProjectPapersWithPapers(project.id) } returns listOf(projectPaperWithPaper)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                 projectPaper.projectId,

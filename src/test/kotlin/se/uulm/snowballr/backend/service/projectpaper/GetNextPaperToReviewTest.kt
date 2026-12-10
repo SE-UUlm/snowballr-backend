@@ -44,7 +44,7 @@ class GetNextPaperToReviewTest : ProjectPaperServiceTest() {
             reviewRepoMock.getAllReviewsForProjectPaper(nextProjectPaper.projectId, nextProjectPaper.paperId)
         } returns listOf(review)
         coEvery { paperRepoMock.getPaperById(nextProjectPaper.paperId) } returns Result.success(otherPaper)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(otherPaper.id) } returns emptyList()
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                 nextProjectPaper.projectId,
@@ -187,7 +187,7 @@ class GetNextPaperToReviewTest : ProjectPaperServiceTest() {
             } returns emptyList()
 
             coEvery { paperRepoMock.getPaperById(paper2.id) } returns Result.success(paper2)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper2.id) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper2.id) } returns emptyList()
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                     projectPaper2.projectId,
@@ -284,7 +284,7 @@ class GetNextPaperToReviewTest : ProjectPaperServiceTest() {
         } returns emptyList()
 
         coEvery { paperRepoMock.getPaperById(paper3.id) } returns Result.success(paper3)
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper3.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper3.id) } returns emptyList()
         coEvery {
             reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                 projectPaper3.projectId,
@@ -368,7 +368,7 @@ class GetNextPaperToReviewTest : ProjectPaperServiceTest() {
             } returns emptyList()
 
             coEvery { paperRepoMock.getPaperById(paper2.id) } returns Result.success(paper2)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper2.id) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper2.id) } returns emptyList()
             coEvery {
                 reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(
                     projectPaper2.projectId,
@@ -454,7 +454,7 @@ class GetNextPaperToReviewTest : ProjectPaperServiceTest() {
 
             coEvery { paperRepoMock.getPaperById(paper1.id) } returns Result.success(paper1)
 
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper1.id) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper1.id) } returns emptyList()
 
             service.getNextPaperToReview(currentProjectPaper.projectId, currentProjectPaper.paperId)
             coVerify(
