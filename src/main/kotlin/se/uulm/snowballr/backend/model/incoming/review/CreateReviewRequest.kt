@@ -8,4 +8,14 @@ data class CreateReviewRequest(
     val paperId: UUID,
     val decision: ReviewDecision,
     val selectedCriteriaIds: List<UUID>,
-)
+) {
+    companion object {
+        fun fromCreateReviewRequestBody(projectId: UUID, paperId: UUID, body: CreateReviewRequestBody) =
+            CreateReviewRequest(
+                projectId = projectId,
+                paperId = paperId,
+                decision = body.decision,
+                selectedCriteriaIds = body.selectedCriteriaIds,
+            )
+    }
+}
