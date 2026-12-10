@@ -6,9 +6,12 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
@@ -122,6 +125,20 @@ interface IProjectPaperTableRepo {
      *         and the project.
      */
     suspend fun addPaperToProject(projectId: UUID, paperId: UUID, stage: Int, userId: UUID): ProjectPaper
+
+    /**
+     * Adds papers to a project and returns the number of newly created project paper instances.
+     *
+     * It works the same as [addPaperToProject], but using batch insertion.
+     * If some of the IDs in [paperIds] are already added to the project, they are skipped.
+     *
+     * @param projectId The ID of the project to which the papers should be added
+     * @param paperIds The IDs of the papers to be added to the project
+     * @param stage The stage to which the papers should be added
+     * @param userId The unique identifier of the user performing the operation.
+     * @return The number of newly created papers (might be less than the size of [paperIds]).
+     */
+    suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): Int
 
     /**
      * Calculates and returns the progress of a project as a float value between 0.0 and 1.0.
@@ -261,12 +278,7 @@ class ProjectPaperTableRepo(
      */
     override suspend fun addPaperToProject(projectId: UUID, paperId: UUID, stage: Int, userId: UUID): ProjectPaper =
         db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
-            // Lock the project row so that concurrent calls for the same project block here and then re-read MAX with a
-            // fresh snapshot after the previous transaction commits.
-            ProjectTable.selectAll()
-                .where { ProjectTable.id eq projectId }
-                .forUpdate(ForUpdateOption.ForUpdate)
-                .single()
+            lockProjectRow(projectId)
 
             val localPaperId = getNextLocalIdForProject(projectId)
 
@@ -279,6 +291,37 @@ class ProjectPaperTableRepo(
                     it[decision] = PaperDecision.UNREVIEWED
                     it[createdBy] = userId
                 }
+        }
+
+    /**
+     * Uses [Connection.TRANSACTION_READ_COMMITTED] so that transactions don't get aborted after next papers are added
+     * with higher local paper IDs. The second transaction unblocks after lock is removed and then sees fresh snapshot
+     * from first transaction.
+     */
+    override suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): Int =
+        db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
+            lockProjectRow(projectId)
+
+            // Filter out existing IDs
+            val existingIds = ProjectPaperTable.select(ProjectPaperTable.paperId)
+                .where { (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId inList paperIds) }
+                .map { it[ProjectPaperTable.paperId].value }
+                .toSet()
+            val newIds = paperIds - existingIds
+
+            if (newIds.isEmpty()) return@query 0
+
+            val localPaperId = getNextLocalIdForProject(projectId)
+            var idOffset = 0
+
+            ProjectPaperTable.batchInsert(newIds) { paperId ->
+                this[ProjectPaperTable.paperId] = paperId
+                this[ProjectPaperTable.projectId] = projectId
+                this[ProjectPaperTable.localPaperId] = localPaperId + idOffset++
+                this[ProjectPaperTable.stage] = stage
+                this[ProjectPaperTable.decision] = PaperDecision.UNREVIEWED
+                this[ProjectPaperTable.createdBy] = userId
+            }.size
         }
 
     override suspend fun getProjectProgress(projectId: UUID): Float = db.query {
@@ -322,5 +365,16 @@ class ProjectPaperTableRepo(
                 (ProjectPaperTable.projectId eq projectId) and (sameStageButGreaterLocalIdOp or greaterStageOp)
             }
             .map { it.toProjectPaper() }
+    }
+
+    /**
+     * Lock the project row so that concurrent calls for the same project block here and then re-read MAX with a fresh
+     * snapshot after the previous transaction commits.
+     */
+    private fun lockProjectRow(projectId: UUID) {
+        ProjectTable.selectAll()
+            .where { ProjectTable.id eq projectId }
+            .forUpdate(ForUpdateOption.ForUpdate)
+            .single()
     }
 }

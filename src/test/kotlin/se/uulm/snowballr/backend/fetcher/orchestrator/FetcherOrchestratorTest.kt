@@ -110,7 +110,8 @@ sealed class FetcherOrchestratorTest {
     }
 
     protected fun assertAddingPapersToProjectFailure() {
-        coVerify(exactly = 0) { projectPaperRepoMock.addPaperToProject(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { projectPaperRepoMock.addPapersToProject(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { projectRepoMock.updateMaxStageIfExceeded(any(), any()) }
     }
 
     protected fun mockRunFetching(
@@ -176,10 +177,16 @@ sealed class FetcherOrchestratorTest {
         }
     }
 
-    protected fun stopAtAddingPapersToProject(project: Project, backwardRef: Paper) {
-        coEvery {
-            projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-        } throws TestSpecificException()
+    protected fun stopAtAddingPapersToProject(job: FetcherEnqueueJob, project: Project) {
+        if (project.settings.snowballingType.isBackwardOrBoth) {
+            coEvery {
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        } else {
+            coEvery {
+                citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        }
     }
 
     protected fun stopAtPaperCitation(job: FetcherEnqueueJob, project: Project, backwardRef: Paper, forwardRef: Paper) {
@@ -188,8 +195,9 @@ sealed class FetcherOrchestratorTest {
         } throws SQLException("Citing backwards failed")
         coEvery {
             citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
-        } throws SQLException("Citing backwards failed")
+        } throws SQLException("Citing forwards failed")
 
-        stopAtAddingPapersToProject(project, backwardRef)
+        // Nothing in createCitation can actually fail, so we need to stop at runAddingPapersToProject
+        stopAtAddingPapersToProject(job, project)
     }
 }
