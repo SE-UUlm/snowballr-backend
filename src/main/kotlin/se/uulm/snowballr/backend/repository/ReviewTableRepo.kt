@@ -63,6 +63,14 @@ interface IReviewTableRepo {
     ): List<ReviewWithSelectedCriteriaIds>
 
     /**
+     * Retrieves all reviews along with their selected criteria for all project papers of the specified project.
+     *
+     * @param projectId The unique identifier of the project whose reviews are to be fetched.
+     * @return A list of [ReviewWithSelectedCriteriaIds] of all project papers in the given project.
+     */
+    suspend fun getAllReviewsWithSelectedCriteriaIdsForProject(projectId: UUID): List<ReviewWithSelectedCriteriaIds>
+
+    /**
      * Creates a new review in the database with the provided [request] data.
      *
      * Checking the selected criteria and inserting the review happen in one transaction, and the selected criteria
@@ -124,22 +132,32 @@ class ReviewTableRepo(
         projectId: UUID,
         paperId: UUID,
     ): List<ReviewWithSelectedCriteriaIds> = db.query {
-        reviewWithProjectPaper.join(
-            ReviewHasCriterionTable,
-            onColumn = ReviewTable.id,
-            otherColumn = ReviewHasCriterionTable.reviewId,
-            joinType = JoinType.LEFT,
-        ).selectAll()
-            .where { isProjectPaper(projectId, paperId) }
-            .groupBy { it[ReviewTable.id].value }
-            .map { (_, rows) ->
-                val review = rows.first().toReview()
-                val selectedCriteriaIds = rows.mapNotNull { row ->
-                    row.getOrNull(ReviewHasCriterionTable.criterionId)?.value
-                }
-                ReviewWithSelectedCriteriaIds(review, selectedCriteriaIds)
-            }
+        getReviewsWithSelectedCriteriaIdsWhere { isProjectPaper(projectId, paperId) }
     }
+
+    override suspend fun getAllReviewsWithSelectedCriteriaIdsForProject(
+        projectId: UUID,
+    ): List<ReviewWithSelectedCriteriaIds> = db.query {
+        getReviewsWithSelectedCriteriaIdsWhere { ProjectPaperTable.projectId eq projectId }
+    }
+
+    private fun getReviewsWithSelectedCriteriaIdsWhere(
+        predicate: () -> Op<Boolean>,
+    ): List<ReviewWithSelectedCriteriaIds> = reviewWithProjectPaper.join(
+        ReviewHasCriterionTable,
+        onColumn = ReviewTable.id,
+        otherColumn = ReviewHasCriterionTable.reviewId,
+        joinType = JoinType.LEFT,
+    ).selectAll()
+        .where(predicate)
+        .groupBy { it[ReviewTable.id].value }
+        .map { (_, rows) ->
+            val review = rows.first().toReview()
+            val selectedCriteriaIds = rows.mapNotNull { row ->
+                row.getOrNull(ReviewHasCriterionTable.criterionId)?.value
+            }
+            ReviewWithSelectedCriteriaIds(review, selectedCriteriaIds)
+        }
 
     override suspend fun createReview(request: CreateReviewRequest, userId: UUID): Result<Review> = db.query {
         val (projectId, paperId) = request

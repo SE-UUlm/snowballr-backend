@@ -73,7 +73,7 @@ interface IProjectPaperService {
 }
 
 private typealias ProjectPaperFilter =
-    (suspend (ProjectPaperWithPaper, Map<ProjectPaper, List<ReviewResponse>>, UUID) -> Boolean)
+    (suspend (ProjectPaperWithPaper, Map<UUID, List<ReviewResponse>>, UUID) -> Boolean)
 
 /**
  * The [ProjectPaperService] class handles operations related to project papers by implementing the
@@ -125,9 +125,9 @@ class ProjectPaperService(
         getProjectPapers(projectId)
 
     override suspend fun getPapersToReviewForProject(projectId: UUID): List<ProjectPaperResponse> {
-        val predicate: (ProjectPaperWithPaper, Map<ProjectPaper, List<ReviewResponse>>, UUID) -> Boolean =
-            { projectPaper, projectPaperReviewsMap, currentUserId ->
-                val isAlreadyReviewedByCurrentUser = projectPaperReviewsMap[projectPaper.projectPaper]
+        val predicate: (ProjectPaperWithPaper, Map<UUID, List<ReviewResponse>>, UUID) -> Boolean =
+            { projectPaper, reviewsByPaperId, currentUserId ->
+                val isAlreadyReviewedByCurrentUser = reviewsByPaperId[projectPaper.projectPaper.paperId]
                     ?.any { review -> review.userId == currentUserId } == true
 
                 !isAlreadyReviewedByCurrentUser && projectPaper.hasNoFinalDecision()
@@ -229,21 +229,18 @@ class ProjectPaperService(
         projectAccessChecker.isAllowedToReadProject(currentUser, projectId)
 
         var projectPapersWithPapers = repo.getAllProjectPapersWithPapers(projectId)
-        val paperBackwardReferencesMap = mutableMapOf<Paper, List<UUID>>()
-        val projectPaperReviewsMap = mutableMapOf<ProjectPaper, List<ReviewResponse>>()
-
-        for ((projectPaper, paper) in projectPapersWithPapers) {
-            paperBackwardReferencesMap[paper] = citationTableRepo.getBackwardReferencedPaperIdsOfPaperById(paper.id)
-            projectPaperReviewsMap[projectPaper] = reviewTableRepo
-                .getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaper.projectId, projectPaper.paperId)
-                .map { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) }
-        }
+        val backwardReferencesByPaperId = citationTableRepo.getBackwardsReferencedPaperIdsOfProjectPapers(projectId)
+        val reviewsByPaperId = reviewTableRepo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+            .groupBy(
+                keySelector = { it.review.paperId },
+                valueTransform = { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) },
+            )
 
         projectPapersWithPapers = predicate?.let { pred ->
-            projectPapersWithPapers.filter { pred(it, projectPaperReviewsMap, currentUser.id) }
+            projectPapersWithPapers.filter { pred(it, reviewsByPaperId, currentUser.id) }
         } ?: projectPapersWithPapers
 
-        projectPapersWithPapers.toProjectPaperResponses(paperBackwardReferencesMap, projectPaperReviewsMap)
+        projectPapersWithPapers.toProjectPaperResponses(backwardReferencesByPaperId, reviewsByPaperId)
     }
 
     /**
