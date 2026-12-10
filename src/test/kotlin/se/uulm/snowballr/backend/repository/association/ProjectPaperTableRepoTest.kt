@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -21,12 +22,14 @@ import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryTest
+import se.uulm.snowballr.backend.repository.isUniqueConstraintViolation
 import se.uulm.snowballr.backend.table.PaperTable
 import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.association.PaperHasExternalIdTable
 import se.uulm.snowballr.backend.table.association.ProjectPaperTable
 import se.uulm.snowballr.backend.utils.assertResultFailure
 import se.uulm.snowballr.backend.utils.assertResultSuccess
+import java.sql.SQLException
 import java.util.UUID
 import kotlin.random.Random
 
@@ -42,7 +45,12 @@ class ProjectPaperTableRepoTest :
             runTest {
                 val projectId = insertProjectAndGetId(createdBy = testUserId)
                 val paperId = insertPaperAndGetId()
-                insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                insertProjectPaperAndGetId(
+                    paperId = paperId,
+                    projectId = projectId,
+                    localPaperId = 0,
+                    createdBy = testUserId,
+                )
 
                 val result = repo.getProjectPaper(projectId, paperId)
 
@@ -94,7 +102,12 @@ class ProjectPaperTableRepoTest :
                 val projectId = insertProjectAndGetId(createdBy = testUserId)
                 val paperId = insertPaperAndGetId()
                 val projectPaperId =
-                    insertProjectPaperAndGetId(paperId = paperId, projectId = projectId, createdBy = testUserId)
+                    insertProjectPaperAndGetId(
+                        paperId = paperId,
+                        projectId = projectId,
+                        localPaperId = 0,
+                        createdBy = testUserId,
+                    )
                 var projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
                 val result = repo.getProjectPaperByRelativeId(projectId, projectPaper.localPaperId)
 
@@ -407,6 +420,31 @@ class ProjectPaperTableRepoTest :
 
                 assertEquals(6, projectPaper.localPaperId)
             }
+
+        @Test
+        fun `When adding two project papers with the same localPaperId, then an SQLException is thrown`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            val existingPaperId1 = insertPaperAndGetId()
+            val existingPaperId2 = insertPaperAndGetId()
+
+            insertProjectPaperAndGetId(
+                paperId = existingPaperId1,
+                projectId = projectId,
+                localPaperId = 1,
+                createdBy = testUserId,
+            )
+
+            val exception = assertThrows<SQLException> {
+                insertProjectPaperAndGetId(
+                    paperId = existingPaperId2,
+                    projectId = projectId,
+                    localPaperId = 1,
+                    createdBy = testUserId,
+                )
+            }
+
+            assertTrue(exception.isUniqueConstraintViolation())
+        }
     }
 
     @Nested
