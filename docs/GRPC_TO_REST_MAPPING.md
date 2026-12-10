@@ -214,10 +214,10 @@ gets the same `/me` treatment instead of a flat top-level `/reading-list`.
 | gRPC method                | HTTP   | Endpoint                         | Exists | Notes                                                                                                                                                                                                                                              |
 |----------------------------|--------|----------------------------------|:------:|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `GetCriterionById`         | GET    | `/criteria/{criterionId}`        |        | `unused` Case (a): request is just the criterion ID, no project ID to nest under.                                                                                                                                                                  |
-| `GetAllCriteriaForProject` | GET    | `/projects/{projectId}/criteria` |        |                                                                                                                                                                                                                                                    |
-| `CreateCriterion`          | POST   | `/criteria`                      |        | Not a nesting exception so much as: criteria don't always *have* a parent - `projectId` is optional in the request body (global vs. project-specific criterion), so a single `/projects/{projectId}/criteria` nested route can't cover both cases. |
-| `UpdateCriterion`          | PUT    | `/criteria/{criterionId}`        |        | Full-replace. Case (a): the update request carries the criterion + mask, no project ID.                                                                                                                                                            |
-| `DeleteCriterion`          | DELETE | `/criteria/{criterionId}`        |        | Case (a): request is just the criterion ID, no project ID to nest under.                                                                                                                                                                           |
+| `GetAllCriteriaForProject` | GET    | `/projects/{projectId}/criteria` |   x    |                                                                                                                                                                                                                                                    |
+| `CreateCriterion`          | POST   | `/criteria`                      |   x    | Not a nesting exception so much as: criteria don't always *have* a parent - `projectId` is optional in the request body (global vs. project-specific criterion), so a single `/projects/{projectId}/criteria` nested route can't cover both cases. |
+| `UpdateCriterion`          | PUT    | `/criteria/{criterionId}`        |   x    | Full-replace. Case (a): the update request carries the criterion + mask, no project ID.                                                                                                                                                            |
+| `DeleteCriterion`          | DELETE | `/criteria/{criterionId}`        |   x    | Case (a): request is just the criterion ID, no project ID to nest under.                                                                                                                                                                           |
 
 ## Paper
 
@@ -228,16 +228,16 @@ under `/projects`.
 
 | gRPC method                   | HTTP | Endpoint                                | Exists | Notes         |
 |-------------------------------|------|-----------------------------------------|:------:|---------------|
-| `GetPaperById`                | GET  | `/papers/{paperId}`                     |        |               |
-| `CreatePaper`                 | POST | `/papers`                               |        |               |
-| `UpdatePaper`                 | PUT  | `/papers/{paperId}`                     |        | Full-replace. |
-| `GetForwardReferencedPapers`  | GET  | `/papers/{paperId}/forward-references`  |        |               |
-| `GetBackwardReferencedPapers` | GET  | `/papers/{paperId}/backward-references` |        |               |
+| `GetPaperById`                | GET  | `/papers/{paperId}`                     |   x    |               |
+| `CreatePaper`                 | POST | `/papers`                               |   x    |               |
+| `UpdatePaper`                 | PUT  | `/papers/{paperId}`                     |   x    | Full-replace. |
+| `GetForwardReferencedPapers`  | GET  | `/papers/{paperId}/forward-references`  |   x    |               |
+| `GetBackwardReferencedPapers` | GET  | `/papers/{paperId}/backward-references` |   x    |               |
 
 ## Fetcher
 
 | gRPC method                           | HTTP | Endpoint                                                   | Exists | Notes                                                                                                                                      |
 |---------------------------------------|------|------------------------------------------------------------|:------:|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `GetAvailableFetchers`                | GET  | `/fetchers`                                                |        | Not a nesting exception - the installed fetcher registry has no owning resource, it's global (`Nothing` request, plugin-directory-driven). |
-| `SearchLocalProjectPaperCandidates`   | GET  | `/projects/{projectId}/paper-candidates/local?query={q}`   |        |                                                                                                                                            |
-| `SearchFetcherProjectPaperCandidates` | GET  | `/projects/{projectId}/paper-candidates/fetcher?query={q}` |        |                                                                                                                                            |
+| `GetAvailableFetchers`                | GET  | `/fetchers`                                                |   x    | Not a nesting exception - the installed fetcher registry has no owning resource, it's global (`Nothing` request, plugin-directory-driven). |
+| `SearchLocalProjectPaperCandidates`   | GET  | `/projects/{projectId}/paper-candidates/local?query={q}`   |   x    |                                                                                                                                            |
+| `SearchFetcherProjectPaperCandidates` | GET  | `/projects/{projectId}/paper-candidates/fetcher?query={q}` |   x    |                                                                                                                                            |
