@@ -51,9 +51,10 @@ class UserValidatorTest {
 
         private val validFieldMask: FieldMask = FieldMaskUtil
             .fromStringList(
-                listOf("user.id") + UserField.entries
-                    .filter { it.isUserUpdateField }
-                    .map { getGrpcPathsForUserField(it) },
+                listOf("user.id") +
+                    UserField.entries
+                        .filter { it.isUserUpdateField }
+                        .map { getGrpcPathsForUserField(it) },
             )
 
         private val validUpdateRequestBuilder: Update.Builder =
