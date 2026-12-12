@@ -12,7 +12,6 @@ import se.uulm.snowballr.backend.integration.IntegrationTest
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.review.ReviewDecision
 import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
-import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateProjectPaperException
 import se.uulm.snowballr.backend.model.exception.invalidargument.StageOutOfRangeException
 import se.uulm.snowballr.backend.model.exception.unauthorized.UnauthorizedCreateException
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
@@ -52,17 +51,6 @@ class ProjectPaperIntegrationTest : IntegrationTest() {
 
     @Nested
     inner class AddPaperToProject {
-        @Test
-        fun `When the same paper is added to a project twice, then a DuplicateProjectPaperException is thrown`() =
-            runTest {
-                val project = projectService.createProject(CreateProjectRequest(name = "Test Project"))
-                val paper = createPaper()
-
-                addToProject(project, paper)
-
-                assertThrows<DuplicateProjectPaperException> { addToProject(project, paper) }
-            }
-
         @Test
         fun `When a paper is added with a stage above maxStage, then a StageOutOfRangeException is thrown`() = runTest {
             val project = projectService.createProject(CreateProjectRequest(name = "Test Project"))

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -23,14 +22,12 @@ import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryTest
-import se.uulm.snowballr.backend.repository.isUniqueConstraintViolation
 import se.uulm.snowballr.backend.table.PaperTable
 import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.association.PaperHasExternalIdTable
 import se.uulm.snowballr.backend.table.association.ProjectPaperTable
 import se.uulm.snowballr.backend.utils.assertResultFailure
 import se.uulm.snowballr.backend.utils.assertResultSuccess
-import java.sql.SQLException
 import java.util.UUID
 import kotlin.random.Random
 
@@ -350,106 +347,6 @@ class ProjectPaperTableRepoTest :
     }
 
     @Nested
-    inner class AddPaperToProject {
-        @Test
-        fun `When a project paper is added to a project with the correct values, then the project paper is returned`() =
-            runTest {
-                val paperId = insertPaperAndGetId()
-                val projectId = insertProjectAndGetId(createdBy = testUserId)
-
-                val projectPaper = repo.addPaperToProject(projectId, paperId, 0, testUserId)
-
-                assertEquals(paperId, projectPaper.paperId)
-                assertEquals(projectId, projectPaper.projectId)
-                assertEquals(0, projectPaper.localPaperId)
-                assertEquals(0, projectPaper.stage)
-                assertEquals(PaperDecision.UNREVIEWED, projectPaper.decision)
-                assertEquals(testUserId, projectPaper.createdBy)
-            }
-
-        @Test
-        fun `When a second project paper is added to the same project with the correct values, then the local paper ID is increased correctly`() =
-            runTest {
-                val paperId1 = insertPaperAndGetId()
-                val projectId = insertProjectAndGetId(createdBy = testUserId)
-                val paperId2 = insertPaperAndGetId()
-
-                repo.addPaperToProject(projectId, paperId1, 0, testUserId)
-                val projectPaper2 = repo.addPaperToProject(projectId, paperId2, 0, testUserId)
-
-                assertEquals(1, projectPaper2.localPaperId)
-            }
-
-        @Test
-        fun `When a second project paper is added to another project with the correct values, then the local paper IDs are independent`() =
-            runTest {
-                val paperId1 = insertPaperAndGetId()
-                val projectId1 = insertProjectAndGetId(createdBy = testUserId)
-
-                val paperId2 = insertPaperAndGetId()
-                val projectId2 = insertProjectAndGetId(createdBy = testUserId)
-
-                val projectPaper1 = repo.addPaperToProject(projectId1, paperId1, 0, testUserId)
-                val projectPaper2 = repo.addPaperToProject(projectId2, paperId2, 0, testUserId)
-
-                assertEquals(0, projectPaper1.localPaperId)
-                assertEquals(0, projectPaper2.localPaperId)
-            }
-
-        @Test
-        fun `When existing local paper IDs are non sequential, then the next local paper ID is max plus one`() =
-            runTest {
-                val projectId = insertProjectAndGetId(createdBy = testUserId)
-                val existingPaperId1 = insertPaperAndGetId()
-                val existingPaperId2 = insertPaperAndGetId()
-
-                insertProjectPaperAndGetId(
-                    paperId = existingPaperId1,
-                    projectId = projectId,
-                    localPaperId = 2,
-                    createdBy = testUserId,
-                )
-                insertProjectPaperAndGetId(
-                    paperId = existingPaperId2,
-                    projectId = projectId,
-                    localPaperId = 5,
-                    createdBy = testUserId,
-                )
-
-                val paperIdToAdd = insertPaperAndGetId()
-
-                val projectPaper = repo.addPaperToProject(projectId, paperIdToAdd, 0, testUserId)
-
-                assertEquals(6, projectPaper.localPaperId)
-            }
-
-        @Test
-        fun `When adding two project papers with the same localPaperId, then an SQLException is thrown`() = runTest {
-            val projectId = insertProjectAndGetId(createdBy = testUserId)
-            val existingPaperId1 = insertPaperAndGetId()
-            val existingPaperId2 = insertPaperAndGetId()
-
-            insertProjectPaperAndGetId(
-                paperId = existingPaperId1,
-                projectId = projectId,
-                localPaperId = 1,
-                createdBy = testUserId,
-            )
-
-            val exception = assertThrows<SQLException> {
-                insertProjectPaperAndGetId(
-                    paperId = existingPaperId2,
-                    projectId = projectId,
-                    localPaperId = 1,
-                    createdBy = testUserId,
-                )
-            }
-
-            assertTrue(exception.isUniqueConstraintViolation())
-        }
-    }
-
-    @Nested
     inner class AddPapersToProject {
         @Test
         fun `When project papers are added to a project with the correct values, then their correct number is returned`() =
@@ -478,7 +375,7 @@ class ProjectPaperTableRepoTest :
                 val paperId2 = insertPaperAndGetId()
                 val paperId3 = insertPaperAndGetId()
 
-                repo.addPaperToProject(projectId, paperId2, 0, testUserId)
+                repo.addPapersToProject(projectId, setOf(paperId2), 0, testUserId)
 
                 val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
 
