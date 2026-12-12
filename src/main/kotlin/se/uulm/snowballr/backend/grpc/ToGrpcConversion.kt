@@ -248,6 +248,7 @@ fun FetcherInformation.toGrpc(fetcherId: String): Fetcher.FetcherInformation = F
     .build()
 
 fun FetcherInformationWithId.toGrpc(): Fetcher.FetcherInformation = information.toGrpc(id)
+
 fun FetcherOptionsSchema.toGrpc(): Fetcher.FetcherOptionSchema = Fetcher.FetcherOptionSchema.newBuilder()
     .setName(name)
     .setDescription(description)

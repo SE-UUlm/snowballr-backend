@@ -50,6 +50,7 @@ private const val NOT_AVAILABLE = "n/a"
 @Suppress("MagicNumber")
 private fun formatProcessingTimes(stageTimes: List<Pair<String, Long>>, paperCount: Int): String {
     val totalMs = stageTimes.sumOf { (_, time) -> time }
+
     fun share(time: Long) = if (totalMs == 0L) NOT_AVAILABLE else "${(time * 1000.0 / totalMs).roundToInt() / 10.0}%"
     val perPaper = if (paperCount == 0) NOT_AVAILABLE else "${(totalMs * 100.0 / paperCount).roundToInt() / 100.0}"
 
