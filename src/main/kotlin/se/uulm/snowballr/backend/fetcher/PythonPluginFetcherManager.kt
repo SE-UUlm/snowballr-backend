@@ -253,34 +253,32 @@ class PythonPluginFetcherManager(
      * @throws FetcherNotFoundException for missing fetchers and all other path resolution errors.
      */
     @Suppress("ThrowsCount")
-    private fun resolveFetcherPath(fetcher: String): Path {
-        return runCatching {
-            val normalizedRoot = root.normalize()
-            val fetcherPath = normalizedRoot.resolve("$fetcher.py").normalize()
+    private fun resolveFetcherPath(fetcher: String): Path = runCatching {
+        val normalizedRoot = root.normalize()
+        val fetcherPath = normalizedRoot.resolve("$fetcher.py").normalize()
 
-            if (fetcherPath.parent != normalizedRoot) {
-                throw UnauthorizedFetcherPathException(fetcher)
-            }
+        if (fetcherPath.parent != normalizedRoot) {
+            throw UnauthorizedFetcherPathException(fetcher)
+        }
 
-            val rootReal = normalizedRoot.toRealPath()
-            val fetcherReal = fetcherPath.toRealPath()
+        val rootReal = normalizedRoot.toRealPath()
+        val fetcherReal = fetcherPath.toRealPath()
 
-            if (fetcherReal.parent != rootReal) {
-                throw UnauthorizedFetcherPathException(fetcher)
-            }
+        if (fetcherReal.parent != rootReal) {
+            throw UnauthorizedFetcherPathException(fetcher)
+        }
 
-            if (!Files.isRegularFile(fetcherReal)) {
-                throw FetcherNotFoundException(fetcher)
-            }
+        if (!Files.isRegularFile(fetcherReal)) {
+            throw FetcherNotFoundException(fetcher)
+        }
 
-            fetcherPath
-        }.getOrElse { exception ->
-            when (exception) {
-                is UnauthorizedFetcherPathException -> throw exception
-                is InvalidPathException -> throw FetcherNotFoundException(fetcher)
-                is IOException -> throw FetcherNotFoundException(fetcher)
-                else -> throw exception
-            }
+        fetcherPath
+    }.getOrElse { exception ->
+        when (exception) {
+            is UnauthorizedFetcherPathException -> throw exception
+            is InvalidPathException -> throw FetcherNotFoundException(fetcher)
+            is IOException -> throw FetcherNotFoundException(fetcher)
+            else -> throw exception
         }
     }
 
