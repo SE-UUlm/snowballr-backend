@@ -68,6 +68,6 @@ class GenericEnumProvider : ArgumentsProvider {
         val values = enumClass.enumConstants as Array<Enum<*>>
         // Filter out UNRECOGNIZED, since it is not a valid value for the enum
         // Also exclude any other value in the excludes parameter.
-        return values.filter { excludes.contains(it.toString()).not() }.map { Arguments.of(it) }.stream()
+        return values.filter { it.toString() !in excludes }.map { Arguments.of(it) }.stream()
     }
 }
