@@ -449,7 +449,7 @@ class FetcherOrchestrator(
                 allReferencedIds,
                 job.targetStage,
                 job.triggeringUserId,
-            )
+            ).size
 
             logger.debug {
                 "Added $added/${allReferencedIds.size} papers to project ${job.projectId} in stage ${job.targetStage}"

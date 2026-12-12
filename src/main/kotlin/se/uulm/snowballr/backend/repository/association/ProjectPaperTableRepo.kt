@@ -129,9 +129,11 @@ interface IProjectPaperTableRepo {
     suspend fun addPaperToProject(projectId: UUID, paperId: UUID, stage: Int, userId: UUID): ProjectPaper
 
     /**
-     * Adds papers to a project and returns the number of newly created project paper instances.
+     * Adds papers to a project and returns the newly created project papers.
      *
-     * It works the same as [addPaperToProject], but using batch insertion.
+     * This function associates papers with a specific project by creating new [ProjectPaper]s entries.
+     * The local paper IDs of the new [ProjectPaper]s are incremented sequentially.
+     *
      * If some of the IDs in [paperIds] are already added to the project, they are skipped.
      *
      * If [stage] is higher than [Project.maxStage] it is set to [stage].
@@ -140,9 +142,9 @@ interface IProjectPaperTableRepo {
      * @param paperIds The IDs of the papers to be added to the project
      * @param stage The stage to which the papers should be added
      * @param userId The unique identifier of the user performing the operation.
-     * @return The number of newly created papers (might be less than the size of [paperIds]).
+     * @return The newly created papers (the size might be less than the size of [paperIds]).
      */
-    suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): Int
+    suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): List<ProjectPaper>
 
     /**
      * Calculates and returns the progress of a project as a float value between 0.0 and 1.0.
@@ -287,38 +289,42 @@ class ProjectPaperTableRepo(
      * with higher local paper IDs. The second transaction unblocks after lock is removed and then sees fresh snapshot
      * from first transaction.
      */
-    override suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): Int =
-        db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
-            lockProjectRow(projectId)
+    override suspend fun addPapersToProject(
+        projectId: UUID,
+        paperIds: Set<UUID>,
+        stage: Int,
+        userId: UUID,
+    ): List<ProjectPaper> = db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
+        lockProjectRow(projectId)
 
-            // Filter out existing IDs
-            val existingIds = ProjectPaperTable.select(ProjectPaperTable.paperId)
-                .where { (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId inList paperIds) }
-                .map { it[ProjectPaperTable.paperId].value }
-                .toSet()
-            val newIds = paperIds - existingIds
+        // Filter out existing IDs
+        val existingIds = ProjectPaperTable.select(ProjectPaperTable.paperId)
+            .where { (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId inList paperIds) }
+            .map { it[ProjectPaperTable.paperId].value }
+            .toSet()
+        val newIds = paperIds - existingIds
 
-            if (newIds.isEmpty()) return@query 0
+        if (newIds.isEmpty()) return@query emptyList()
 
-            val localPaperId = getNextLocalIdForProject(projectId)
-            var idOffset = 0
+        val localPaperId = getNextLocalIdForProject(projectId)
+        var idOffset = 0
 
-            val added = ProjectPaperTable.batchInsert(newIds) { paperId ->
-                this[ProjectPaperTable.paperId] = paperId
-                this[ProjectPaperTable.projectId] = projectId
-                this[ProjectPaperTable.localPaperId] = localPaperId + idOffset++
-                this[ProjectPaperTable.stage] = stage
-                this[ProjectPaperTable.decision] = PaperDecision.UNREVIEWED
-                this[ProjectPaperTable.createdBy] = userId
-            }.size
+        val result = ProjectPaperTable.batchInsert(newIds) { paperId ->
+            this[ProjectPaperTable.paperId] = paperId
+            this[ProjectPaperTable.projectId] = projectId
+            this[ProjectPaperTable.localPaperId] = localPaperId + idOffset++
+            this[ProjectPaperTable.stage] = stage
+            this[ProjectPaperTable.decision] = PaperDecision.UNREVIEWED
+            this[ProjectPaperTable.createdBy] = userId
+        }.map(ResultRow::toProjectPaper)
 
-            // Bump max stage if necessary
-            ProjectTable.update({ (ProjectTable.id eq projectId) and (ProjectTable.maxStage less stage) }) {
-                it[ProjectTable.maxStage] = stage
-            }
-
-            added
+        // Bump max stage if necessary
+        ProjectTable.update({ (ProjectTable.id eq projectId) and (ProjectTable.maxStage less stage) }) {
+            it[ProjectTable.maxStage] = stage
         }
+
+        result
+    }
 
     override suspend fun getProjectProgress(projectId: UUID): Float = db.query {
         val allPapersCount =

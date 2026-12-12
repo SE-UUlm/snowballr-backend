@@ -717,7 +717,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val refIds = setOf(backwardRef.id, forwardRef.id)
                 coEvery {
                     projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
-                } returns 0
+                } returns emptyList()
 
                 orchestrator.enqueueTestJob(job, project)
             }
@@ -753,8 +753,16 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
                 val backwardRef1 = DataBuilder.createExamplePaper(title = "Back1")
                 val backwardRef2 = DataBuilder.createExamplePaper(title = "Back2")
+                val backwardRefProjectPaper = DataBuilder.createExampleProjectPaper(
+                    projectId = project.id,
+                    paperId = backwardRef2.id,
+                )
                 val forwardRef1 = DataBuilder.createExamplePaper(title = "For1")
                 val forwardRef2 = DataBuilder.createExamplePaper(title = "For2")
+                val forwardRefProjectPaper = DataBuilder.createExampleProjectPaper(
+                    projectId = project.id,
+                    paperId = forwardRef2.id,
+                )
                 val targetStage = job.projectPaper.stage + 1
 
                 mockRunPaperCitation(job, setOf(backwardRef1), setOf(forwardRef1))
@@ -767,7 +775,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val refIds = setOf(backwardRef2.id, forwardRef2.id)
                 coEvery {
                     projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
-                } returns refIds.size
+                } returns listOf(backwardRefProjectPaper, forwardRefProjectPaper)
 
                 orchestrator.enqueueTestJob(job, project)
 

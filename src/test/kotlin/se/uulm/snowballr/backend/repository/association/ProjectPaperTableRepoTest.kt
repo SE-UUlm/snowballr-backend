@@ -461,7 +461,7 @@ class ProjectPaperTableRepoTest :
 
                 val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
 
-                assertEquals(3, added)
+                assertEquals(3, added.size)
                 val paper1 = repo.getProjectPaper(projectId, paperId1).getOrThrow()
                 assertEquals(0, paper1.localPaperId)
                 val paper2 = repo.getProjectPaper(projectId, paperId2).getOrThrow()
@@ -482,7 +482,7 @@ class ProjectPaperTableRepoTest :
 
                 val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
 
-                assertEquals(2, added)
+                assertEquals(2, added.size)
                 val paper1 = repo.getProjectPaper(projectId, paperId1).getOrThrow()
                 assertEquals(1, paper1.localPaperId)
                 val paper2 = repo.getProjectPaper(projectId, paperId2).getOrThrow()
@@ -503,7 +503,7 @@ class ProjectPaperTableRepoTest :
 
                 val added = repo.addPapersToProject(projectId, setOf(paperId1, paperId2, paperId3), 0, testUserId)
 
-                assertEquals(0, added)
+                assertEquals(0, added.size)
             }
 
         @Test
