@@ -5,26 +5,9 @@ config:
     # when writing own rules with new properties, exclude the property path e.g.: ['my_rule_set', '.*>.*>[my_property]']
     excludes: [ ]
 
-processors:
-    active: true
-    exclude:
-#        - 'KtFileCountProcessor'
-#        - 'PackageCountProcessor'
-#        - 'ClassCountProcessor'
-#        - 'FunctionCountProcessor'
-#        - 'PropertyCountProcessor'
-#        - 'ProjectCyclomaticComplexityProcessor'
-#        - 'ProjectCognitiveComplexityProcessor'
-#        - 'ProjectLLOCProcessor'
-#        - 'ProjectCLOCProcessor'
-#        - 'ProjectLOCProcessor'
-#        - 'ProjectSLOCProcessor'
-
 console-reports:
     active: true
     exclude:
-#        - 'ProjectStatisticsReport'
-#        - 'ComplexityReport'
         - 'NotificationReport'
         - 'IssuesReport'
         - 'FileBasedIssuesReport'
@@ -131,17 +114,6 @@ complexity:
     NestedBlockDepth:
         active: true
         allowedDepth: 4
-    NestedScopeFunctions:
-        active: false
-        allowedDepth: 1
-        functions:
-            - 'kotlin.apply'
-            - 'kotlin.run'
-            - 'kotlin.with'
-            - 'kotlin.let'
-            - 'kotlin.also'
-    ReplaceSafeCallChainWithRun:
-        active: true
     StringLiteralDuplication:
         active: true
         excludes: [ '**/test/**' ]
@@ -301,271 +273,196 @@ ktlint:
     active: true
     AnnotationOnSeparateLine:
         active: true
-        autoCorrect: true
         indentSize: 4
     AnnotationSpacing:
         active: true
-        autoCorrect: true
     ArgumentListWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
         maxLineLength: 120
     BlockCommentInitialStarAlignment:
         active: true
-        autoCorrect: true
     ChainWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
     ClassName:
         active: true
-        autoCorrect: true
     CommentSpacing:
         active: true
-        autoCorrect: true
     CommentWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
     ContextReceiverMapping:
         active: false
-        autoCorrect: true
         maxLineLength: 120
         indentSize: 4
     DiscouragedCommentLocation:
         active: true
     EnumEntryNameCase:
         active: true
-        autoCorrect: true
     EnumWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
     Filename:
         active: true
-        autoCorrect: true
     FinalNewline:
         active: true
-        autoCorrect: true
         insertFinalNewLine: true
     FunKeywordSpacing:
         active: true
-        autoCorrect: true
     FunctionName:
         active: true
-        autoCorrect: true
     FunctionReturnTypeSpacing:
         active: true
-        autoCorrect: true
         maxLineLength: 120
     FunctionSignature:
         active: true
-        autoCorrect: true
         forceMultilineWhenParameterCountGreaterOrEqualThan: 2147483647
         functionBodyExpressionWrapping: 'default'
         maxLineLength: 120
         indentSize: 4
     FunctionStartOfBodySpacing:
         active: true
-        autoCorrect: true
     FunctionTypeReferenceSpacing:
         active: true
-        autoCorrect: true
     IfElseBracing:
         active: true
-        autoCorrect: true
         indentSize: 4
     IfElseWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
     ImportOrdering:
         active: true
-        autoCorrect: true
         layout: '*,java.**,javax.**,kotlin.**,^'
     Indentation:
         active: true
-        autoCorrect: true
         indentSize: 4
     KdocWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
     MaximumLineLength:
         active: true
-        autoCorrect: true
         maxLineLength: 120
         ignoreBackTickedIdentifier: true
     ModifierListSpacing:
         active: true
-        autoCorrect: true
     ModifierOrdering:
         active: true
-        autoCorrect: true
     MultiLineIfElse:
         active: true
-        autoCorrect: true
         indentSize: 4
     MultilineExpressionWrapping:
         active: false
-        autoCorrect: true
         indentSize: 4
     NoBlankLineBeforeRbrace:
         active: true
-        autoCorrect: true
     NoBlankLineInList:
         active: true
-        autoCorrect: true
     NoBlankLinesInChainedMethodCalls:
         active: true
-        autoCorrect: true
     NoConsecutiveBlankLines:
         active: true
-        autoCorrect: true
     NoConsecutiveComments:
         active: true
-        autoCorrect: true
     NoEmptyClassBody:
         active: true
-        autoCorrect: true
     NoEmptyFirstLineInClassBody:
         active: true
-        autoCorrect: true
         indentSize: 4
     NoEmptyFirstLineInMethodBlock:
         active: true
-        autoCorrect: true
     NoLineBreakAfterElse:
         active: true
-        autoCorrect: true
     NoLineBreakBeforeAssignment:
         active: true
-        autoCorrect: true
     NoMultipleSpaces:
         active: true
-        autoCorrect: true
     NoSemicolons:
         active: true
-        autoCorrect: true
     NoSingleLineBlockComment:
         active: true
-        autoCorrect: true
         indentSize: 4
     NoTrailingSpaces:
         active: true
-        autoCorrect: true
     NoUnitReturn:
         active: true
-        autoCorrect: true
     NoUnusedImports:
         active: true
-        autoCorrect: true
     NoWildcardImports:
         active: true
-        autoCorrect: true
         packagesToUseImportOnDemandProperty: ''
     NullableTypeSpacing:
         active: true
-        autoCorrect: true
     PackageName:
         active: true
-        autoCorrect: true
     ParameterListSpacing:
         active: true
-        autoCorrect: true
     ParameterListWrapping:
         active: true
-        autoCorrect: true
         maxLineLength: 120
         indentSize: 4
     ParameterWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
         maxLineLength: 120
     PropertyName:
         active: true
     PropertyWrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
         maxLineLength: 120
     SpacingAroundAngleBrackets:
         active: true
-        autoCorrect: true
     SpacingAroundColon:
         active: true
-        autoCorrect: true
     SpacingAroundComma:
         active: true
-        autoCorrect: true
     SpacingAroundCurly:
         active: true
-        autoCorrect: true
     SpacingAroundDot:
         active: true
-        autoCorrect: true
     SpacingAroundDoubleColon:
         active: true
-        autoCorrect: true
     SpacingAroundKeyword:
         active: true
-        autoCorrect: true
     SpacingAroundOperators:
         active: true
-        autoCorrect: true
     SpacingAroundParens:
         active: true
-        autoCorrect: true
     SpacingAroundRangeOperator:
         active: true
-        autoCorrect: true
     SpacingAroundUnaryOperator:
         active: true
-        autoCorrect: true
     SpacingBetweenDeclarationsWithAnnotations:
         active: true
-        autoCorrect: true
     SpacingBetweenDeclarationsWithComments:
         active: true
-        autoCorrect: true
     SpacingBetweenFunctionNameAndOpeningParenthesis:
         active: true
-        autoCorrect: true
     StringTemplate:
         active: true
-        autoCorrect: true
     StringTemplateIndent:
         active: true
-        autoCorrect: true
         indentSize: 4
     TrailingCommaOnCallSite:
         active: true
-        autoCorrect: true
         useTrailingCommaOnCallSite: true
     TrailingCommaOnDeclarationSite:
         active: true
-        autoCorrect: true
         useTrailingCommaOnDeclarationSite: true
     TryCatchFinallySpacing:
         active: true
-        autoCorrect: true
         indentSize: 4
     TypeArgumentListSpacing:
         active: true
-        autoCorrect: true
         indentSize: 4
     TypeParameterListSpacing:
         active: true
-        autoCorrect: true
         indentSize: 4
     UnnecessaryParenthesesBeforeTrailingLambda:
         active: true
-        autoCorrect: true
     Wrapping:
         active: true
-        autoCorrect: true
         indentSize: 4
         maxLineLength: 120
 
@@ -668,14 +565,6 @@ naming:
 
 performance:
     active: true
-    ArrayPrimitive:
-        active: true
-    CouldBeSequence:
-        active: true
-        allowedOperations: 2
-    ForEachOnRange:
-        active: true
-        excludes: [ '**/test/**' ]
     SpreadOperator:
         active: true
         excludes: [ '**/test/**' ]
@@ -699,25 +588,9 @@ potential-bugs:
         ignorePlatformTypes: true
     CastToNullableType:
         active: true
-    CharArrayToStringCall:
-        active: true
     Deprecation:
         active: true
         aliases: [ 'DEPRECATION', 'Deprecated' ]
-    DontDowncastCollectionTypes:
-        active: true
-    DoubleMutabilityForCollection:
-        active: true
-        aliases: [ 'DoubleMutability' ]
-        mutableTypes:
-            - 'kotlin.collections.MutableList'
-            - 'kotlin.collections.MutableMap'
-            - 'kotlin.collections.MutableSet'
-            - 'java.util.ArrayList'
-            - 'java.util.LinkedHashSet'
-            - 'java.util.HashSet'
-            - 'java.util.LinkedHashMap'
-            - 'java.util.HashMap'
     ElseCaseInsteadOfExhaustiveWhen:
         active: true
         ignoredSubjectTypes: [ ]
@@ -757,16 +630,10 @@ potential-bugs:
         allowExplicitReturnType: true
     InvalidRange:
         active: true
-    IteratorHasNextCallsNextMethod:
-        active: true
-    IteratorNotThrowingNoSuchElementException:
-        active: true
     LateinitUsage:
         active: true
         excludes: [ '**/test/**' ]
         ignoreOnClassesPattern: ''
-    MapGetWithNotNullAssertionOperator:
-        active: true
     MissingPackageDeclaration:
         active: true
         excludes: [ '**/*.kts' ]
@@ -775,11 +642,6 @@ potential-bugs:
         mustInvokeSuperAnnotations:
             - 'androidx.annotation.CallSuper'
             - 'javax.annotation.OverridingMethodsMustInvokeSuper'
-    MissingUseCall:
-        active: false
-        ignoreClass:
-            - 'java.io.ByteArrayInputStream'
-            - 'java.io.ByteArrayOutputStream'
     NullCheckOnMutableProperty:
         active: true
     NullableToStringCall:
@@ -817,13 +679,109 @@ potential-bugs:
     WrongEqualsTypeParameter:
         active: true
 
+standard-library:
+    active: true
+    AlsoCouldBeApply:
+        active: true
+    ArrayPrimitive:
+        active: true
+    CharArrayToStringCall:
+        active: true
+    CouldBeSequence:
+        active: true
+        allowedOperations: 2
+    DontDowncastCollectionTypes:
+        active: true
+    DoubleMutabilityForCollection:
+        active: true
+        aliases: [ 'DoubleMutability' ]
+        mutableTypes:
+            - 'kotlin.collections.MutableList'
+            - 'kotlin.collections.MutableMap'
+            - 'kotlin.collections.MutableSet'
+            - 'java.util.ArrayList'
+            - 'java.util.LinkedHashSet'
+            - 'java.util.HashSet'
+            - 'java.util.LinkedHashMap'
+            - 'java.util.HashMap'
+    ForEachOnRange:
+        active: true
+        excludes: [ '**/test/**' ]
+    IteratorHasNextCallsNextMethod:
+        active: true
+    IteratorNotThrowingNoSuchElementException:
+        active: true
+    MapGetWithNotNullAssertionOperator:
+        active: true
+    MissingUseCall:
+        active: false
+        ignoreClass:
+            - 'java.io.ByteArrayInputStream'
+            - 'java.io.ByteArrayOutputStream'
+    MultilineRawStringIndentation:
+        active: false
+        indentSize: 4
+        trimmingMethods:
+            - 'trimIndent'
+            - 'trimMargin'
+    NestedScopeFunctions:
+        active: false
+        allowedDepth: 1
+        functions:
+            - 'kotlin.apply'
+            - 'kotlin.run'
+            - 'kotlin.with'
+            - 'kotlin.let'
+            - 'kotlin.also'
+    RedundantHigherOrderMapUsage:
+        active: true
+    ReplaceSafeCallChainWithRun:
+        active: true
+    TrimMultilineRawString:
+        active: true
+        trimmingMethods:
+            - 'trimIndent'
+            - 'trimMargin'
+    UnnecessaryAny:
+        active: true
+    UnnecessaryApply:
+        active: true
+    UnnecessaryFilter:
+        active: true
+    UnnecessaryLet:
+        active: true
+    UnnecessaryReversed:
+        active: true
+    UseAnyOrNoneInsteadOfFind:
+        active: true
+    UseCheckNotNull:
+        active: true
+    UseCheckOrError:
+        active: true
+    UseEmptyCounterpart:
+        active: true
+    UseIfEmptyOrIfBlank:
+        active: true
+    UseIsNullOrEmpty:
+        active: true
+    UseLet:
+        active: false
+    UseOrEmpty:
+        active: true
+    UseRequire:
+        active: true
+    UseRequireNotNull:
+        active: true
+    UseSumOfInsteadOfFlatMapSize:
+        active: false
+    UselessCallOnNotNull:
+        active: true
+
 style:
     active: true
     AbstractClassCanBeConcreteClass:
         active: true
     AbstractClassCanBeInterface:
-        active: true
-    AlsoCouldBeApply:
         active: true
     BracesOnIfStatements:
         active: true
@@ -985,12 +943,6 @@ style:
         active: true
     MultilineLambdaItParameter:
         active: false
-    MultilineRawStringIndentation:
-        active: false
-        indentSize: 4
-        trimmingMethods:
-            - 'trimIndent'
-            - 'trimMargin'
     NestedClassesVisibility:
         active: true
     NewLineAtEndOfFile:
@@ -1012,8 +964,6 @@ style:
     RedundantConstructorKeyword:
         active: false
     RedundantExplicitType:
-        active: true
-    RedundantHigherOrderMapUsage:
         active: true
     RedundantVisibilityModifier:
         active: true
@@ -1041,24 +991,13 @@ style:
         excludeGuardClauses: true
     TrailingWhitespace:
         active: true
-    TrimMultilineRawString:
-        active: true
-        trimmingMethods:
-            - 'trimIndent'
-            - 'trimMargin'
     UnderscoresInNumericLiterals:
         active: true
         acceptableLength: 4
         allowNonStandardGrouping: false
-    UnnecessaryAny:
-        active: true
-    UnnecessaryApply:
-        active: true
     UnnecessaryBackticks:
         active: true
     UnnecessaryBracesAroundTrailingLambda:
-        active: true
-    UnnecessaryFilter:
         active: true
     UnnecessaryFullyQualifiedName:
         active: true
@@ -1067,13 +1006,9 @@ style:
     UnnecessaryInnerClass:
         active: true
         excludes: [ '**/test/**' ]
-    UnnecessaryLet:
-        active: true
     UnnecessaryParentheses:
         active: true
         allowForUnclearPrecedence: true
-    UnnecessaryReversed:
-        active: true
     UnusedImport:
         active: true
         additionalOperatorSet: [ ]
@@ -1096,38 +1031,14 @@ style:
         active: true
         aliases: [ 'UNUSED_VARIABLE', 'unused' ]
         allowedNames: 'ignored|_'
-    UseAnyOrNoneInsteadOfFind:
-        active: true
     UseArrayLiteralsInAnnotations:
-        active: true
-    UseCheckNotNull:
-        active: true
-    UseCheckOrError:
         active: true
     UseDataClass:
         active: true
         allowVars: false
-    UseEmptyCounterpart:
-        active: true
-    UseIfEmptyOrIfBlank:
-        active: true
     UseIfInsteadOfWhen:
         active: true
         ignoreWhenContainingVariableDeclaration: false
-    UseIsNullOrEmpty:
-        active: true
-    UseLet:
-        active: false
-    UseOrEmpty:
-        active: true
-    UseRequire:
-        active: true
-    UseRequireNotNull:
-        active: true
-    UseSumOfInsteadOfFlatMapSize:
-        active: false
-    UselessCallOnNotNull:
-        active: true
     UtilityClassWithPublicConstructor:
         active: true
     VarCouldBeVal:
