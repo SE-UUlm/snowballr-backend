@@ -147,6 +147,8 @@ coroutines:
             - 'IO'
             - 'Default'
             - 'Unconfined'
+    MissingStackTraceRecoverable:
+        active: false
     RedundantSuspendModifier:
         active: true
     SleepInsteadOfDelay:
@@ -292,6 +294,10 @@ ktlint:
     CommentWrapping:
         active: true
         indentSize: 4
+    ContextParameterListWrapping:
+        active: true
+        maxLineLength: 120
+        indentSize: 4
     ContextReceiverMapping:
         active: false
         maxLineLength: 120
@@ -337,6 +343,7 @@ ktlint:
     Indentation:
         active: true
         indentSize: 4
+        indentExplicitConstructorProperty: false
     KdocWrapping:
         active: true
         indentSize: 4
@@ -387,7 +394,7 @@ ktlint:
     NoUnitReturn:
         active: true
     NoUnusedImports:
-        active: true
+        active: false
     NoWildcardImports:
         active: true
         packagesToUseImportOnDemandProperty: ''
@@ -450,6 +457,7 @@ ktlint:
     TrailingCommaOnDeclarationSite:
         active: true
         useTrailingCommaOnDeclarationSite: true
+        indentSize: 4
     TryCatchFinallySpacing:
         active: true
         indentSize: 4
@@ -572,6 +580,8 @@ performance:
         active: true
     UnnecessaryPartOfBinaryExpression:
         active: true
+    UnnecessarySubjectlessWhen:
+        active: true
     UnnecessaryTemporaryInstantiation:
         active: true
     UnnecessaryTypeCasting:
@@ -598,11 +608,16 @@ potential-bugs:
         active: true
     EqualsWithHashCodeExist:
         active: true
+    EqualsWithHashCodeUseSameFields:
+        active: true
+        allowHashCodeSubset: false
     ExitOutsideMain:
         active: true
     ExplicitGarbageCollectionCall:
         active: true
     HasPlatformType:
+        active: true
+    IgnoredJavaDefaultMethod:
         active: true
     IgnoredReturnValue:
         active: true
@@ -638,7 +653,7 @@ potential-bugs:
         active: true
         excludes: [ '**/*.kts' ]
     MissingSuperCall:
-        active: false
+        active: true
         mustInvokeSuperAnnotations:
             - 'androidx.annotation.CallSuper'
             - 'javax.annotation.OverridingMethodsMustInvokeSuper'
@@ -783,6 +798,8 @@ style:
         active: true
     AbstractClassCanBeInterface:
         active: true
+    AvoidDollarLiteralInterpolation:
+        active: true
     BracesOnIfStatements:
         active: true
         singleLine: 'never'
@@ -798,6 +815,8 @@ style:
         includeElvis: true
     ClassOrdering:
         active: false
+    CollapseAnnotationUseSiteTargets:
+        active: true
     CollapsibleIfStatements:
         active: true
     DataClassContainsFunctions:
@@ -809,7 +828,7 @@ style:
         active: true
     DestructuringDeclarationWithTooManyEntries:
         active: true
-        maxDestructuringEntries: 3
+        maxDestructuringEntries: 5
     DoubleNegativeExpression:
         active: true
     DoubleNegativeLambda:
@@ -892,6 +911,9 @@ style:
     ForbiddenOptIn:
         active: false
         markerClasses: [ ]
+    ForbiddenSuperclass:
+        active: false
+        parentClasses: [ ]
     ForbiddenSuppress:
         active: false
         rules: [ ]
@@ -951,8 +973,11 @@ style:
         active: true
     NullableBooleanCheck:
         active: true
+        onlyConditionals: false
     ObjectLiteralToLambda:
         active: true
+    OneTopLevelClassOrObjectPerFile:
+        active: false
     OptionalAbstractKeyword:
         active: true
     OptionalUnit:
@@ -962,7 +987,18 @@ style:
     RangeUntilInsteadOfRangeTo:
         active: false
     RedundantConstructorKeyword:
-        active: false
+        active: true
+    RedundantExplicitOperatorCall:
+        active: true
+        operators:
+            - 'not'
+            - 'unaryPlus'
+            - 'unaryMinus'
+            - 'plus'
+            - 'minus'
+            - 'times'
+            - 'div'
+            - 'rem'
     RedundantExplicitType:
         active: true
     RedundantVisibilityModifier:
@@ -998,6 +1034,10 @@ style:
     UnnecessaryBackticks:
         active: true
     UnnecessaryBracesAroundTrailingLambda:
+        active: true
+    UnnecessaryChainedSafeCall:
+        active: true
+    UnnecessaryCompanionObjectAccess:
         active: true
     UnnecessaryFullyQualifiedName:
         active: true
