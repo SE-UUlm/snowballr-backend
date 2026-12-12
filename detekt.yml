@@ -36,6 +36,7 @@ comments:
         matchTypeParameters: true
         matchDeclarationsOrder: true
         allowParamOnConstructorProperties: false
+        exhaustive: true
     UndocumentedPublicClass:
         active: false
         excludes: [ '**/test/**' ]
@@ -273,6 +274,9 @@ exceptions:
 
 ktlint:
     active: true
+    code_style: 'intellij_idea'
+    indentStyle: 'space'
+    autoCorrect: true
     AnnotationOnSeparateLine:
         active: true
         indentSize: 4
@@ -282,13 +286,35 @@ ktlint:
         active: true
         indentSize: 4
         maxLineLength: 120
+        ignoreRuleParameterThreshold: 8
+    BackingPropertyNaming:
+        active: true
+    BinaryExpressionWrapping:
+        active: true
+        maxLineLength: 120
+        indentSize: 4
+    BlankLineBeforeDeclaration:
+        active: true
+    BlankLineBetweenWhenConditions:
+        active: false
+        lineBreakAfterWhenEntries: true
     BlockCommentInitialStarAlignment:
         active: true
+    ChainMethodContinuation:
+        active: false
+        indentSize: 4
+        maxLineLength: 120
+        forceMultilineWhenChainOperatorCountGreaterOrEqualThan: 4
     ChainWrapping:
         active: true
         indentSize: 4
     ClassName:
         active: true
+    ClassSignature:
+        active: false
+        forceMultilineWhenParameterCountGreaterOrEqualThan: 'unset'
+        indentSize: 4
+        maxLineLength: 120
     CommentSpacing:
         active: true
     CommentWrapping:
@@ -306,7 +332,12 @@ ktlint:
         active: true
     EnumEntryNameCase:
         active: true
+        aliases: [ 'EnumEntryName' ]
+        enumEntryNameCasing: 'upper_or_camel_cases'
     EnumWrapping:
+        active: true
+        indentSize: 4
+    ExpressionOperandWrapping:
         active: true
         indentSize: 4
     Filename:
@@ -314,6 +345,16 @@ ktlint:
     FinalNewline:
         active: true
         insertFinalNewLine: true
+    FunctionExpressionBody:
+        active: true
+        indentSize: 4
+        maxLineLength: 120
+    FunctionLiteral:
+        active: true
+        indentSize: 4
+        maxLineLength: 120
+    FunctionTypeModifierSpacing:
+        active: true
     FunKeywordSpacing:
         active: true
     FunctionName:
@@ -344,6 +385,9 @@ ktlint:
         active: true
         indentSize: 4
         indentExplicitConstructorProperty: false
+        indentWhenArrowOnNewLine: false
+    Kdoc:
+        active: true
     KdocWrapping:
         active: true
         indentSize: 4
@@ -351,8 +395,12 @@ ktlint:
         active: true
         maxLineLength: 120
         ignoreBackTickedIdentifier: true
+        aliases: [ 'MaxLineLength' ]
+    MixedConditionOperators:
+        active: true
     ModifierListSpacing:
         active: true
+        indentSize: 4
     ModifierOrdering:
         active: true
     MultiLineIfElse:
@@ -360,6 +408,10 @@ ktlint:
         indentSize: 4
     MultilineExpressionWrapping:
         active: false
+        indentSize: 4
+        functionBodyExpressionWrapping: 'multiline'
+    MultilineLoop:
+        active: true
         indentSize: 4
     NoBlankLineBeforeRbrace:
         active: true
@@ -372,6 +424,8 @@ ktlint:
     NoConsecutiveComments:
         active: true
     NoEmptyClassBody:
+        active: true
+    NoEmptyFile:
         active: true
     NoEmptyFirstLineInClassBody:
         active: true
@@ -414,6 +468,7 @@ ktlint:
         maxLineLength: 120
     PropertyName:
         active: true
+        constantNamingStyle: 'screaming_snake_case'
     PropertyWrapping:
         active: true
         indentSize: 4
@@ -426,6 +481,7 @@ ktlint:
         active: true
     SpacingAroundCurly:
         active: true
+        indentSize: 4
     SpacingAroundDot:
         active: true
     SpacingAroundDoubleColon:
@@ -438,6 +494,8 @@ ktlint:
         active: true
     SpacingAroundRangeOperator:
         active: true
+    SpacingAroundSquareBrackets:
+        active: true
     SpacingAroundUnaryOperator:
         active: true
     SpacingBetweenDeclarationsWithAnnotations:
@@ -446,11 +504,16 @@ ktlint:
         active: true
     SpacingBetweenFunctionNameAndOpeningParenthesis:
         active: true
+    StatementWrapping:
+        active: true
+        indentSize: 4
     StringTemplate:
         active: true
     StringTemplateIndent:
         active: true
         indentSize: 4
+    ThenSpacing:
+        active: true
     TrailingCommaOnCallSite:
         active: true
         useTrailingCommaOnCallSite: true
@@ -461,14 +524,25 @@ ktlint:
     TryCatchFinallySpacing:
         active: true
         indentSize: 4
+    TypeArgumentComment:
+        active: true
     TypeArgumentListSpacing:
         active: true
         indentSize: 4
+    TypeParameterComment:
+        active: true
     TypeParameterListSpacing:
         active: true
         indentSize: 4
     UnnecessaryParenthesesBeforeTrailingLambda:
         active: true
+    ValueArgumentComment:
+        active: true
+    ValueParameterComment:
+        active: true
+    WhenEntryBracing:
+        active: false
+        indentSize: 4
     Wrapping:
         active: true
         indentSize: 4
@@ -543,6 +617,7 @@ naming:
         active: true
     NonBooleanPropertyPrefixedWithIs:
         active: true
+        allowSingleTypedGenerics: false
     ObjectPropertyNaming:
         active: true
         aliases: [ 'ObjectPropertyName' ]
@@ -798,6 +873,7 @@ style:
         active: true
     AbstractClassCanBeInterface:
         active: true
+        ignoreSealedClasses: false
     AvoidDollarLiteralInterpolation:
         active: true
     BracesOnIfStatements:
@@ -1041,6 +1117,7 @@ style:
         active: true
     UnnecessaryFullyQualifiedName:
         active: true
+        ignoredFullyQualifiedNames: [ ]
     UnnecessaryInheritance:
         active: true
     UnnecessaryInnerClass:
