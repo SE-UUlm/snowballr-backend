@@ -17,6 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.model.PaperNavigationDirection
+import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
 import se.uulm.snowballr.backend.model.dto.projectpaper.ProjectPaper
 import se.uulm.snowballr.backend.model.dto.projectpaper.ProjectPaperWithPaper
@@ -132,6 +133,8 @@ interface IProjectPaperTableRepo {
      *
      * It works the same as [addPaperToProject], but using batch insertion.
      * If some of the IDs in [paperIds] are already added to the project, they are skipped.
+     *
+     * If [stage] is higher than [Project.maxStage] it is set to [stage].
      *
      * @param projectId The ID of the project to which the papers should be added
      * @param paperIds The IDs of the papers to be added to the project
@@ -300,7 +303,7 @@ class ProjectPaperTableRepo(
             val localPaperId = getNextLocalIdForProject(projectId)
             var idOffset = 0
 
-            ProjectPaperTable.batchInsert(newIds) { paperId ->
+            val added = ProjectPaperTable.batchInsert(newIds) { paperId ->
                 this[ProjectPaperTable.paperId] = paperId
                 this[ProjectPaperTable.projectId] = projectId
                 this[ProjectPaperTable.localPaperId] = localPaperId + idOffset++
@@ -308,6 +311,13 @@ class ProjectPaperTableRepo(
                 this[ProjectPaperTable.decision] = PaperDecision.UNREVIEWED
                 this[ProjectPaperTable.createdBy] = userId
             }.size
+
+            // Bump max stage if necessary
+            ProjectTable.update({ (ProjectTable.id eq projectId) and (ProjectTable.maxStage less stage) }) {
+                it[ProjectTable.maxStage] = stage
+            }
+
+            added
         }
 
     override suspend fun getProjectProgress(projectId: UUID): Float = db.query {

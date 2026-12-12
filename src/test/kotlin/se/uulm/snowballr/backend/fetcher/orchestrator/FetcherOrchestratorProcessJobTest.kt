@@ -720,8 +720,6 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 } returns 0
 
                 orchestrator.enqueueTestJob(job, project)
-
-                coVerify(exactly = 0) { projectRepoMock.updateMaxStageIfExceeded(any(), any()) }
             }
 
         @Test
@@ -746,35 +744,6 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 } throws SQLException("Adding papers to project failed")
 
                 orchestrator.enqueueTestJob(job, project)
-
-                coVerify(exactly = 0) { projectRepoMock.updateMaxStageIfExceeded(any(), any()) }
-            }
-
-        @Test
-        fun `When adding papers to the project is successful, then the max stage is updated if exceeded`() =
-            runOrchestratorTest { orchestrator ->
-                val job = DataBuilder.createExampleFetcherEnqueueJob()
-                val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
-                val backwardRef = DataBuilder.createExamplePaper(title = "Back")
-                val forwardRef = DataBuilder.createExamplePaper(title = "For")
-                val targetStage = job.projectPaper.stage + 1
-
-                mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
-                coEvery {
-                    citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
-                } returns listOf(backwardRef.id)
-                coEvery {
-                    citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
-                } returns listOf(forwardRef.id)
-                val refIds = setOf(backwardRef.id, forwardRef.id)
-                coEvery {
-                    projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
-                } returns 2
-                coJustRun { projectRepoMock.updateMaxStageIfExceeded(project.id, targetStage) }
-
-                orchestrator.enqueueTestJob(job, project)
-
-                coVerify(exactly = 1) { projectRepoMock.updateMaxStageIfExceeded(project.id, targetStage) }
             }
 
         @Test
@@ -799,7 +768,6 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 coEvery {
                     projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
                 } returns refIds.size
-                coJustRun { projectRepoMock.updateMaxStageIfExceeded(project.id, targetStage) }
 
                 orchestrator.enqueueTestJob(job, project)
 

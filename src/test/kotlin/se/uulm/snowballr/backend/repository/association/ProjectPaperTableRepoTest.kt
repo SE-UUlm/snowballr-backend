@@ -17,6 +17,7 @@ import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.exception.notfound.entity.ProjectPaperNotFoundException
 import se.uulm.snowballr.backend.repository.PaperTableRepo
+import se.uulm.snowballr.backend.repository.ProjectTableRepo
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertExternalId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
@@ -37,6 +38,7 @@ class ProjectPaperTableRepoTest :
     RepositoryTest(arrayOf(ProjectPaperTable, ProjectTable, PaperTable, PaperHasExternalIdTable), true) {
     private val repo = ProjectPaperTableRepo(db)
     private val paperRepo = PaperTableRepo(db)
+    private val projectRepo = ProjectTableRepo(db)
 
     @Nested
     inner class GetProjectPaper {
@@ -503,6 +505,42 @@ class ProjectPaperTableRepoTest :
 
                 assertEquals(0, added)
             }
+
+        @Test
+        fun `When project papers are added to a higher stage, then the max stage if bumped`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            val paperId = insertPaperAndGetId()
+
+            repo.addPapersToProject(projectId, setOf(paperId), 1, testUserId)
+
+            val project = projectRepo.getProjectById(projectId).getOrThrow()
+
+            assertEquals(1, project.maxStage)
+        }
+
+        @Test
+        fun `When project papers are added to a lower stage, then the max stage stays the same`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId, maxStage = 1)
+            val paperId = insertPaperAndGetId()
+
+            repo.addPapersToProject(projectId, setOf(paperId), 0, testUserId)
+
+            val project = projectRepo.getProjectById(projectId).getOrThrow()
+
+            assertEquals(1, project.maxStage)
+        }
+
+        @Test
+        fun `When project papers are added to the same stage, then the max stage stays the same`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId, maxStage = 1)
+            val paperId = insertPaperAndGetId()
+
+            repo.addPapersToProject(projectId, setOf(paperId), 1, testUserId)
+
+            val project = projectRepo.getProjectById(projectId).getOrThrow()
+
+            assertEquals(1, project.maxStage)
+        }
     }
 
     @Nested

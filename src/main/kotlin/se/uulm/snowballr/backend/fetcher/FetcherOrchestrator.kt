@@ -452,16 +452,12 @@ class FetcherOrchestrator(
             )
 
             logger.debug {
-                "Added $added/${allReferencedIds.size} papers to project ${job.projectId}"
-            }
-
-            if (added > 0) {
-                projectRepo.updateMaxStageIfExceeded(job.projectId, job.targetStage)
+                "Added $added/${allReferencedIds.size} papers to project ${job.projectId} in stage ${job.targetStage}"
             }
         } catch (ex: SQLException) {
             logger.error(ex) {
-                "Failed to add ${allReferencedIds.size} to project ${job.projectId} in stage ${job.targetStage}: " +
-                    (ex.message ?: "<empty>")
+                "Failed to add ${allReferencedIds.size} papers to project ${job.projectId} in stage " +
+                    "${job.targetStage}: ${ex.message ?: "<empty>"}"
             }
         }
     }
