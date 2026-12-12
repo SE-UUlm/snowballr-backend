@@ -7,8 +7,10 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
@@ -171,21 +173,6 @@ interface IProjectPaperTableRepo {
 class ProjectPaperTableRepo(
     private val db: IDatabase,
 ) : IProjectPaperTableRepo {
-    /**
-     * Generates the next available local paper ID for the specified project by checking the existent maximum local
-     * paper ID within the project and incrementing it by one. If no local paper IDs exist for the given project, it
-     * returns 0.
-     *
-     * @param projectId The unique identifier of the project for which the next local paper ID is to be generated.
-     * @return The next available local paper ID as a [Int].
-     */
-    private fun getNextLocalIdForProject(projectId: UUID): Int = ProjectPaperTable
-        .selectAll()
-        .where { ProjectPaperTable.projectId eq projectId }
-        .maxOfOrNull { it[ProjectPaperTable.localPaperId] }
-        ?.plus(1)
-        ?: 0
-
     override suspend fun getAdjacentPaper(
         projectId: UUID,
         localPaperId: Int,
@@ -322,5 +309,24 @@ class ProjectPaperTableRepo(
                 (ProjectPaperTable.projectId eq projectId) and (sameStageButGreaterLocalIdOp or greaterStageOp)
             }
             .map { it.toProjectPaper() }
+    }
+
+    /**
+     * Generates the next available local paper ID for the specified project by checking the existent maximum local
+     * paper ID within the project and incrementing it by one. If no local paper IDs exist for the given project, it
+     * returns 0.
+     *
+     * @param projectId The unique identifier of the project for which the next local paper ID is to be generated.
+     * @return The next available local paper ID as an [Int].
+     */
+    private fun getNextLocalIdForProject(projectId: UUID): Int {
+        val maxLocalIdExp = ProjectPaperTable.localPaperId.max()
+        val maxLocalId = ProjectPaperTable
+            .select(maxLocalIdExp)
+            .where { ProjectPaperTable.projectId eq projectId }
+            .map { it[maxLocalIdExp] }
+            .single()
+            ?: -1
+        return maxLocalId + 1
     }
 }
