@@ -72,7 +72,7 @@ class CreateReviewTest : ReviewServiceTest() {
             snowballingType = SnowballingType.BOTH,
             reviewMaybeAllowed = false,
             fetchers = emptyMap(),
-            decisionMatrix = ReviewDecisionMatrix(
+            reviewDecisionMatrix = ReviewDecisionMatrix(
                 numberOfReviewers = 1,
                 patterns = emptyList(),
             ),

@@ -376,15 +376,17 @@ class UserTableRepo(
         newProjectSettings: ProjectSettings,
         fields: Set<UserField>,
     ) {
-        var decisionMatrix = currentProjectSettings.reviewDecisionMatrix
+        var reviewDecisionMatrix = currentProjectSettings.reviewDecisionMatrix
         if (UserField.NUMBER_OF_REVIEWERS in fields) {
-            decisionMatrix = decisionMatrix.copy(
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
                 numberOfReviewers = newProjectSettings.reviewDecisionMatrix.numberOfReviewers,
             )
         }
         if (UserField.DECISION_MATRIX_PATTERNS in fields) {
-            decisionMatrix = decisionMatrix.copy(patterns = newProjectSettings.reviewDecisionMatrix.patterns)
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
+                patterns = newProjectSettings.reviewDecisionMatrix.patterns,
+            )
         }
-        this[UserTable.decisionMatrix] = decisionMatrix.toByteArray()
+        this[UserTable.reviewDecisionMatrix] = reviewDecisionMatrix.toByteArray()
     }
 }

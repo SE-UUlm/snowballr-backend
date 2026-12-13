@@ -100,6 +100,8 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
+# Version managed by Spring Boot. Jackson 3 (tools.jackson), since Spring Boot 4 uses Jackson 3 for the REST API
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
 spring-doc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 spring-boot-test= { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }

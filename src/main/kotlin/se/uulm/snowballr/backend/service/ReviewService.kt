@@ -154,19 +154,23 @@ class ReviewService(
      *   paper is then only set to [PaperDecision.ACCEPTED] in case the latest review was [ReviewDecision.ACCEPTED];
      *   otherwise, it is set to [PaperDecision.DECLINED].
      *
-     * @param reviews List of reviews to be considered for the final paper decision. The latest review is assumed to be the last one in the list.
-     * @param decisionMatrix Decision matrix of the project, where the project paper is in, that can be used to define
-     * the final paper decision.
+     * @param reviews List of reviews to be considered for the final paper decision. The latest review is assumed to be
+     * the last one in the list.
+     * @param reviewDecisionMatrix Decision matrix of the project, where the project paper is in, that can be used to
+     * define the final paper decision.
      * @return The computed [PaperDecision] based on the given reviews.
      */
-    private fun determinePaperDecision(reviews: List<Review>, decisionMatrix: ReviewDecisionMatrix): PaperDecision {
-        if (reviews.size < decisionMatrix.numberOfReviewers) {
+    private fun determinePaperDecision(
+        reviews: List<Review>,
+        reviewDecisionMatrix: ReviewDecisionMatrix,
+    ): PaperDecision {
+        if (reviews.size < reviewDecisionMatrix.numberOfReviewers) {
             return PaperDecision.IN_REVIEW
         }
-        if (reviews.size == decisionMatrix.numberOfReviewers) {
+        if (reviews.size == reviewDecisionMatrix.numberOfReviewers) {
             val counts = reviews.groupingBy { it.decision }.eachCount()
 
-            for ((decision, entries) in decisionMatrix.patterns) {
+            for ((decision, entries) in reviewDecisionMatrix.patterns) {
                 val doesFoundMatch = entries.all { entry ->
                     (counts[entry.decision] ?: 0) >= entry.count
                 }
@@ -196,7 +200,7 @@ class ReviewService(
                 snowballingType = SnowballingType.BOTH,
                 reviewMaybeAllowed = false,
                 fetchers = emptyMap(),
-                decisionMatrix = ReviewDecisionMatrix(
+                reviewDecisionMatrix = ReviewDecisionMatrix(
                     numberOfReviewers = 1,
                     patterns = emptyList(),
                 ),
