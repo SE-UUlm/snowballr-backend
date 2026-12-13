@@ -111,16 +111,18 @@ green.
 
 ### 1.3 Controllers per-domain (separate package)
 
-For each domain —
-`[ ] User · [ ] Project · [ ] Paper · [ ] Review · [ ] Criterion · [ ] ProjectPaper ·`
-`[ ] ProjectMember · [ ] Invitation · [ ] ReadingList · [ ] Authentication · [ ] Fetcher · [ ] Export`:
+For each domain (ticked: the domain has a controller) —
+`[x] User · [x] Project · [x] Paper · [x] Review · [x] Criterion · [x] ProjectPaper ·`
+`[x] ProjectMember · [x] Invitation · [x] ReadingList · [x] Authentication · [x] Fetcher · [x] Export`:
 
-- [ ] REST DTOs (Jackson + OpenAPI annotations + Bean Validation)
-- [ ] Bean Validation on path and query parameters (`@Validated` controller), mirroring the gRPC validators. The
-  services rely on those validators for some of these inputs, e.g. `{stage}` (>= 0), the fetcher search `query`
-  (not blank, max length) and `relativeId`
-- [ ] DTO ↔ domain mappers
-- [ ] Controller endpoints: full-replace for simple updates, **intent endpoints** for special cases
+- [x] Request/response models (Jackson) in `model/incoming/` and `model/outgoing/`. OpenAPI annotations follow with
+  the API documentation in Phase 2, Bean Validation in the next item
+- [ ] Bean Validation on request bodies and on path and query parameters (`@Validated` controller), mirroring the gRPC
+  validators. The services rely on those validators for some of these inputs, e.g. `{stage}` (>= 0), the fetcher
+  search `query` (not blank, max length) and `relativeId`
+- [x] DTO ↔ domain mappers (`from*` factories on the response models)
+- [ ] Controller endpoints: full-replace for simple updates, **intent endpoints** for special cases. Done except for
+  the rows without an `x` in the **Exists** column of `GRPC_TO_REST_MAPPING.md`
 - [ ] Thin `@WebMvcTest` slice (mapping, status, validation, auth) — small, added incrementally
 - [ ] Frontend integrates this domain via the generated client (step 5 of the
   [frontend plan](https://github.com/SE-UUlm/snowballr-frontend/blob/develop/docs/REST_MIGRATION_PLAN.md#step-5-switch-per-domain))
@@ -132,11 +134,13 @@ Validation yet, and there are no `@WebMvcTest` slices yet (only `AuthWorkflowInt
 the MockMvc-based `RestApiFeatureFlagTest`). Open follow-ups for the REST contract: #742 (distinguishable error kinds),
 \#743 (required properties in the spec) and #744 (project settings as `PATCH`, `PUT` as full replace). Follow-ups from
 the review of #738: #745 (hide fetcher secrets from project members), #746 (move the response models out of the service
-layer once gRPC is removed) and #747 (load the entity once in the update endpoints).
+layer once gRPC is removed), #747 (load the entity once in the update endpoints) and #763 (errors must not reveal
+whether an entity exists). Follow-up from the review of #739: #764 (Spring-level errors are answered with an empty
+401).
 
 ### 1.4 Special cases
 
-- [ ] Binary endpoints (`exportProject`): `ResponseEntity<ByteArray>`/`Resource` with correct content-type (not JSON)
+- [x] Binary endpoints (`exportProject`): `ResponseEntity<ByteArray>`/`Resource` with correct content-type (not JSON)
 - [x] Health/metrics via Spring Actuator (`/actuator/health`, used by docker-compose healthchecks)
 
 ---

@@ -1,8 +1,9 @@
-# gRPC → REST Endpoint Mapping (Draft)
+# gRPC → REST Endpoint Mapping
 
 Companion to [`REST_MIGRATION_PLAN.md`](REST_MIGRATION_PLAN.md) (Phase 1.3, per-domain controllers), scoped to issue
 [#600](https://github.com/SE-UUlm/snowballr-backend/issues/600).
-Draft for discussion - no implementation yet.
+Implemented in #600: a row with an `x` in the **Exists** column has a REST endpoint, all other rows don't have one
+yet.
 
 An `unused` badge at the start of a note means the gRPC method is implemented but not called by
 the frontend (per `api-calls-report.md` -> `scripts/compare-api-calls.js`). We need to decide
