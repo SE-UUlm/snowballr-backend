@@ -27,6 +27,8 @@ import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
 import se.uulm.snowballr.backend.resolution.IPaperResolver
+import se.uulm.snowballr.backend.resolution.ResolutionOutcome
+import se.uulm.snowballr.backend.resolution.ResolutionReport
 import java.sql.SQLException
 import kotlin.time.Duration.Companion.seconds
 
@@ -144,10 +146,12 @@ sealed class FetcherOrchestratorTest {
         every { paperMatcherMock.deduplicatePapers(forwardFetcherRefs, any()) } returns forwardFetcherRefs
 
         // References are resolved
-        val backwardRefsSet = backwardRefs.map(Paper::toFetcherPaper).toSet()
-        coEvery { paperResolverMock.resolvePapers(backwardRefsSet, any()) } returns backwardRefs
-        val forwardRefsSet = forwardRefs.map(Paper::toFetcherPaper).toSet()
-        coEvery { paperResolverMock.resolvePapers(forwardRefsSet, any()) } returns forwardRefs
+        coEvery { paperResolverMock.resolvePapers(backwardFetcherRefs, any()) } returns ResolutionReport(
+            backwardRefs.associate { it.toFetcherPaper() to ResolutionOutcome.Created(it) }
+        )
+        coEvery { paperResolverMock.resolvePapers(forwardFetcherRefs, any()) } returns ResolutionReport(
+            forwardRefs.associate { it.toFetcherPaper() to ResolutionOutcome.Created(it) }
+        )
     }
 
     protected fun mockRunPaperCitation(job: FetcherEnqueueJob, backwardRefs: Set<Paper>, forwardRefs: Set<Paper>) {

@@ -23,6 +23,8 @@ import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.exception.FetcherException
 import se.uulm.snowballr.backend.model.exception.notfound.FetcherNotFoundException
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
+import se.uulm.snowballr.backend.resolution.ResolutionOutcome
+import se.uulm.snowballr.backend.resolution.ResolutionReport
 import java.sql.SQLException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -279,10 +281,10 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
             } returns setOf(forwardFetcherRef)
             coEvery {
                 paperResolverMock.resolvePapers(setOf(backwardFetcherRef), any())
-            } returns setOf(backwardRef)
+            } returns ResolutionReport(mapOf(backwardFetcherRef to ResolutionOutcome.Created(backwardRef)))
             coEvery {
                 paperResolverMock.resolvePapers(setOf(forwardFetcherRef), any())
-            } returns setOf(forwardRef)
+            } returns ResolutionReport(mapOf(forwardFetcherRef to ResolutionOutcome.Created(forwardRef)))
 
             stopAtPaperCitation(job, project, backwardRef, forwardRef)
 

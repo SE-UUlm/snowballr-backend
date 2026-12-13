@@ -309,16 +309,26 @@ class FetcherOrchestrator(
      * For both sets in [results] the paper data is stored in the DB if not already existent.
      */
     private suspend fun runPaperCreation(results: FetchingResults, job: FetcherProcessingJob): PaperCreationResults {
-        val createdBackwardRefs = createRefs(results.backwardRefs, job.similarityThreshold)
-        logger.info { "Created ${createdBackwardRefs.size} backward referenced paper(s)" }
-        val createdForwardRefs = createRefs(results.forwardRefs, job.similarityThreshold)
-        logger.info { "Created ${createdForwardRefs.size} forward referenced paper(s)" }
+        val createdBackwardRefs = createRefs(results.backwardRefs, job.similarityThreshold, FetchingDirection.BACKWARD)
+        val createdForwardRefs = createRefs(results.forwardRefs, job.similarityThreshold, FetchingDirection.FORWARD)
 
         return PaperCreationResults(createdBackwardRefs, createdForwardRefs)
     }
 
-    private suspend fun createRefs(refs: Set<FetcherPaper>, threshold: Float) =
-        paperResolver.resolvePapers(refs, threshold)
+    private suspend fun createRefs(
+        papers: Set<FetcherPaper>,
+        threshold: Float,
+        direction: FetchingDirection,
+    ): Set<Paper> {
+        val report = paperResolver.resolvePapers(papers, threshold)
+        val dirName = direction.displayName
+        logger.info {
+            "Resolved ${report.outcomes.size} $dirName ref(s): ${report.matchedByExternalId} by external ID, " +
+                "${report.matchedBySimilarity} by similarity, ${report.created} created, ${report.failed} failed"
+        }
+
+        return report.papers
+    }
 
     /**
      * Runs the citation part of the job processing.
