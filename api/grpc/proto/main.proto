@@ -864,7 +864,7 @@ service SnowballR {
   // The calling user is **required to be a project admin**.
   //
   // This call is idempotent, meaning that if the paper was already added to the project, no error is thrown and the
-  // existing project paper is returned.
+  // existing project paper is returned. For consistency reasons, an existing paper stays in the stage it was added to.
   //
   // ## Errors
   // | Error Code | Description |

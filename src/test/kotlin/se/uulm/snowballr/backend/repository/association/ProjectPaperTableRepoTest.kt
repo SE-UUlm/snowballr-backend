@@ -404,7 +404,7 @@ class ProjectPaperTableRepoTest :
             }
 
         @Test
-        fun `When project papers are added to a higher stage, then the max stage if bumped`() = runTest {
+        fun `When project papers are added to a higher stage, then the max stage is bumped`() = runTest {
             val projectId = insertProjectAndGetId(createdBy = testUserId)
             val paperId = insertPaperAndGetId()
 

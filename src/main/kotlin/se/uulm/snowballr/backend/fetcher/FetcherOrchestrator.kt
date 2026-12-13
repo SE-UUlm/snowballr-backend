@@ -451,7 +451,7 @@ class FetcherOrchestrator(
                 job.triggeringUserId,
             ).size
 
-            logger.debug {
+            logger.info {
                 "Added $added/${allReferencedIds.size} papers to project ${job.projectId} in stage ${job.targetStage}"
             }
         } catch (ex: SQLException) {

@@ -148,9 +148,9 @@ class ProjectPaperService(
             val added = repo.addPapersToProject(projectId, setOf(paperId), stage, currentUser.id).firstOrNull()
             val result = if (added == null) {
                 val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
-                logger.info {
+                logger.debug {
                     "Paper $paperId already exists in project $projectId as local paper ${projectPaper.localPaperId} " +
-                        "in stage $stage"
+                        "in stage ${projectPaper.stage}"
                 }
                 projectPaper
             } else {
