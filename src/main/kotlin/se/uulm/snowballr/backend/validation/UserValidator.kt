@@ -25,9 +25,10 @@ object UserValidator {
     fun validateUpdateRequest(request: User.Update): EitherNel<ValidationIssue, Unit> = either {
         // Validate the field mask
         val fieldMaskResult = either {
-            val allowedPaths = listOf("user.id") + UserField.entries
-                .filter { it.isUserUpdateField }
-                .map { getGrpcPathsForUserField(it) }
+            val allowedPaths = listOf("user.id") +
+                UserField.entries
+                    .filter { it.isUserUpdateField }
+                    .map { getGrpcPathsForUserField(it) }
             ensureFieldMaskIsValid(request.mask, allowedPaths)
         }
 

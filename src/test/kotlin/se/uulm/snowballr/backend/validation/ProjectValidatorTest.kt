@@ -441,6 +441,7 @@ class ProjectValidatorTest {
     @Nested
     inner class InformationGetRequest {
         private val validId = UUID.randomUUID().toString()
+
         private fun getRequest(projectId: String, paths: List<String>?) = Project.Information.Get
             .newBuilder()
             .setProjectId(projectId)

@@ -11,10 +11,8 @@ package se.uulm.snowballr.backend.formatting
  * @param days The number of days to convert.
  * @return A human-readable string representing the number of days.
  */
-fun daysToHumanReadable(days: Int): String {
-    return when (days) {
-        0 -> "today"
-        1 -> "tomorrow"
-        else -> "in $days days"
-    }
+fun daysToHumanReadable(days: Int): String = when (days) {
+    0 -> "today"
+    1 -> "tomorrow"
+    else -> "in $days days"
 }

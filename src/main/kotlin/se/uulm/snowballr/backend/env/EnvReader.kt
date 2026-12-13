@@ -108,12 +108,10 @@ class EnvReader(
      * @param defaults Default values for the HTTP configuration.
      * @return An [Env.Http] object containing the HTTP configuration.
      */
-    private fun buildHttp(defaults: ProfileDefaults): Env.Http {
-        return Env.Http(
-            port = envService.getRequiredOrDefault(PORT, defaults.port, String::toIntOrNull),
-            restApiEnabled = envService.getBooleanOrDefault(REST_API_ENABLED, DEFAULT_REST_API_ENABLED),
-        )
-    }
+    private fun buildHttp(defaults: ProfileDefaults): Env.Http = Env.Http(
+        port = envService.getRequiredOrDefault(PORT, defaults.port, String::toIntOrNull),
+        restApiEnabled = envService.getBooleanOrDefault(REST_API_ENABLED, DEFAULT_REST_API_ENABLED),
+    )
 
     /**
      * Builds the miscellaneous configuration by reading and processing related environment variables.

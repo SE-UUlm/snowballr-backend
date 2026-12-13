@@ -513,7 +513,7 @@ tasks.withType<Detekt>().configureEach {
         it.file.path.contains("build")
     }
     jvmTarget = "22"
-    classpath = sourceSets["main"].runtimeClasspath
+    libraries = sourceSets["main"].runtimeClasspath
     baseline.set(file("$rootDir/detekt-baseline.xml"))
     parallel = true
 }
