@@ -2,34 +2,35 @@ package se.uulm.snowballr.backend.repository
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.TextColumnType
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.statements.StatementType
+import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.statements.UpdateStatement
+import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.statements.jdbc.JdbcResult
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.IdentifierType
+import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
-import se.uulm.snowballr.backend.model.dto.user.UserSettings
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
-import se.uulm.snowballr.backend.model.incoming.user.UpdateUserRequest
 import se.uulm.snowballr.backend.table.UserTable
 import se.uulm.snowballr.backend.table.toUser
-import se.uulm.snowballr.backend.table.toUserSettings
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -104,11 +105,11 @@ interface IUserTableRepo {
     /**
      * Updates an existent user in the database with the provided new information.
      *
-     * @param request The update request containing the new user details.
+     * @param userData A user DTO with the new information.
      * @param fields The fields that should be updated.
-     * @return The updated [User] object reflecting the changes from the [request].
+     * @return The updated [User] object reflecting the changes from the [userData].
      */
-    suspend fun updateUser(request: UpdateUserRequest, fields: Set<UserField>): User
+    suspend fun updateUser(userData: User, fields: Set<UserField>): User
 
     /**
      * Performs a soft-delete meaning the user with the given [id] is not removed from the database, but only the
@@ -150,15 +151,6 @@ interface IUserTableRepo {
      * Updates the password hash of the user with the given [userId].
      */
     suspend fun updatePasswordHash(userId: UUID, passwordHash: String)
-
-    /**
-     * Returns a [Result] containing the settings of the user with the passed [id] or a [NotFoundException] if the user
-     * with the passed [id] doesn't exist.
-     *
-     * @param id The unique identifier of the user whose settings are to be fetched.
-     * @return The [UserSettings] object containing the settings for the specified user.
-     */
-    suspend fun getUserSettings(id: UUID): Result<UserSettings>
 }
 
 /**
@@ -176,7 +168,8 @@ class UserTableRepo(
 ) : IUserTableRepo {
     companion object {
         private const val MAXIMUM_NUMBER_OF_INVITE_CANDIDATES = 10
-        private const val MINIMUM_SIMILARITY_SCORE = 0.2
+        private const val MINIMUM_SIMILARITY_SCORE = 0.2f
+        private val INVITABLE_USER_STATUSES = setOf(UserStatus.ACTIVE, UserStatus.ACTIVE_UNCONFIRMED)
     }
 
     private fun getUserByIdOrNull(id: UUID): User? = UserTable.getEntityByIdOrNull(id, ResultRow::toUser)
@@ -188,9 +181,6 @@ class UserTableRepo(
         .where { UserTable.email eq email }
         .map { it[UserTable.passwordHash] }
         .singleOrNull()
-
-    private fun getUserSettingsByUserIdOrNull(userId: UUID): UserSettings? =
-        UserTable.getEntityByIdOrNull(userId, ResultRow::toUserSettings)
 
     /**
      * Retrieves a list of user IDs that are eligible for clearing sensitive data.
@@ -212,14 +202,14 @@ class UserTableRepo(
      * @param userId The ID of the user to be deleted.
      * @return `true` if the user was successfully deleted, `false` otherwise.
      */
-    private suspend fun attemptToDeleteUser(userId: UUID): Boolean = db.query {
-        try {
+    private suspend fun attemptToDeleteUser(userId: UUID): Boolean = try {
+        db.query {
             val deletedRows = UserTable.deleteWhere { UserTable.id eq userId }
             deletedRows > 0
-        } catch (e: ExposedSQLException) {
-            logger.debug(e) { "Failed to hard-delete user $userId, likely due to existing references." }
-            false
         }
+    } catch (e: ExposedSQLException) {
+        logger.debug(e) { "Failed to hard-delete user $userId, likely due to existing references." }
+        false
     }
 
     override suspend fun getUserById(id: UUID): Result<User> = db.query {
@@ -242,47 +232,23 @@ class UserTableRepo(
         UserTable.getEntities(ResultRow::toUser) { UserTable.email neq "" }
     }
 
-    @Suppress("MagicNumber")
     override suspend fun getUsersMatchingSearchQuery(searchQuery: String, excludedUsers: Set<String>): List<User> =
         db.query {
-            val userTable = "\"${UserTable.tableName}\""
-            val firstNameCol = "$userTable.${UserTable.firstName.name}"
-            val lastNameCol = "$userTable.${UserTable.lastName.name}"
-            val emailCol = "$userTable.${UserTable.email.name}"
-            val statusCol = "$userTable.${UserTable.status.name}"
-
-            val excludeUsersClause = if (excludedUsers.isNotEmpty()) {
-                "AND $emailCol NOT IN (${excludedUsers.joinToString(",") { "'$it'" }})"
-            } else {
-                ""
-            }
-
-            val rawSqlQuery =
-                """
-                WITH users_with_similarity_scores AS (
-                    SELECT *,
-                        similarity($firstNameCol, ?) AS sim_first_name,
-                        similarity($lastNameCol, ?) AS sim_last_name,
-                        similarity($emailCol, ?) AS sim_email
-                    FROM $userTable
-                    WHERE $statusCol IN (${UserStatus.ACTIVE.ordinal}, ${UserStatus.ACTIVE_UNCONFIRMED.ordinal})
-                      $excludeUsersClause
-                )
-                SELECT *
-                FROM users_with_similarity_scores
-                WHERE GREATEST(sim_first_name, sim_last_name, sim_email) > $MINIMUM_SIMILARITY_SCORE
-                ORDER BY GREATEST(sim_first_name, sim_last_name, sim_email) DESC
-                LIMIT $MAXIMUM_NUMBER_OF_INVITE_CANDIDATES
-                """.trimIndent()
-
-            val matchingUsers = exec(
-                stmt = rawSqlQuery,
-                args = List(3) { TextColumnType() to searchQuery },
-                explicitStatementType = StatementType.SELECT,
-                transform = { extractUserRows(JdbcResult(it)) },
+            val searchParam = stringParam(searchQuery)
+            val bestSimilarity = greatest(
+                similarity(UserTable.firstName, searchParam),
+                similarity(UserTable.lastName, searchParam),
+                similarity(UserTable.email, searchParam),
             )
 
-            matchingUsers.orEmpty()
+            UserTable
+                .selectAll()
+                .where { UserTable.status inList INVITABLE_USER_STATUSES }
+                .andWhere { UserTable.email notInList excludedUsers }
+                .andWhere { bestSimilarity greaterEq MINIMUM_SIMILARITY_SCORE }
+                .orderBy(bestSimilarity, SortOrder.DESC)
+                .limit(MAXIMUM_NUMBER_OF_INVITE_CANDIDATES)
+                .map(ResultRow::toUser)
         }
 
     override suspend fun createUser(request: RegisterRequest, passwordHash: String): User = db.query {
@@ -296,20 +262,40 @@ class UserTableRepo(
         }
     }
 
-    override suspend fun updateUser(request: UpdateUserRequest, fields: Set<UserField>): User = db.query {
+    @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod")
+    override suspend fun updateUser(userData: User, fields: Set<UserField>): User = db.query {
         if (fields.isEmpty()) {
-            return@query getUserById(request.userId).getOrThrow()
+            return@query getUserById(userData.id).getOrThrow()
         }
 
-        UserTable.updateByIdAndGet(request.userId, ResultRow::toUser) {
+        val isUpdatingDecisionMatrix = isUpdatingDecisionMatrix(fields)
+        val currentUserSettings = if (isUpdatingDecisionMatrix) getUserByIdOrNull(userData.id)?.settings else null
+
+        val settings = userData.settings
+        val projectSettings = settings.defaultProjectSettings
+        UserTable.updateByIdAndGet(userData.id, ResultRow::toUser) {
             for (field in fields) {
                 when (field) {
-                    UserField.EMAIL -> it[email] = request.email
-                    UserField.FIRST_NAME -> it[firstName] = request.firstName
-                    UserField.LAST_NAME -> it[lastName] = request.lastName
-                    UserField.ROLE -> it[role] = request.role
-                    UserField.STATUS -> it[status] = request.status
+                    UserField.EMAIL -> it[email] = userData.email
+                    UserField.FIRST_NAME -> it[firstName] = userData.firstName
+                    UserField.LAST_NAME -> it[lastName] = userData.lastName
+                    UserField.ROLE -> it[role] = userData.role
+                    UserField.STATUS -> it[status] = userData.status
+                    UserField.ARE_HOTKEYS_SHOWN -> it[areHotkeysShown] = settings.areHotkeysShown
+                    UserField.IS_REVIEW_MODE_ENABLED -> it[reviewModeEnabled] = settings.isReviewModeEnabled
+                    UserField.SIMILARITY_THRESHOLD -> it[similarityThreshold] = projectSettings.similarityThreshold
+                    UserField.SNOWBALLING_TYPE -> it[snowballingType] = projectSettings.snowballingType
+                    UserField.REVIEW_MAYBE_ALLOWED -> it[reviewMaybeAllowed] = projectSettings.reviewMaybeAllowed
+                    UserField.FETCHERS -> it[fetchers] = projectSettings.fetchers
+
+                    UserField.NUMBER_OF_REVIEWERS,
+                    UserField.DECISION_MATRIX_PATTERNS,
+                    -> { /* decision matrix is handled below */ }
                 }
+            }
+
+            if (isUpdatingDecisionMatrix && currentUserSettings != null) {
+                it.applyDecisionMatrixUpdate(currentUserSettings.defaultProjectSettings, projectSettings, fields)
             }
 
             it[modifiedAt] = OffsetDateTime.now()
@@ -339,7 +325,6 @@ class UserTableRepo(
             it[passwordHash] = ""
             it[role] = UserRole.DEFAULT
             it[status] = UserStatus.CLEARED
-            it[criteriaIds] = emptyList()
             it[fetchers] = emptyMap()
             it[modifiedAt] = OffsetDateTime.now()
         }
@@ -384,15 +369,24 @@ class UserTableRepo(
         }
     }
 
-    override suspend fun getUserSettings(id: UUID): Result<UserSettings> = db.query {
-        getEntityByKeyAsResult(::getUserSettingsByUserIdOrNull, EntityType.USER, id)
-    }
+    private fun isUpdatingDecisionMatrix(fields: Set<UserField>) = fields.any { it.isDecisionMatrixField }
 
-    /**
-     * Extracts and converts rows from a [JdbcResult] to a list of [User] objects.
-     *
-     * @param result The [JdbcResult] containing user data.
-     * @return A list of [User] objects extracted from the result set.
-     */
-    private fun extractUserRows(result: JdbcResult): List<User> = extractTableRows(result, UserTable, ResultRow::toUser)
+    private fun UpdateStatement.applyDecisionMatrixUpdate(
+        currentProjectSettings: ProjectSettings,
+        newProjectSettings: ProjectSettings,
+        fields: Set<UserField>,
+    ) {
+        var reviewDecisionMatrix = currentProjectSettings.reviewDecisionMatrix
+        if (UserField.NUMBER_OF_REVIEWERS in fields) {
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
+                numberOfReviewers = newProjectSettings.reviewDecisionMatrix.numberOfReviewers,
+            )
+        }
+        if (UserField.DECISION_MATRIX_PATTERNS in fields) {
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
+                patterns = newProjectSettings.reviewDecisionMatrix.patterns,
+            )
+        }
+        this[UserTable.reviewDecisionMatrix] = reviewDecisionMatrix.toByteArray()
+    }
 }

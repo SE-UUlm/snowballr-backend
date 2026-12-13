@@ -3,19 +3,15 @@ package se.uulm.snowballr.backend.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.AccessType
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.project.ProjectInfoField
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
-import se.uulm.snowballr.backend.model.dto.projectmember.MemberRole
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
 import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.exception.notfound.StageNotFoundException
 import se.uulm.snowballr.backend.model.exception.notfound.entity.ProjectNotFoundException
-import se.uulm.snowballr.backend.model.fetcher.FetcherMap
-import se.uulm.snowballr.backend.model.fetcher.FetcherOptions
-import se.uulm.snowballr.backend.model.incoming.criterion.CreateCriterionRequest
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionCount
@@ -26,7 +22,6 @@ import se.uulm.snowballr.backend.repository.ICriterionTableRepo
 import se.uulm.snowballr.backend.repository.IInvitationTokenTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.IUserTableRepo
-import se.uulm.snowballr.backend.repository.association.IProjectMemberTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -95,7 +90,6 @@ interface IProjectService {
  * @constructor Initializes the [ProjectService] with a project repository.
  * @param repo The repository responsible for managing persistence operations for projects.
  * @param userRepo The repository responsible for managing persistence operations for users.
- * @param projectMemberRepo The repository responsible for managing persistence operations for project members.
  * @param projectPaperRepo The repository responsible for managing persistence operations for project papers.
  * @param criterionRepo The repository responsible for managing persistence operations for criteria.
  * @param invitationTokenRepo The repository responsible for managing persistence operations for invitation tokens.
@@ -106,7 +100,6 @@ interface IProjectService {
 class ProjectService(
     private val repo: IProjectTableRepo,
     private val userRepo: IUserTableRepo,
-    private val projectMemberRepo: IProjectMemberTableRepo,
     private val projectPaperRepo: IProjectPaperTableRepo,
     private val criterionRepo: ICriterionTableRepo,
     private val invitationTokenRepo: IInvitationTokenTableRepo,
@@ -122,26 +115,14 @@ class ProjectService(
 
     override suspend fun createProject(request: CreateProjectRequest): ProjectResponse =
         withUser(userRepo) { currentUser ->
-            val userSettings = userRepo.getUserSettings(currentUser.id).getOrThrow()
-            val userDefaultCriteria = criterionRepo.getCriteriaByIds(userSettings.criteriaIds)
+            val userCriteria = criterionRepo.getAllUserCriteria(currentUser.id)
 
-            val project = repo.createProject(request, currentUser.id, userSettings)
-
-            // Additionally, clone user default criteria into the project as project criteria and add creator as project member
-            for (criterion in userDefaultCriteria) {
-                val createCriterionRequest = CreateCriterionRequest(
-                    tag = criterion.tag,
-                    name = criterion.name,
-                    description = criterion.description,
-                    category = criterion.category,
-                    projectId = project.id,
-                )
-
-                criterionRepo.createCriterion(createCriterionRequest, currentUser.id)
-            }
-
-            projectMemberRepo.addUserToProject(currentUser.id, project.id)
-            projectMemberRepo.updateProjectMemberRole(project.id, currentUser.id, MemberRole.ADMIN)
+            val project = repo.createProject(
+                request,
+                currentUser.id,
+                currentUser.settings.defaultProjectSettings,
+                userCriteria,
+            )
 
             logger.info { "Project '${project.name}' (${project.id}) created" }
             ProjectResponse.fromProject(project)
@@ -177,7 +158,7 @@ class ProjectService(
             var finalRequest = request.copy(status = finalStatus)
 
             if (fields.contains(ProjectField.FETCHERS)) {
-                val sanitizedFetchersMap = sanitizeFetchersMap(finalRequest.settings.fetchers)
+                val sanitizedFetchersMap = sanitizeFetchersMap(fetcherManager, finalRequest.settings.fetchers)
 
                 finalRequest = finalRequest.copy(settings = finalRequest.settings.copy(fetchers = sanitizedFetchersMap))
             }
@@ -307,7 +288,7 @@ class ProjectService(
 
             ProjectStatus.ACTIVE_LOCKED -> {
                 // all project settings are SLR settings
-                val isChangingSettings = fields.any { it.isSettingsField() }
+                val isChangingSettings = fields.any { it.isSettingsField }
                 if (isChangingSettings) {
                     throw FailedPreconditionException(
                         "The project is locked and therefore no SLR settings can be modified.",
@@ -368,41 +349,5 @@ class ProjectService(
             PaperDecision.UNREVIEWED,
             PaperDecision.IN_REVIEW,
         ).map(::createStatistic)
-    }
-
-    /**
-     * Sanitizes the passed [fetchers].
-     *
-     * This includes:
-     * - excluding fetchers that are not registered in the application
-     * - excluding fetcher options that are not registered for the specific fetcher
-     *
-     * This enables that no non-existent fetcher or non-existent fetcher option is stored in the database.
-     */
-    private suspend fun sanitizeFetchersMap(fetchers: FetcherMap): FetcherMap {
-        val sanitizedFetchersMap = mutableMapOf<String, FetcherOptions>()
-        val availableFetchers = fetcherManager.getAvailableFetchers()
-
-        val fetcherIndex = availableFetchers.associateBy { it.id }
-        for ((fetcher, options) in fetchers) {
-            val info = fetcherIndex[fetcher]?.information ?: continue
-
-            // Filter out non-existent options
-            val availableOptions = info.optionsSchema
-            val sanitizedOptions = options.filter { availableOptions.containsKey(it.key) }
-
-            val requiredOptions = availableOptions.filter { it.value.isRequired }
-            val missingRequiredOptions = requiredOptions.keys
-                .filter { !sanitizedOptions.containsKey(it) || sanitizedOptions[it].isNullOrEmpty() }
-            if (missingRequiredOptions.isNotEmpty()) {
-                throw FailedPreconditionException(
-                    "The following required options were not provided: $missingRequiredOptions",
-                )
-            }
-
-            sanitizedFetchersMap[fetcher] = sanitizedOptions
-        }
-
-        return sanitizedFetchersMap
     }
 }

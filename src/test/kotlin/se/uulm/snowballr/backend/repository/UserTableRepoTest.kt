@@ -2,6 +2,9 @@ package se.uulm.snowballr.backend.repository
 
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -14,26 +17,37 @@ import org.junit.jupiter.api.assertNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.isBetweenWithDelta
+import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
+import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
+import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
+import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.exception.NotFoundException
+import se.uulm.snowballr.backend.model.fetcher.FetcherMap
+import se.uulm.snowballr.backend.model.fetcher.FetcherOptions
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
-import se.uulm.snowballr.backend.model.incoming.user.UpdateUserRequest
+import se.uulm.snowballr.backend.repository.RepositoryHelper.assignUserToProject
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertUserAndGetId
 import se.uulm.snowballr.backend.table.CriterionTable
+import se.uulm.snowballr.backend.table.PaperTable
 import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.UserTable
+import se.uulm.snowballr.backend.table.association.ProjectMemberTable
 import se.uulm.snowballr.backend.utils.assertResultFailure
 import se.uulm.snowballr.backend.utils.assertResultSuccess
 import java.sql.SQLException
 import java.time.OffsetDateTime
 import java.util.UUID
 
-class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, ProjectTable)) {
+class UserTableRepoTest :
+    RepositoryTest(arrayOf(UserTable, CriterionTable, ProjectTable, ProjectMemberTable, PaperTable)) {
     private val repo = UserTableRepo(db)
     private val criterionTableRepo = CriterionTableRepo(db)
 
@@ -215,19 +229,36 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
     inner class UpdateUser {
         @ParameterizedTest(name = "Update the field {0}")
         @EnumSource(UserField::class)
+        @Suppress("CyclomaticComplexMethod", "LongMethod")
         fun `When a user is updated, then only the specified field is updated`(field: UserField) = runTest {
             val userId = insertUserAndGetId(email = "test.user@example.com")
-            val request = UpdateUserRequest(
-                userId = userId,
+            val fetchers: FetcherMap = mapOf(
+                "foo" to emptyMap(),
+            )
+            val patterns = listOf(DecisionMatrixPattern(PaperDecision.ACCEPTED, emptyList()))
+            // When updating this request choose different values than the default values in UserTable.
+            val request = DataBuilder.createExampleUser(
+                id = userId,
                 firstName = "John",
                 lastName = "Doe",
                 email = "updated.user@example.com",
                 role = UserRole.ADMIN,
                 status = UserStatus.DELETED,
+                areHotkeysShown = false,
+                isReviewModeEnabled = true,
+                defaultProjectSettings = ProjectSettings(
+                    similarityThreshold = 0.5F,
+                    snowballingType = SnowballingType.FORWARD,
+                    reviewMaybeAllowed = false,
+                    reviewDecisionMatrix = ReviewDecisionMatrix(1, patterns),
+                    fetchers = fetchers,
+                ),
             )
 
             val start = OffsetDateTime.now()
             val updatedUser = repo.updateUser(request, setOf(field))
+            val updatedSettings = updatedUser.settings
+            val updatedProjectSettings = updatedSettings.defaultProjectSettings
             val end = OffsetDateTime.now()
 
             val excluded = UserField.entries.filter { field != it }
@@ -239,6 +270,17 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
                 UserField.LAST_NAME -> assertEquals("Doe", updatedUser.lastName)
                 UserField.ROLE -> assertEquals(UserRole.ADMIN, updatedUser.role)
                 UserField.STATUS -> assertEquals(UserStatus.DELETED, updatedUser.status)
+                UserField.ARE_HOTKEYS_SHOWN -> assertFalse(updatedSettings.areHotkeysShown)
+                UserField.IS_REVIEW_MODE_ENABLED -> assertTrue(updatedSettings.isReviewModeEnabled)
+                UserField.SIMILARITY_THRESHOLD -> assertEquals(0.5F, updatedProjectSettings.similarityThreshold)
+                UserField.SNOWBALLING_TYPE ->
+                    assertEquals(SnowballingType.FORWARD, updatedProjectSettings.snowballingType)
+                UserField.REVIEW_MAYBE_ALLOWED -> assertFalse(updatedProjectSettings.reviewMaybeAllowed)
+                UserField.FETCHERS -> assertEquals(fetchers, updatedProjectSettings.fetchers)
+                UserField.NUMBER_OF_REVIEWERS ->
+                    assertEquals(1, updatedProjectSettings.reviewDecisionMatrix.numberOfReviewers)
+                UserField.DECISION_MATRIX_PATTERNS ->
+                    assertEquals(patterns, updatedProjectSettings.reviewDecisionMatrix.patterns)
             }
 
             // Excluded
@@ -249,6 +291,18 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
                     UserField.LAST_NAME -> assertEquals("User", updatedUser.lastName)
                     UserField.ROLE -> assertEquals(UserRole.DEFAULT, updatedUser.role)
                     UserField.STATUS -> assertEquals(UserStatus.ACTIVE, updatedUser.status)
+                    UserField.ARE_HOTKEYS_SHOWN -> assertTrue(updatedSettings.areHotkeysShown)
+                    UserField.IS_REVIEW_MODE_ENABLED -> assertFalse(updatedSettings.isReviewModeEnabled)
+                    UserField.SIMILARITY_THRESHOLD -> assertEquals(0.85F, updatedProjectSettings.similarityThreshold)
+                    UserField.SNOWBALLING_TYPE ->
+                        assertEquals(SnowballingType.BOTH, updatedProjectSettings.snowballingType)
+                    UserField.REVIEW_MAYBE_ALLOWED -> assertTrue(updatedProjectSettings.reviewMaybeAllowed)
+                    UserField.FETCHERS ->
+                        assertEquals(emptyMap<String, FetcherOptions>(), updatedProjectSettings.fetchers)
+                    UserField.NUMBER_OF_REVIEWERS ->
+                        assertEquals(2, updatedProjectSettings.reviewDecisionMatrix.numberOfReviewers)
+                    UserField.DECISION_MATRIX_PATTERNS ->
+                        assertThat(updatedProjectSettings.reviewDecisionMatrix.patterns).hasSize(4)
                 }
             }
 
@@ -258,17 +312,11 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
         @Test
         fun `When a user's email should be updated to an existent email, then an SQLException is thrown`() = runTest {
             insertUserAndGetId(email = "alice.smith@example.com")
+            val userId2 = insertUserAndGetId(email = "bob.smith@example.com")
 
-            val user2Id = insertUserAndGetId(email = "bob.smith@example.com")
-            val user2 = repo.getUserById(user2Id).getOrThrow()
-
-            val updateRequest = UpdateUserRequest(
-                userId = user2.id,
-                firstName = user2.firstName,
-                lastName = user2.lastName,
+            val updateRequest = DataBuilder.createExampleUser(
+                id = userId2,
                 email = "alice.smith@example.com",
-                role = user2.role,
-                status = user2.status,
             )
 
             assertThrows<SQLException> {
@@ -280,9 +328,8 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
         fun `When a user is updated without any specified fields, then nothing is updated`() = runTest {
             val userId = insertUserAndGetId()
             val user = repo.getUserById(userId).getOrThrow()
-            val request = UpdateUserRequest.fromUser(user)
 
-            val updatedUser = repo.updateUser(request, emptySet())
+            val updatedUser = repo.updateUser(user, emptySet())
 
             assertEquals(user, updatedUser)
             assertNull(updatedUser.modifiedAt)
@@ -461,6 +508,52 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
             assertThat(user.deletedAt).isBefore(defaultThresholdDate)
             assertThat(user.firstName).isEmpty()
         }
+
+        @Test
+        fun `When a cleared user is a project member, then the user is hard-deleted along with the membership`() =
+            runTest {
+                val creatorId = insertUserAndGetId(email = "creator@test.de")
+                val projectId = insertProjectAndGetId(createdBy = creatorId)
+                // Manually "soft-delete" user to set the `deletedAt` date
+                val userId = insertUserAndGetId(
+                    email = "member@test.de",
+                    status = UserStatus.DELETED,
+                    deletedAt = defaultThresholdDate.minusDays(1),
+                )
+                assignUserToProject(userId, projectId)
+                repo.clearSoftDeletedUsers(defaultThresholdDate)
+
+                repo.hardDeleteClearedUsers(repo.getUserIdsToDelete())
+
+                assertResultFailure<NotFoundException>(repo.getUserById(userId))
+                val membershipCount = db.query {
+                    ProjectMemberTable.selectAll().where { ProjectMemberTable.userId eq userId }.count()
+                }
+                assertEquals(0L, membershipCount)
+            }
+
+        @Test
+        fun `When a cleared user last modified a paper, then the user is hard-deleted and the reference is nulled`() =
+            runTest {
+                // Manually "soft-delete" user to set the `deletedAt` date
+                val userId = insertUserAndGetId(
+                    status = UserStatus.DELETED,
+                    deletedAt = defaultThresholdDate.minusDays(1),
+                )
+                val paperId = insertPaperAndGetId()
+                db.query {
+                    PaperTable.update({ PaperTable.id eq paperId }) { it[modifiedBy] = userId }
+                }
+                repo.clearSoftDeletedUsers(defaultThresholdDate)
+
+                repo.hardDeleteClearedUsers(repo.getUserIdsToDelete())
+
+                assertResultFailure<NotFoundException>(repo.getUserById(userId))
+                val modifiedBy = db.query {
+                    PaperTable.selectAll().where { PaperTable.id eq paperId }.single()[PaperTable.modifiedBy]
+                }
+                assertNull(modifiedBy)
+            }
     }
 
     @Nested
@@ -501,32 +594,6 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
             assertDoesNotThrow {
                 repo.updatePasswordHash(UUID.randomUUID(), "newHash")
             }
-        }
-    }
-
-    @Nested
-    inner class GetUserSettings {
-        @Test
-        fun `When a user is found, then a successful result with the user settings is returned`() = runTest {
-            val userId = insertUserAndGetId()
-
-            val result = repo.getUserSettings(userId)
-
-            val userSettings = assertResultSuccess(result)
-            assertTrue(userSettings.areHotkeysShown)
-            assertFalse(userSettings.isReviewModeEnabled)
-            assertThat(userSettings.criteriaIds).isEmpty()
-            assertEquals(0.85F, userSettings.similarityThreshold)
-            assertEquals(2, userSettings.decisionMatrix.numberOfReviewers)
-            assertNotEquals(ByteArray(0), userSettings.decisionMatrix.toByteArray())
-            assertThat(userSettings.fetchers).isEmpty()
-            assertEquals(SnowballingType.BOTH, userSettings.snowballingType)
-            assertTrue(userSettings.reviewMaybeAllowed)
-        }
-
-        @Test
-        fun `When a user is not found, then a failed result with a NotFoundException is returned`() = runTest {
-            assertResultFailure<NotFoundException>(repo.getUserSettings(UUID.randomUUID()))
         }
     }
 
@@ -585,5 +652,16 @@ class UserTableRepoTest : RepositoryTest(arrayOf(UserTable, CriterionTable, Proj
 
                 assertThat(matchingUsers).hasSize(0)
             }
+
+        @Test
+        fun `When an excluded email contains a quote, then it is matched as a value`() = runTest {
+            val quotedEmail = "\"john'doe\"@example.com"
+            insertUserAndGetId(email = quotedEmail, firstName = "johnathan")
+            val otherUserId = insertUserAndGetId(email = "john@example.com", firstName = "johnathan")
+
+            val matchingUsers = repo.getUsersMatchingSearchQuery("john", setOf(quotedEmail))
+
+            assertThat(matchingUsers.map { it.id }).containsExactly(otherUserId)
+        }
     }
 }

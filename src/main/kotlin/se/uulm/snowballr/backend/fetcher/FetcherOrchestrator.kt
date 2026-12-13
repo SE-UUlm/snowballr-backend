@@ -8,10 +8,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import se.uulm.snowballr.backend.matching.IPaperMatcher
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
+import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.exception.FetcherException
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.fetcher.FetcherMap
@@ -25,12 +27,38 @@ import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
-import se.uulm.snowballr.backend.repository.isUniqueConstraintViolation
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlin.time.Duration
 
 private val logger = KotlinLogging.logger { }
+
+/** Placeholder for values that are undefined because their divisor is zero. */
+private const val NOT_AVAILABLE = "n/a"
+
+/**
+ * Formats the processing times of a fetcher job for the debug log.
+ *
+ * Each stage is listed with its time and its share of the total time, followed by the total time and the time per
+ * paper. The shares are not available if the total time is zero, and the time per paper is not available if no
+ * papers were processed.
+ *
+ * @param stageTimes The processing stages in order, each with its time in milliseconds.
+ * @param paperCount The number of papers processed in the job.
+ */
+@Suppress("MagicNumber")
+private fun formatProcessingTimes(stageTimes: List<Pair<String, Long>>, paperCount: Int): String {
+    val totalMs = stageTimes.sumOf { (_, time) -> time }
+
+    fun share(time: Long) = if (totalMs == 0L) NOT_AVAILABLE else "${(time * 1000.0 / totalMs).roundToInt() / 10.0}%"
+    val perPaper = if (paperCount == 0) NOT_AVAILABLE else "${(totalMs * 100.0 / paperCount).roundToInt() / 100.0}"
+
+    val stageLines = stageTimes.joinToString("\n") { (stage, time) ->
+        "  - ${"$stage:".padEnd(9)} ${time.toString().padStart(6)} ms - ${share(time).padStart(5)}"
+    }
+    return "Processing Times:\n$stageLines\n  total: $totalMs ms / $paperCount papers - $perPaper ms/paper"
+}
 
 interface IFetcherOrchestrator {
     /**
@@ -63,8 +91,15 @@ class FetcherOrchestrator(
     private val citationRepo: ICitationTableRepo,
     private val projectPaperRepo: IProjectPaperTableRepo,
     private val paperMatcher: IPaperMatcher,
+    private val fetchRetries: Int,
+    private val fetchRetryDelay: Duration,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : IFetcherOrchestrator {
+    init {
+        require(fetchRetries >= 0) { "Number of fetch retries must not be negative" }
+        require(!fetchRetryDelay.isNegative()) { "Fetch retry delay must not be negative" }
+    }
+
     private val queue = Channel<FetcherProcessingJob>(Channel.UNLIMITED)
 
     // Use supervisor job so that jobs can fail without cancelling the entire scope
@@ -105,7 +140,7 @@ class FetcherOrchestrator(
 
         val project = projectRepo.getProjectById(job.projectPaper.projectId).getOrThrow()
 
-        if (project.fetchers.isEmpty()) {
+        if (project.settings.fetchers.isEmpty()) {
             logger.warn { "No fetchers configured for project '${job.projectPaper.projectId}'." }
             return
         }
@@ -114,12 +149,12 @@ class FetcherOrchestrator(
 
         val processingJob = FetcherProcessingJob(
             projectId = project.id,
-            fetchers = project.fetchers,
-            snowballingType = project.snowballingType,
+            fetchers = project.settings.fetchers,
+            snowballingType = project.settings.snowballingType,
             targetStage = job.projectPaper.stage + 1,
             paperId = job.projectPaper.paperId,
             triggeringUserId = job.triggeringUserId,
-            similarityThreshold = project.similarityThreshold,
+            similarityThreshold = project.settings.similarityThreshold,
         )
 
         val result = queue.trySend(processingJob)
@@ -146,22 +181,20 @@ class FetcherOrchestrator(
 
         val (_, citationTime) = measureTime { runPaperCitation(job.paperId, creationResults) }
 
-        val (_, addingTime) = measureTime { runAddingPapersToProject(job, creationResults) }
+        val (_, addingTime) = measureTime { runAddingPapersToProject(job) }
 
         logger.info { "Finished fetcher processing job for paper ${job.paperId}" }
-        @Suppress("MagicNumber")
         logger.debug {
-            val total = fetchingTime + dedupTime + creationTime + citationTime + addingTime
-            fun per(t: Long) = "${(t / total.toDouble() * 1000.0).roundToInt() / 10.0}%"
-
-            """
-            Processing Times:
-              - fetching: ${fetchingTime.toString().padStart(6, ' ')}ms - ${per(fetchingTime).padStart(3, ' ')}
-              - dedup:    ${dedupTime.toString().padStart(6, ' ')}ms - ${per(dedupTime).padStart(3, ' ')}
-              - creation: ${creationTime.toString().padStart(6, ' ')}ms - ${per(creationTime).padStart(3, ' ')}
-              - citation: ${citationTime.toString().padStart(6, ' ')}ms - ${per(citationTime).padStart(3, ' ')}
-              - adding:   ${addingTime.toString().padStart(6, ' ')}ms - ${per(addingTime).padStart(3, ' ')}
-            """.trimIndent()
+            formatProcessingTimes(
+                stageTimes = listOf(
+                    "fetching" to fetchingTime,
+                    "dedup" to dedupTime,
+                    "creation" to creationTime,
+                    "citation" to citationTime,
+                    "adding" to addingTime,
+                ),
+                paperCount = creationResults.allRefs.size,
+            )
         }
     }
 
@@ -190,7 +223,9 @@ class FetcherOrchestrator(
     /**
      * Calls the [fetcherManager] to fetch papers according to the passed [direction] for each fetcher in [fetchers].
      *
-     * If a [FetcherException] is thrown by one of the fetchers, the exception is caught and logged.
+     * If a [FetcherException] is thrown by one of the fetchers, the call is retried up to [fetchRetries] times with an
+     * exponentially growing delay starting at [fetchRetryDelay]. If all attempts fail, the last exception is logged and
+     * the fetcher is skipped.
      */
     private suspend fun fetch(fetchers: FetcherMap, paper: Paper, direction: FetchingDirection): Set<FetcherPaper> {
         val fetchCall = when (direction) {
@@ -202,11 +237,14 @@ class FetcherOrchestrator(
 
         for ((fetcher, options) in fetchers) {
             try {
-                val fetchedPapers = fetchCall.invoke(fetcher, paper.toFetcherPaper(), options)
+                val fetchedPapers = withFetchRetries(fetcher, direction) {
+                    fetchCall.invoke(fetcher, paper.toFetcherPaper(), options)
+                }
                 set += fetchedPapers
             } catch (ex: FetcherException) {
                 logger.error(ex) {
-                    "Failed to fetch ${direction.displayName} with fetcher '$fetcher': ${ex.message ?: "<empty>"}"
+                    "Failed to fetch ${direction.displayName} with fetcher '$fetcher' after ${fetchRetries + 1} " +
+                        "attempt(s): ${ex.message ?: "<empty>"}"
                 }
             }
         }
@@ -216,6 +254,33 @@ class FetcherOrchestrator(
         }
 
         return set
+    }
+
+    /**
+     * Runs [block] and retries it up to [fetchRetries] times if it throws a [FetcherException]. The delay between two
+     * attempts starts at [fetchRetryDelay] and doubles after each retry.
+     *
+     * @throws FetcherException if the last attempt fails.
+     */
+    private suspend fun <T> withFetchRetries(
+        fetcher: String,
+        direction: FetchingDirection,
+        block: suspend () -> T,
+    ): T {
+        var retryDelay = fetchRetryDelay
+        repeat(fetchRetries) { retry ->
+            try {
+                return block()
+            } catch (ex: FetcherException) {
+                logger.warn {
+                    "Fetching ${direction.displayName} with fetcher '$fetcher' failed, retrying in $retryDelay " +
+                        "(retry ${retry + 1}/$fetchRetries): ${ex.message ?: "<empty>"}"
+                }
+            }
+            delay(retryDelay)
+            retryDelay *= 2
+        }
+        return block()
     }
 
     /**
@@ -350,71 +415,64 @@ class FetcherOrchestrator(
      * papers already exists (no-op).
      */
     private suspend fun createCitation(paperId: UUID, refs: Set<Paper>, direction: FetchingDirection) {
+        if (refs.isEmpty()) return
+
         val citeCall = when (direction) {
-            FetchingDirection.BACKWARD -> citationRepo::addBackwardReferencedPaper
-            FetchingDirection.FORWARD -> citationRepo::addForwardReferencedPaper
+            FetchingDirection.BACKWARD -> citationRepo::addBackwardReferencedPapers
+            FetchingDirection.FORWARD -> citationRepo::addForwardReferencedPapers
         }
-        val refName = "${direction.displayName} reference"
+        val refName = "${direction.displayName} references"
 
-        var addedCitations = 0
-        for (ref in refs) {
-            try {
-                citeCall.invoke(paperId, ref.id)
-                addedCitations++
-            } catch (ex: SQLException) {
-                // A unique constraint violation is okay (no-op)
-                if (!ex.isUniqueConstraintViolation()) {
-                    logger.error(ex) {
-                        "Failed to create $refName between paper $paperId and reference ${ref.id}: " +
-                            (ex.message ?: "<empty>")
-                    }
-                }
-            }
+        try {
+            val added = citeCall.invoke(paperId, refs.map { it.id })
+            val alreadyAdded = refs.size - added
+            logger.info { "Added $added new $refName for paper $paperId ($alreadyAdded already existed)" }
+        } catch (ex: SQLException) {
+            logger.error(ex) { "Failed to add $refName for paper $paperId: ${ex.message ?: "<empty>"}" }
         }
-
-        logger.info { "Added $addedCitations ${refName}s for paper $paperId" }
     }
 
     /**
      * Runs the part of the job processing in which the created papers are added to the project.
      *
-     * All papers in [creationResults] are added to the target stage in the project, if not already added. If the
-     * maximum stage of the project is below the target stage, it will be increased. A paper that has already been added
-     * to the project is a reference of a paper in an earlier stage.
+     * All referenced papers are added to the target stage in the project, if not already added. If the maximum stage of
+     * the project is below the target stage, it will be increased. A paper that has already been added to the project
+     * is a reference of a paper in an earlier stage.
      */
-    private suspend fun runAddingPapersToProject(job: FetcherProcessingJob, creationResults: PaperCreationResults) {
-        val filteredRefs = mutableListOf<Paper>()
-        // TODO: don't use creation result, re-fetch all refs to also include existing refs
-        for (createdRef in creationResults.allRefs) {
-            val doesAlreadyExist = projectPaperRepo.doesProjectPaperExist(job.projectId, createdRef.id)
-            if (doesAlreadyExist) {
-                logger.debug {
-                    "Skipping paper ${createdRef.id} because it is already added to the project"
-                }
-                continue
+    private suspend fun runAddingPapersToProject(job: FetcherProcessingJob) {
+        val allReferencedIds = getAllReferencedPaperIdsOfPaperById(job.paperId, job.snowballingType)
+        if (allReferencedIds.isEmpty()) return
+
+        try {
+            val added = projectPaperRepo.addPapersToProject(
+                job.projectId,
+                allReferencedIds,
+                job.targetStage,
+                job.triggeringUserId,
+            ).size
+
+            logger.info {
+                "Added $added/${allReferencedIds.size} papers to project ${job.projectId} in stage ${job.targetStage}"
             }
-
-            filteredRefs += createdRef
-        }
-
-        logger.debug {
-            "Adding ${filteredRefs.size}/${creationResults.allRefs.size} papers to project ${job.projectId}"
-        }
-
-        if (filteredRefs.isNotEmpty()) {
-            projectRepo.updateMaxStageIfExceeded(job.projectId, job.targetStage)
-        }
-
-        for (ref in filteredRefs) {
-            try {
-                projectPaperRepo.addPaperToProject(job.projectId, ref.id, job.targetStage, job.triggeringUserId)
-            } catch (ex: SQLException) {
-                logger.error(ex) {
-                    "Failed to add paper ${ref.id} to project ${job.projectId} in stage ${job.targetStage}: " +
-                        (ex.message ?: "<empty>")
-                }
+        } catch (ex: SQLException) {
+            logger.error(ex) {
+                "Failed to add ${allReferencedIds.size} papers to project ${job.projectId} in stage " +
+                    "${job.targetStage}: ${ex.message ?: "<empty>"}"
             }
         }
+    }
+
+    private suspend fun getAllReferencedPaperIdsOfPaperById(paperId: UUID, type: SnowballingType): Set<UUID> {
+        val referencedIds = mutableSetOf<UUID>()
+
+        if (type.isBackwardOrBoth) {
+            referencedIds += citationRepo.getBackwardReferencedPaperIdsOfPaperById(paperId)
+        }
+        if (type.isForwardOrBoth) {
+            referencedIds += citationRepo.getForwardReferencedPaperIdsOfPaperById(paperId)
+        }
+
+        return referencedIds
     }
 
     private suspend fun <T> measureTime(block: suspend () -> T): Pair<T, Long> {

@@ -2,17 +2,20 @@ package se.uulm.snowballr.backend.env
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.nio.file.Path
+import kotlin.time.Duration.Companion.milliseconds
 
 // Environment variable keys
 private const val PROFILE = "PROFILE"
 
 // Http
 private const val PORT = "PORT"
+private const val REST_API_ENABLED = "REST_API_ENABLED"
 
 // Miscellaneous
 private const val LOG_LEVEL = "LOG_LEVEL"
 private const val AUTH_BYPASS_ENABLED = "AUTH_BYPASS_ENABLED"
 private const val FRONTEND_BASE_URL = "FRONTEND_BASE_URL"
+private const val REGISTRATION_AUTO_VERIFY_ENABLED = "REGISTRATION_AUTO_VERIFY_ENABLED"
 
 // Database
 private const val DATABASE_PASSWORD = "DATABASE_PASSWORD"
@@ -24,6 +27,7 @@ private const val JWT_PRIVATE_KEY_BASE64 = "JWT_PRIVATE_KEY_BASE64"
 private const val JWT_PUBLIC_KEY_BASE64 = "JWT_PUBLIC_KEY_BASE64"
 
 // SMTP
+private const val MAILER_IMPLEMENTATION = "MAILER_IMPLEMENTATION"
 private const val SMTP_HOST = "SMTP_HOST"
 private const val SMTP_PORT = "SMTP_PORT"
 private const val SMTP_USER = "SMTP_USER"
@@ -38,19 +42,27 @@ private const val INVITATION_TOKEN_LIFETIME_IN_DAYS = "INVITATION_TOKEN_LIFETIME
 private const val VERIFICATION_TOKEN_LIFETIME_IN_DAYS = "VERIFICATION_TOKEN_LIFETIME_IN_DAYS"
 
 // Plugins
+private const val FETCHER_IMPLEMENTATION = "FETCHER_IMPLEMENTATION"
 private const val PLUGIN_DIRECTORY = "PLUGIN_DIRECTORY"
 private const val PYTHON_EXECUTABLE = "PYTHON_EXECUTABLE"
+private const val FETCHER_RETRIES = "FETCHER_RETRIES"
+private const val FETCHER_RETRY_DELAY_IN_MILLIS = "FETCHER_RETRY_DELAY_IN_MILLIS"
 
 // Default values
 private val DEFAULT_PROFILE = AppProfile.PRODUCTION
 private const val DEFAULT_PORT = 8080
+private const val DEFAULT_REST_API_ENABLED = false
 const val DEFAULT_LOG_LEVEL = "DEBUG"
 private const val DEFAULT_SENSITIVE_INFORMATION_RETENTION_DAYS = 30
 private const val DEFAULT_DATABASE_HOST = "localhost"
 private const val DEFAULT_INVITATION_TOKEN_LIFETIME_IN_DAYS = 7
 private const val DEFAULT_VERIFICATION_TOKEN_LIFETIME_IN_DAYS = 1
+private val DEFAULT_MAILER_IMPLEMENTATION = MailerImplementationType.SMTP
+private val DEFAULT_FETCHER_IMPLEMENTATION = FetcherImplementationType.PYTHON
 private val DEFAULT_PLUGIN_DIRECTORY = Path.of("plugins")
 private const val DEFAULT_PYTHON_EXECUTABLE = ".venv/bin/python3"
+private const val DEFAULT_FETCHER_RETRIES = 3
+private const val DEFAULT_FETCHER_RETRY_DELAY_IN_MILLIS = 1000L
 
 private val logger = KotlinLogging.logger {}
 
@@ -70,13 +82,13 @@ class EnvReader(
     val env: Env
 
     init {
-        val activeProfile = envService.getOrDefault(PROFILE, DEFAULT_PROFILE, AppProfile::fromString)
+        val activeProfile = envService.getEnumOrDefault(PROFILE, DEFAULT_PROFILE)
         logger.info { "Application starting with profile: $activeProfile" }
 
         val defaults = defaultsForProfile(activeProfile)
 
         // Build miscellaneous config to access `authBypassEnabled` for database config
-        val miscellaneous = buildMiscellaneous(defaults)
+        val miscellaneous = buildMiscellaneous(defaults, activeProfile)
         val database = buildDatabase(defaults, miscellaneous.authBypassEnabled)
 
         env = Env(
@@ -84,9 +96,9 @@ class EnvReader(
             miscellaneous = miscellaneous,
             database = database,
             encryption = buildEncryption(),
-            smtp = buildSmtp(defaults),
+            mailer = buildMailer(defaults, activeProfile),
             lifetime = buildLifetime(defaults),
-            plugins = buildPlugins(),
+            plugins = buildPlugins(activeProfile),
         )
     }
 
@@ -96,19 +108,19 @@ class EnvReader(
      * @param defaults Default values for the HTTP configuration.
      * @return An [Env.Http] object containing the HTTP configuration.
      */
-    private fun buildHttp(defaults: ProfileDefaults): Env.Http {
-        return Env.Http(
-            port = envService.getRequiredOrDefault(PORT, defaults.port, String::toIntOrNull),
-        )
-    }
+    private fun buildHttp(defaults: ProfileDefaults): Env.Http = Env.Http(
+        port = envService.getRequiredOrDefault(PORT, defaults.port, String::toIntOrNull),
+        restApiEnabled = envService.getBooleanOrDefault(REST_API_ENABLED, DEFAULT_REST_API_ENABLED),
+    )
 
     /**
      * Builds the miscellaneous configuration by reading and processing related environment variables.
      *
      * @param defaults Default values for the miscellaneous configuration.
+     * @param profile The active application profile, used to forbid registration auto-verify in production.
      * @return An [Env.Miscellaneous] object containing the miscellaneous configuration.
      */
-    private fun buildMiscellaneous(defaults: ProfileDefaults): Env.Miscellaneous {
+    private fun buildMiscellaneous(defaults: ProfileDefaults, profile: AppProfile): Env.Miscellaneous {
         val frontendBaseUrl = envService.getRequiredStringOrDefault(FRONTEND_BASE_URL, defaults.frontendBaseUrl)
             .trim().trimEnd('/')
 
@@ -119,10 +131,22 @@ class EnvReader(
             }
         }
 
+        val registrationAutoVerifyEnabled = envService.getBooleanOrDefault(
+            REGISTRATION_AUTO_VERIFY_ENABLED,
+            defaults.registrationAutoVerifyEnabled,
+        )
+        if (registrationAutoVerifyEnabled) {
+            check(profile != AppProfile.PRODUCTION) {
+                "$REGISTRATION_AUTO_VERIFY_ENABLED=true is not allowed with profile ${AppProfile.PRODUCTION}."
+            }
+            logger.warn { "Registration auto-verify is enabled. Newly registered users are activated immediately." }
+        }
+
         return Env.Miscellaneous(
             logLevel = envService.getStringOrDefault(LOG_LEVEL, defaults.logLevel),
             authBypassEnabled = envService.getBooleanOrDefault(AUTH_BYPASS_ENABLED, defaults.authBypassEnabled),
             frontendBaseUrl = frontendBaseUrl,
+            registrationAutoVerifyEnabled = registrationAutoVerifyEnabled,
         )
     }
 
@@ -155,27 +179,39 @@ class EnvReader(
     )
 
     /**
-     * Builds the SMTP configuration by reading and processing related environment variables.
+     * Builds the mailer configuration by reading and processing related environment variables.
      *
-     * @param defaults Default values for the SMTP configuration.
-     * @return An [Env.SMTP] object containing the SMTP configuration.
+     * @param defaults Default values for the mailer configuration.
+     * @param profile The active application profile, used to forbid the dummy mailer implementation in production.
+     * @return An [Env.Mailer] object containing the mailer configuration.
      */
-    private fun buildSmtp(defaults: ProfileDefaults): Env.SMTP {
-        val smtpTransportLoggingOnlyEnabled =
-            envService.getBooleanOrDefault(
-                SMTP_TRANSPORT_LOGGING_ONLY_ENABLED,
-                defaults.smtpTransportLoggingOnlyEnabled,
+    private fun buildMailer(defaults: ProfileDefaults, profile: AppProfile): Env.Mailer {
+        val mailerImplementation = envService.getEnumOrDefault(MAILER_IMPLEMENTATION, DEFAULT_MAILER_IMPLEMENTATION)
+
+        return when (mailerImplementation) {
+            MailerImplementationType.SMTP -> Env.Mailer.Smtp(
+                host = envService[SMTP_HOST],
+                port = envService[SMTP_PORT].toInt(),
+                user = envService.getOrNull(SMTP_USER),
+                password = envService.getOrNull(SMTP_PASSWORD),
+                transportLoggingOnlyEnabled = envService.getBooleanOrDefault(
+                    SMTP_TRANSPORT_LOGGING_ONLY_ENABLED,
+                    defaults.smtpTransportLoggingOnlyEnabled,
+                ),
+                senderName = envService[SMTP_SENDER_NAME],
+                senderEmail = envService[SMTP_SENDER_EMAIL],
             )
 
-        return Env.SMTP(
-            smtpHost = envService[SMTP_HOST],
-            smtpPort = envService[SMTP_PORT].toInt(),
-            smtpUser = envService.getOrNull(SMTP_USER),
-            smtpPassword = envService.getOrNull(SMTP_PASSWORD),
-            smtpTransportLoggingOnlyEnabled = smtpTransportLoggingOnlyEnabled,
-            smtpSenderName = envService[SMTP_SENDER_NAME],
-            smtpSenderEmail = envService[SMTP_SENDER_EMAIL],
-        )
+            MailerImplementationType.DUMMY -> {
+                check(profile != AppProfile.PRODUCTION) {
+                    "$MAILER_IMPLEMENTATION=${MailerImplementationType.DUMMY} is not allowed with profile " +
+                        "${AppProfile.PRODUCTION}."
+                }
+                logger.warn { "Using dummy mailer. Emails are kept in memory and not sent." }
+
+                Env.Mailer.Dummy
+            }
+        }
     }
 
     private fun buildLifetime(defaults: ProfileDefaults): Env.Lifetime {
@@ -202,12 +238,38 @@ class EnvReader(
     /**
      * Builds the plugins configuration by reading and processing related environment variables.
      *
+     * @param profile The active application profile, used to forbid the dummy fetcher implementation in production.
      * @return An [Env.Plugins] object containing the plugins configuration.
      */
-    private fun buildPlugins(): Env.Plugins {
+    private fun buildPlugins(profile: AppProfile): Env.Plugins {
+        val fetcherImplementation = envService.getEnumOrDefault(FETCHER_IMPLEMENTATION, DEFAULT_FETCHER_IMPLEMENTATION)
+
+        val fetcher = when (fetcherImplementation) {
+            FetcherImplementationType.PYTHON -> Env.Plugins.Fetcher.Python(
+                pluginDirectory = envService.getPathOrDefault(PLUGIN_DIRECTORY, DEFAULT_PLUGIN_DIRECTORY).normalize(),
+                pythonExecutable = envService.getStringOrDefault(PYTHON_EXECUTABLE, DEFAULT_PYTHON_EXECUTABLE),
+            )
+
+            FetcherImplementationType.DUMMY -> {
+                check(profile != AppProfile.PRODUCTION) {
+                    "$FETCHER_IMPLEMENTATION=${FetcherImplementationType.DUMMY} is not allowed with profile " +
+                        "${AppProfile.PRODUCTION}."
+                }
+                logger.warn { "Using dummy fetchers. Fetched papers are generated and not real." }
+
+                Env.Plugins.Fetcher.Dummy
+            }
+        }
+
         return Env.Plugins(
-            pluginDirectory = envService.getPathOrDefault(PLUGIN_DIRECTORY, DEFAULT_PLUGIN_DIRECTORY).normalize(),
-            pythonExecutable = envService.getStringOrDefault(PYTHON_EXECUTABLE, DEFAULT_PYTHON_EXECUTABLE),
+            fetcher = fetcher,
+            fetcherRetries = envService.getOrDefault(FETCHER_RETRIES, DEFAULT_FETCHER_RETRIES) {
+                it.toIntOrNull()?.takeIf { retries -> retries >= 0 }
+            },
+            fetcherRetryDelay = envService.getOrDefault(
+                FETCHER_RETRY_DELAY_IN_MILLIS,
+                DEFAULT_FETCHER_RETRY_DELAY_IN_MILLIS,
+            ) { it.toLongOrNull()?.takeIf { delay -> delay >= 0 } }.milliseconds,
         )
     }
 
@@ -228,6 +290,7 @@ class EnvReader(
             frontendBaseUrl = "http://localhost:5173",
             seedUserEnabled = true,
             smtpTransportLoggingOnlyEnabled = true,
+            registrationAutoVerifyEnabled = true,
         )
 
         AppProfile.DEVELOPMENT -> ProfileDefaults(
@@ -239,6 +302,7 @@ class EnvReader(
             frontendBaseUrl = "http://localhost:5173",
             seedUserEnabled = true,
             smtpTransportLoggingOnlyEnabled = true,
+            registrationAutoVerifyEnabled = false,
         )
 
         AppProfile.PRODUCTION -> ProfileDefaults(
@@ -250,6 +314,7 @@ class EnvReader(
             frontendBaseUrl = null,
             seedUserEnabled = false,
             smtpTransportLoggingOnlyEnabled = false,
+            registrationAutoVerifyEnabled = false,
         )
     }
 
@@ -264,6 +329,7 @@ class EnvReader(
      * @property frontendBaseUrl The base URL for the frontend application.
      * @property seedUserEnabled Whether the seed user is enabled.
      * @property smtpTransportLoggingOnlyEnabled Whether SMTP transport logging is enabled.
+     * @property registrationAutoVerifyEnabled Whether newly registered users are activated without email verification.
      */
     private data class ProfileDefaults(
         val port: Int?,
@@ -274,5 +340,6 @@ class EnvReader(
         val frontendBaseUrl: String?,
         val seedUserEnabled: Boolean,
         val smtpTransportLoggingOnlyEnabled: Boolean,
+        val registrationAutoVerifyEnabled: Boolean,
     )
 }

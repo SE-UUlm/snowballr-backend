@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.3.0] - 2026-12-14
+
+This version holds its own API version ([#663](https://github.com/SE-UUlm/snowballr-backend/issues/663)).
+
+### Changed
+
+- Use combination of project and paper ID instead of project paper ID ([#708](https://github.com/SE-UUlm/snowballr-backend/issues/708)) (Felix Schlegel)
+  - `GetNextPaper`
+  - `GetNextPaperToReview`
+  - `GetPreviousPaper`
+  - `GetProjectPaper`
+  - `CreateReview`
+
+### Added
+
+- Add `OPEN_ALEX` and `IEEE_XPLORE` as external ID types ([#715](https://github.com/SE-UUlm/snowballr-backend/issues/715)) (Felix Schlegel)
+- Add `REGISTRATION_AUTO_VERIFY_ENABLED` to auto-verify registered users ([#697](https://github.com/SE-UUlm/snowballr-backend/issues/697)) (Jesper Engberg)
+- Add fetcher for OpenAlex ([#530](https://github.com/SE-UUlm/snowballr-backend/issues/530)) (Felix Schlegel)
+- Add dummy mailer implementation (configurable via `MAILER_IMPLEMENTATION` env variable) ([#681](https://github.com/SE-UUlm/snowballr-backend/issues/681)) (Jesper Engberg)
+- Add dummy fetcher implementation (configurable via `FETCHER_IMPLEMENTATION` env variable) ([#679](https://github.com/SE-UUlm/snowballr-backend/issues/679)) (Jesper Engberg)
+- Add implementation of `DeleteCriterion` call ([#185](https://github.com/SE-UUlm/snowballr-backend/issues/185)) (Felix Schlegel)
+- Continue REST migration
+  - Add endpoints that mirror (most) gRPC calls ([#600](https://github.com/SE-UUlm/snowballr-backend/issues/600)) (Felix Schlegel)
+  - Add feature flag for REST API (`REST_API_ENABLED`) ([#702](https://github.com/SE-UUlm/snowballr-backend/issues/702)) (Felix Schlegel)
+  - Add security and context filter ([#583](https://github.com/SE-UUlm/snowballr-backend/issues/583)) (Felix Schlegel)
+- Add implementation of `UpdateUserSettings` call ([#96](https://github.com/SE-UUlm/snowballr-backend/issues/96)) (Felix Schlegel)
+- Add retry options for fetcher orchestration process (`FETCHER_RETRIES`, `FETCHER_RETRY_DELAY_IN_MILLIS`) ([#635](https://github.com/SE-UUlm/snowballr-backend/issues/635)) (Felix Schlegel)
+- Add normalization of paper data ([#592](https://github.com/SE-UUlm/snowballr-backend/issues/592), [#594](https://github.com/SE-UUlm/snowballr-backend/issues/594)) (Felix Schlegel)
+- Add type-specific validation for external IDs ([#593](https://github.com/SE-UUlm/snowballr-backend/issues/593)) (Felix Schlegel)
+
+### Removed
+
+- Remove unused and unimplemented gRPC calls ([#701](https://github.com/SE-UUlm/snowballr-backend/issues/701), [#708](https://github.com/SE-UUlm/snowballr-backend/issues/708)) (Felix Schlegel)
+  - `RequestPasswordReset`
+  - `ResetPassword`
+  - `SoftUndeleteUser`
+  - `GetAllPapersToReview`
+  - `GetAllDeletedProjects`
+  - `GetAllArchivedProjects`
+  - `SoftUndeleteProject`
+  - `UpdateProjectPaper`
+  - `RemovePaperFromProject`
+  - `UpdateReview`
+  - `DeleteReview`
+  - `GetPaperPdf`
+  - `SetPaperPdf`
+  - `GetAllReviewsForProjectPaper`
+
+### Fixed
+
+- Check for process access in `GetInviteCandidates` call if `projectId` was provided ([#707](https://github.com/SE-UUlm/snowballr-backend/issues/707)) (Felix Schlegel)
+- Only use project criteria for creating a review ([#675](https://github.com/SE-UUlm/snowballr-backend/issues/675)) (Felix Schlegel)
+- Store user criteria in the user's settings ([#670](https://github.com/SE-UUlm/snowballr-backend/issues/670)) (Felix Schlegel)
+- Compare DOIs case-insensitively ([#640](https://github.com/SE-UUlm/snowballr-backend/issues/640)) (Felix Schlegel)
+- Bind user search parameters in raw SQL queries ([#605](https://github.com/SE-UUlm/snowballr-backend/issues/605)) (Moritz Wieland)
+
 ## [0.2.0] - 2026-08-16
 
 This version uses API version [v0.16.0](https://github.com/SE-UUlm/snowballr-api/releases/tag/v0.16.0).
@@ -52,6 +108,8 @@ This version uses API version [v0.16.0](https://github.com/SE-UUlm/snowballr-api
 _:seedling: Initial release._
 
 This version uses API version [v0.9.0](https://github.com/SE-UUlm/snowballr-api/releases/tag/v0.9.0).
+
+[0.3.0]: https://github.com/SE-UUlm/snowballr-backend/releases/tag/v0.3.0
 
 [0.2.0]: https://github.com/SE-UUlm/snowballr-backend/releases/tag/v0.2.0
 

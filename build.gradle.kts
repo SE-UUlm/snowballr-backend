@@ -1,12 +1,16 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
-import de.undercouch.gradle.tasks.download.Download
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.DetektCreateBaselineTask
+import io.github.cdimascio.dotenv.dotenv
 import kotlinx.kover.gradle.plugin.dsl.AggregationType
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import kotlinx.kover.gradle.plugin.dsl.GroupingEntityType
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
+
+buildscript {
+    dependencies {
+        classpath(libs.dotenv.kotlin)
+    }
+}
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -16,8 +20,6 @@ plugins {
     alias(libs.plugins.shadow.jar)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.git.versioning)
-    alias(libs.plugins.undercouch.download)
-    alias(libs.plugins.sonarqube)
     alias(libs.plugins.ben.manes.versions)
     alias(libs.plugins.spring)
     alias(libs.plugins.spring.framework.boot)
@@ -26,24 +28,8 @@ plugins {
     application
 }
 
-sonar {
-    properties {
-        property("sonar.projectKey", "snowballr-backend")
-        property("sonar.projectName", "SnowballR Backend")
-        property(
-            "sonar.coverage.jacoco.xmlReportPaths",
-            layout.buildDirectory.file("coverageXml/report.xml").get().asFile.path,
-        )
-    }
-}
-
 group = "se.uulm.snowballr.backend"
 version = "0.0.0"
-
-// Snowballr API version to use for the proto files
-val apiVersion = "0.16.0" // can be a tag (e.g., "1.2.3"), commit hash, or branch name like "main"
-val escapedApiVersion = apiVersion.replace('/', '-')
-val protoDir: Provider<Directory> = layout.buildDirectory.dir("snowballr-api/${escapedApiVersion}")
 
 gitVersioning.apply {
     refs {
@@ -106,7 +92,11 @@ dependencies {
     implementation(libs.spring.boot.starter)
     implementation(libs.spring.boot.starter.web)
     implementation(libs.kotlin.reflect)
+    implementation(libs.jackson.module.kotlin)
     implementation(libs.spring.doc)
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.grpc.server)
 
     testImplementation(libs.koin.test)
     testImplementation(libs.testcontainers)
@@ -124,7 +114,6 @@ dependencies {
 
     runtimeOnly(libs.jjwt.impl)
     runtimeOnly(libs.jjwt.jackson)
-    runtimeOnly(libs.grpc.netty)
 
     testRuntimeOnly(libs.junit.platform)
 
@@ -136,8 +125,6 @@ kotlin {
         freeCompilerArgs.addAll(
             // Handle nullability annotations as strict
             "-Xjsr305=strict",
-            // Annotations are applied to both the constructor parameter and the property (interop)
-            "-Xannotation-default-target=param-property",
         )
     }
     jvmToolchain(25)
@@ -180,6 +167,16 @@ val uvExecutable: String by lazy {
         ?: executableName
 }
 
+val isPythonFetcherImplementation: Boolean by lazy {
+    val implementation = dotenv {
+        directory = projectDir.path
+        ignoreIfMissing = true
+        ignoreIfMalformed = true
+    }["FETCHER_IMPLEMENTATION"]
+
+    implementation.isNullOrBlank() || implementation.trim().equals("PYTHON", ignoreCase = true)
+}
+
 tasks.register<Exec>("createFetcherVenv") {
     group = "application"
     description = "Creates the local Python virtual environment for fetcher plugins."
@@ -203,6 +200,19 @@ tasks.register("setupFetcherPython") {
 
 tasks.shadowJar {
     archiveClassifier.set("") // omit the "all" suffix
+
+    // Several dependency jars (spring-boot, spring-boot-autoconfigure, spring-boot-tomcat,
+    // spring-boot-actuator-autoconfigure, springdoc, ...) each ship their own
+    // META-INF/spring.factories and META-INF/spring/*.imports files at the same path. Shadow's default
+    // duplicatesStrategy is EXCLUDE, which drops every same-path entry but the first before transformers
+    // ever see them, silently losing most autoconfiguration classes — including the one that registers the
+    // embedded Tomcat server, so the REST server never actually starts. INCLUDE lets every duplicate reach
+    // the transformers below, which then merge them instead of picking one arbitrarily.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
+    append("META-INF/spring.factories")
+    append("META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports")
+    append("META-INF/spring/org.springframework.boot.actuate.autoconfigure.web.ManagementContextConfiguration.imports")
 }
 
 tasks.shadowDistTar {
@@ -246,19 +256,33 @@ tasks.register<Test>("createApiSpec") {
     group = "build"
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
-    reports.html.required.set(false)
+    reports.html.required.set(true)
     reports.junitXml.required.set(false)
+}
+
+/**
+ * Runs `npm pkg set` in [dir] and fails the build if npm exits with a non-zero code.
+ */
+fun npmPkgSet(dir: File, vararg fields: String) {
+    val exitCode = ProcessBuilder("npm", "pkg", "set", *fields)
+        .directory(dir)
+        .inheritIO()
+        .start()
+        .waitFor()
+    if (exitCode != 0) {
+        throw GradleException("`npm pkg set ${fields.joinToString(" ")}` in $dir failed with exit code $exitCode")
+    }
 }
 
 // The committed OpenAPI spec is the single source of truth for the generated frontend client.
 // `openApiGenerate` turns it into a publishable TypeScript npm package.
 val committedApiSpec: RegularFile = layout.projectDirectory.file("api/openapi.json")
-val tsClientDir: Provider<Directory> = layout.buildDirectory.dir("generated/ts-client")
+val tsRestClientDir: Provider<Directory> = layout.buildDirectory.dir("generated/ts-rest-client")
 
 openApiGenerate {
     generatorName.set("typescript-fetch")
     inputSpec.set(committedApiSpec.asFile.absolutePath)
-    outputDir.set(tsClientDir.map { it.asFile.absolutePath })
+    outputDir.set(tsRestClientDir)
     validateSpec.set(true)
     gitUserId.set("SE-UUlm")
     gitRepoId.set("snowballr-backend")
@@ -282,24 +306,67 @@ tasks.named("openApiGenerate") {
     inputs.file(committedApiSpec)
 }
 
-tasks.register<Exec>("buildTsClient") {
+tasks.register<Exec>("buildTsRestClient") {
     dependsOn("openApiGenerate")
-    description = "Installs npm dependencies for the generated TypeScript client and builds it"
+    description = "Installs npm dependencies for the generated TypeScript REST client and builds it"
     group = "publishing"
-    workingDir = tsClientDir.get().asFile
+    workingDir = tsRestClientDir.get().asFile
     commandLine("npm", "install")
-
-    fun copyToPackage(fileName: String) {
-        val sourceFile = layout.projectDirectory.file(fileName)
-        val targetFile = tsClientDir.get().asFile.resolve(fileName)
-
-        sourceFile.asFile.copyTo(targetFile, overwrite = true)
-    }
 
     // Copy the license and changelog to the package to make it ready for publishing
     doFirst {
-        copyToPackage("LICENSE")
-        copyToPackage("CHANGELOG.md")
+        copy {
+            from(".")
+            into(tsRestClientDir.get())
+            include("LICENSE")
+            include("CHANGELOG.md")
+        }
+
+        // Restrict the published package contents to the compiled output and docs (source code is omitted).
+        npmPkgSet(
+            tsRestClientDir.get().asFile,
+            "description=API client for the SnowballR Web Application",
+            "author=SnowballR",
+            "files[0]=dist",
+            "files[1]=README.md",
+            "files[2]=LICENSE",
+            "files[3]=CHANGELOG.md",
+            "repository[url]=git+https://github.com/SE-UUlm/snowballr-backend.git"
+        )
+    }
+}
+
+val tsGrpcClientDir: Provider<Directory> = layout.buildDirectory.dir("generated/ts-grpc-client")
+
+tasks.register<Exec>("buildTsGrpcClient") {
+    dependsOn("generateProto")
+    description = "Installs npm dependencies for the generated TypeScript gRPC client and builds it"
+    group = "publishing"
+    workingDir = tsGrpcClientDir.get().asFile
+    commandLine("npm", "install")
+
+    // Copy all required files to the package to make it ready for publishing
+    doFirst {
+        copy {
+            into(tsGrpcClientDir.get())
+
+            from("api/grpc") {
+                include("package.json")
+                include("proto/*.proto")
+                include("README.md")
+                include("compile.js")
+            }
+
+            from(".") {
+                include("LICENSE")
+                include("CHANGELOG.md")
+            }
+        }
+
+        npmPkgSet(
+            tsGrpcClientDir.get().asFile,
+            "version=${project.version}"
+        )
     }
 }
 
@@ -373,19 +440,28 @@ detekt {
     config.from("detekt.yml")
 }
 
+// detekt must run with the Kotlin version it was compiled with, not the project's (or Spring Boot's managed) version
+configurations.matching { it.name == "detekt" }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin") {
+            useVersion(dev.detekt.gradle.plugin.getSupportedKotlinVersion())
+        }
+    }
+}
+
 // https://github.com/grpc/grpc-kotlin/tree/master/compiler
-// Note: the Spring Boot Gradle plugin (ProtobufPluginAction) auto-registers a "grpc" (Java)
-// plugin locator as soon as it detects the protobuf plugin, so create()-ing our own here would
-// fail with "ExecutableLocator ... already exists". Its own version alignment for that locator
-// relies on resolving the runtimeClasspath configuration from inside another configuration's
-// dependency resolution, which comes back empty in this project, leaving the artifact version
-// unset. Reconfigure (not create) the existing locator with an explicit, pinned version instead.
+// Note: since Spring Boot 4.1.1, the Spring Boot Gradle plugin (ProtobufPluginAction) no longer
+// registers a "grpc" (Java) plugin locator itself. It only reacts to one created by the build: it
+// sets an unversioned artifact and adds the plugin to all generateProto tasks. Its own version
+// alignment for that artifact relies on resolving the runtimeClasspath configuration from inside
+// another configuration's dependency resolution, which comes back empty in this project, leaving
+// the artifact version unset. Our configure action runs after Spring Boot's, so pin the version here.
 protobuf {
     protoc {
         artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.kotlin.get()}"
     }
     plugins {
-        named("grpc") {
+        create("grpc") {
             artifact = "io.grpc:protoc-gen-grpc-java:${libs.versions.grpc.asProvider().get()}"
         }
         create("grpckt") {
@@ -407,7 +483,7 @@ protobuf {
 sourceSets {
     main {
         proto {
-            srcDir(protoDir)
+            srcDir("api/grpc/proto")
             include("*.proto")
         }
     }
@@ -438,7 +514,7 @@ tasks.withType<Detekt>().configureEach {
         it.file.path.contains("build")
     }
     jvmTarget = "22"
-    classpath = sourceSets["main"].runtimeClasspath
+    libraries = sourceSets["main"].runtimeClasspath
     baseline.set(file("$rootDir/detekt-baseline.xml"))
     parallel = true
 }
@@ -454,77 +530,11 @@ tasks.withType<DetektCreateBaselineTask>().configureEach {
     parallel = true
 }
 
-tasks.register<Download>("downloadApiFiles") {
-    group = "other"
-    description = "Downloads the API definition files from the snowballr-api repository."
-
-    val isTag = apiVersion.matches(Regex("""\d+.\d+.\d+"""))
-    val isCommit = apiVersion.matches(Regex("""[a-f0-9]{40}"""))
-    val isBranch = !isTag && !isCommit
-    println("Using API version: $apiVersion (isTag: $isTag, isCommit: $isCommit, isBranch: $isBranch)")
-
-    val zipUrl =
-        if (isTag) "https://github.com/SE-UUlm/snowballr-api/archive/refs/tags/v${apiVersion}.zip"
-        else if (isCommit) "https://github.com/SE-UUlm/snowballr-api/archive/${apiVersion}.zip"
-        else "https://github.com/SE-UUlm/snowballr-api/archive/refs/heads/${apiVersion}.zip"
-
-    val zipFile = layout.buildDirectory.file("snowballr-api-${escapedApiVersion}.zip").get().asFile
-    val protoDirAsFile = protoDir.get().asFile
-
-    // Declare inputs & outputs for caching
-    inputs.property("apiVersion", apiVersion)
-    outputs.dir(protoDir)
-    outputs.cacheIf { !isBranch } // don't cache if apiVersion is a branch
-
-    src(zipUrl)
-    dest(zipFile)
-    overwrite(isBranch) // don't re-download unless file missing or apiVersion is a branch
-
-    doLast {
-        // Only unzip if the directory is empty
-        if (protoDirAsFile.list()?.isNotEmpty() == true && !isBranch) {
-            println("API proto files already extracted - skipping unzip")
-            return@doLast
-        }
-
-        println("Extracting $zipFile to $protoDirAsFile")
-
-        fun unzipFile(zip: ZipFile, entry: ZipEntry) {
-            // We only want the proto files
-            if (!entry.name.startsWith("snowballr-api-${escapedApiVersion}/proto/")) return
-            val entryName = entry.name.removePrefix("snowballr-api-${escapedApiVersion}/proto/")
-
-            val outputFile = protoDirAsFile.resolve(entryName)
-            if (entry.isDirectory) {
-                outputFile.mkdirs()
-            } else {
-                outputFile.parentFile?.mkdirs()
-                zip.getInputStream(entry).use { input ->
-                    outputFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-            }
-        }
-
-        ZipFile(zipFile).use { zip ->
-            zip.entries().asSequence().forEach { entry ->
-                unzipFile(zip, entry)
-            }
-        }
-    }
-}
-
-tasks.named("extractProto") {
-    dependsOn("downloadApiFiles")
-}
-
-tasks.named("processResources") {
-    dependsOn("downloadApiFiles")
-}
-
 tasks.named<JavaExec>("run") {
-    dependsOn("syncFetcherPythonDeps")
+    // The venv is only needed when the application uses the Python fetchers.
+    if (isPythonFetcherImplementation) {
+        dependsOn("syncFetcherPythonDeps")
+    }
 }
 
 tasks.withType<DependencyUpdatesTask> {
@@ -535,7 +545,8 @@ tasks.withType<DependencyUpdatesTask> {
         return isSemVer.not()
     }
 
+    // Only allow non-stable candidates for dependencies that are already on a non-stable version (e.g. detekt)
     rejectVersionIf {
-        isNonStable(candidate.version)
+        isNonStable(candidate.version) && !isNonStable(currentVersion)
     }
 }

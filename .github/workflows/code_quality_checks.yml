@@ -113,6 +113,7 @@ jobs:
                         - 'tools/fetcher-cli/**/*.py'
                         - 'src/main/resources/plugins/fetchers/**/*.py'
                         - 'pyproject.toml'
+                        - 'requirements.txt'
 
     python-code-quality:
         name: Python code quality
@@ -164,33 +165,6 @@ jobs:
                   format: JACOCO
                   files: ${{ github.workspace }}/report.xml
 
-    sonarqube:
-        name: SonarQube Analysis
-        if: github.ref_name == 'develop' && github.ref_type == 'branch'
-        runs-on: ubuntu-latest
-        needs: unit-testing
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-                  fetch-tags: true
-
-            - name: Setup Java and Gradle
-              uses: ./.github/workflows/setup-java-gradle/
-
-            - name: Download coverage report
-              uses: actions/download-artifact@v8
-              with:
-                  name: coverage-report
-                  path: ${{ github.workspace }}/build/coverageXml
-
-            - name: SonarQube Scan
-              run: ./gradlew sonar -x test --stacktrace
-              env:
-                  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-                  SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
     ensure-openapi-spec-consistency:
         name: Ensure OpenAPI spec consistency
         runs-on: ubuntu-latest
@@ -210,3 +184,18 @@ jobs:
             # Test whether a diff exists after recreating the api spec
             - name: Test API spec consistency
               run: git diff --exit-code
+
+    lint-grpc-api:
+        name: Lint the gRPC API definition
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Run protolint
+              uses: yoheimuta/action-protolint@v1
+              with:
+                  github_token: ${{ secrets.GITHUB_TOKEN }}
+                  reporter: github-check
+                  fail_on_error: true
+                  protolint_flags: -config_path=api/grpc/.protolint.yaml api/grpc/proto/*.proto

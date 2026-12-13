@@ -9,7 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import se.uulm.snowballr.backend.env.EnvReader
+import se.uulm.snowballr.backend.env.Env
 import se.uulm.snowballr.backend.model.exception.FetcherException
 import se.uulm.snowballr.backend.model.exception.UnauthorizedFetcherPathException
 import se.uulm.snowballr.backend.model.exception.notfound.FetcherNotFoundException
@@ -18,6 +18,7 @@ import se.uulm.snowballr.backend.model.fetcher.FetcherInformation
 import se.uulm.snowballr.backend.model.fetcher.FetcherInformationWithId
 import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
 import se.uulm.snowballr.backend.model.fetcher.ProcessResult
+import se.uulm.snowballr.backend.normalization.PaperNormalizer
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
@@ -37,23 +38,23 @@ private const val FETCHER_RESOURCES_PREFIX = "$FETCHER_RESOURCES_ROOT/"
 // Bundled python scripts and libraries to bootstrap python fetcher infrastructure.
 private val resources = buildResources(FETCHER_RESOURCES_ROOT) {
     dir("lib") {
-        file("xploreapi.py")
         file("snowballr.py")
     }
     file("IEEEXplore.py")
     file("SemanticScholar.py")
+    file("OpenAlex.py")
 }
 
 class PythonPluginFetcherManager(
-    envReader: EnvReader,
+    config: Env.Plugins.Fetcher.Python,
     resourceLoader: (String) -> InputStream? = { resource ->
         PythonPluginFetcherManager::class.java.getResourceAsStream(resource)
     },
     private val executionTimeoutMillis: Long = 30_000L,
     private val forceKillGraceMillis: Long = 1_000L,
 ) : IFetcherManager {
-    private val root = envReader.env.plugins.pluginDirectory.resolve("fetchers")
-    private val pythonExecutable = envReader.env.plugins.pythonExecutable
+    private val root = config.pluginDirectory.resolve("fetchers")
+    private val pythonExecutable = config.pythonExecutable
 
     init {
         logger.info {
@@ -90,11 +91,12 @@ class PythonPluginFetcherManager(
         options: Map<String, String>,
     ): Set<FetcherPaper> {
         val action = FetcherAction.QUERY
-        return executeFetcher(
+        val papers: Set<FetcherPaper> = executeFetcher(
             fetcher,
             action,
             action.payload(searchQuery = searchQuery, options = options),
         )
+        return papers.normalized()
     }
 
     override suspend fun fetchForwardReferences(
@@ -103,11 +105,12 @@ class PythonPluginFetcherManager(
         options: Map<String, String>,
     ): Set<FetcherPaper> {
         val action = FetcherAction.FORWARDS
-        return executeFetcher(
+        val papers: Set<FetcherPaper> = executeFetcher(
             fetcher,
             action,
             action.payload(paper = paper, options = options),
         )
+        return papers.normalized()
     }
 
     override suspend fun fetchBackwardReferences(
@@ -116,12 +119,19 @@ class PythonPluginFetcherManager(
         options: Map<String, String>,
     ): Set<FetcherPaper> {
         val action = FetcherAction.BACKWARDS
-        return executeFetcher(
+        val papers: Set<FetcherPaper> = executeFetcher(
             fetcher,
             action,
             action.payload(paper = paper, options = options),
         )
+        return papers.normalized()
     }
+
+    /**
+     * Normalizes every paper in this set via [PaperNormalizer], so that all data received from a plugin is
+     * normalized right away, regardless of which method is used to fetch it.
+     */
+    private fun Set<FetcherPaper>.normalized(): Set<FetcherPaper> = map { PaperNormalizer.normalize(it) }.toSet()
 
     /**
      * Executes the Python script of a given fetcher with the given command
@@ -219,7 +229,7 @@ class PythonPluginFetcherManager(
     private fun parseProcessResult(fetcher: String, processResult: ProcessResult): String {
         val (stdout, stderr, returnCode) = processResult
         if (returnCode == 0) {
-            if (!stderr.isBlank()) logger.info { "Fetcher '$fetcher' encountered a problem: $stderr" }
+            if (stderr.isNotBlank()) logger.info { "Fetcher '$fetcher' encountered a problem: $stderr" }
             val output = stdout.lineSequence().firstOrNull()?.trim().orEmpty()
             if (output.isBlank()) {
                 throw FetcherException("Fetcher '$fetcher' returned no JSON output.")
@@ -234,7 +244,7 @@ class PythonPluginFetcherManager(
     /**
      * Resolves the on-disk path and validates that it is safe to execute.
      *
-     * The script must be a direct child of the configured fetchers directory. Symlinks are allowed,
+     * The script must be a direct child of the configured fetchers' directory. Symlinks are allowed,
      * but the fully resolved target must still reside in that directory.
      *
      * @param fetcher Base name of the fetcher script (without `.py` extension)
@@ -243,34 +253,32 @@ class PythonPluginFetcherManager(
      * @throws FetcherNotFoundException for missing fetchers and all other path resolution errors.
      */
     @Suppress("ThrowsCount")
-    private fun resolveFetcherPath(fetcher: String): Path {
-        return runCatching {
-            val normalizedRoot = root.normalize()
-            val fetcherPath = normalizedRoot.resolve("$fetcher.py").normalize()
+    private fun resolveFetcherPath(fetcher: String): Path = runCatching {
+        val normalizedRoot = root.normalize()
+        val fetcherPath = normalizedRoot.resolve("$fetcher.py").normalize()
 
-            if (fetcherPath.parent != normalizedRoot) {
-                throw UnauthorizedFetcherPathException(fetcher)
-            }
+        if (fetcherPath.parent != normalizedRoot) {
+            throw UnauthorizedFetcherPathException(fetcher)
+        }
 
-            val rootReal = normalizedRoot.toRealPath()
-            val fetcherReal = fetcherPath.toRealPath()
+        val rootReal = normalizedRoot.toRealPath()
+        val fetcherReal = fetcherPath.toRealPath()
 
-            if (fetcherReal.parent != rootReal) {
-                throw UnauthorizedFetcherPathException(fetcher)
-            }
+        if (fetcherReal.parent != rootReal) {
+            throw UnauthorizedFetcherPathException(fetcher)
+        }
 
-            if (!Files.isRegularFile(fetcherReal)) {
-                throw FetcherNotFoundException(fetcher)
-            }
+        if (!Files.isRegularFile(fetcherReal)) {
+            throw FetcherNotFoundException(fetcher)
+        }
 
-            fetcherPath
-        }.getOrElse { exception ->
-            when (exception) {
-                is UnauthorizedFetcherPathException -> throw exception
-                is InvalidPathException -> throw FetcherNotFoundException(fetcher)
-                is IOException -> throw FetcherNotFoundException(fetcher)
-                else -> throw exception
-            }
+        fetcherPath
+    }.getOrElse { exception ->
+        when (exception) {
+            is UnauthorizedFetcherPathException -> throw exception
+            is InvalidPathException -> throw FetcherNotFoundException(fetcher)
+            is IOException -> throw FetcherNotFoundException(fetcher)
+            else -> throw exception
         }
     }
 

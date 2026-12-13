@@ -3,7 +3,6 @@ package se.uulm.snowballr.backend.fetcher.orchestrator
 import io.mockk.checkUnnecessaryStub
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
-import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -14,11 +13,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import se.uulm.snowballr.backend.DataBuilder
+import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.fetcher.FetcherOrchestrator
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
 import se.uulm.snowballr.backend.matching.IPaperMatcher
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
+import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
 import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
@@ -26,6 +27,8 @@ import se.uulm.snowballr.backend.repository.IPaperTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.association.ICitationTableRepo
 import se.uulm.snowballr.backend.repository.association.IProjectPaperTableRepo
+import java.sql.SQLException
+import kotlin.time.Duration.Companion.seconds
 
 sealed class FetcherOrchestratorTest {
     val fetcherManagerMock = mockk<IFetcherManager>()
@@ -34,6 +37,9 @@ sealed class FetcherOrchestratorTest {
     val citationRepoMock = mockk<ICitationTableRepo>()
     val projectPaperRepoMock = mockk<IProjectPaperTableRepo>()
     val paperMatcherMock = mockk<IPaperMatcher>()
+
+    val fetchRetries = 3
+    val fetchRetryDelay = 1.seconds
 
     private val allMocks = arrayOf(
         fetcherManagerMock,
@@ -65,6 +71,8 @@ sealed class FetcherOrchestratorTest {
         citationRepo = citationRepoMock,
         projectPaperRepo = projectPaperRepoMock,
         paperMatcher = paperMatcherMock,
+        fetchRetries = fetchRetries,
+        fetchRetryDelay = fetchRetryDelay,
         dispatcher = UnconfinedTestDispatcher(scheduler),
     )
 
@@ -95,14 +103,14 @@ sealed class FetcherOrchestratorTest {
     }
 
     protected fun assertPaperCitationFailure() {
-        coVerify(exactly = 0) { citationRepoMock.addBackwardReferencedPaper(any(), any()) }
-        coVerify(exactly = 0) { citationRepoMock.addForwardReferencedPaper(any(), any()) }
+        coVerify(exactly = 0) { citationRepoMock.addBackwardReferencedPapers(any(), any()) }
+        coVerify(exactly = 0) { citationRepoMock.addForwardReferencedPapers(any(), any()) }
 
         assertAddingPapersToProjectFailure()
     }
 
     protected fun assertAddingPapersToProjectFailure() {
-        coVerify(exactly = 0) { projectPaperRepoMock.addPaperToProject(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { projectPaperRepoMock.addPapersToProject(any(), any(), any(), any()) }
     }
 
     protected fun mockRunFetching(
@@ -156,11 +164,39 @@ sealed class FetcherOrchestratorTest {
 
     protected fun mockRunPaperCitation(job: FetcherEnqueueJob, backwardRefs: Set<Paper>, forwardRefs: Set<Paper>) {
         mockRunPaperCreation(job, backwardRefs, forwardRefs)
-        for (backwardRef in backwardRefs) {
-            coJustRun { citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id) }
+        if (backwardRefs.isNotEmpty()) {
+            coEvery {
+                citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, backwardRefs.map { it.id })
+            } returns backwardRefs.size
         }
-        for (forwardRef in forwardRefs) {
-            coJustRun { citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id) }
+        if (forwardRefs.isNotEmpty()) {
+            coEvery {
+                citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, forwardRefs.map { it.id })
+            } returns forwardRefs.size
         }
+    }
+
+    protected fun stopAtAddingPapersToProject(job: FetcherEnqueueJob, project: Project) {
+        if (project.settings.snowballingType.isBackwardOrBoth) {
+            coEvery {
+                citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        } else {
+            coEvery {
+                citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+            } throws TestSpecificException()
+        }
+    }
+
+    protected fun stopAtPaperCitation(job: FetcherEnqueueJob, project: Project, backwardRef: Paper, forwardRef: Paper) {
+        coEvery {
+            citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
+        } throws SQLException("Citing backwards failed")
+        coEvery {
+            citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
+        } throws SQLException("Citing forwards failed")
+
+        // Nothing in createCitation can actually fail, so we need to stop at runAddingPapersToProject
+        stopAtAddingPapersToProject(job, project)
     }
 }

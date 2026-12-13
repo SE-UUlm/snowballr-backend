@@ -57,14 +57,14 @@ data class TooLongField(
 }
 
 /**
- * Represents a validation issue where an enumeration field has the `UNSPECIFIED` value.
+ * Represents a validation issue where an enumeration field has the `UNSPECIFIED` or an unrecognized value.
  *
- * @property name The name of the enum field that has the `UNSPECIFIED` value.
+ * @property name The name of the enum field that has the `UNSPECIFIED` or an unrecognized value.
  */
 data class EnumUnspecified(
     val name: String,
 ) : ValidationIssue {
-    override fun toString(): String = "The enum field '$name' must not have the `UNSPECIFIED` value."
+    override fun toString(): String = "The enum field '$name' must not have the `UNSPECIFIED` or an unrecognized value."
 }
 
 /**
@@ -201,4 +201,18 @@ data class InvalidEnumValue(val value: String, val enumName: String) : Validatio
  */
 data class MultipleOccurrences(val name: String, val occurrences: List<Pair<String, Int>>) : ValidationIssue {
     override fun toString(): String = "The following $name have multiple occurrences: ${occurrences.joinToString("; ")}"
+}
+
+/**
+ * Represents a validation issue where an external ID value does not match the format expected for its type.
+ *
+ * @property type The external ID type the value was validated against.
+ * @property value The invalid external ID value.
+ */
+data class InvalidExternalIdFormat(
+    val type: String,
+    val value: String,
+) : ValidationIssue {
+    override fun toString(): String =
+        "The value '$value' does not match the expected format for external ID type '$type'."
 }

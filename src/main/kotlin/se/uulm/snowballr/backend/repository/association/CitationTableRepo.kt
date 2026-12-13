@@ -1,10 +1,12 @@
 package se.uulm.snowballr.backend.repository.association
 
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.select
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.table.association.CitationTable
+import se.uulm.snowballr.backend.table.association.ProjectPaperTable
 import java.util.UUID
 
 /**
@@ -18,7 +20,13 @@ interface ICitationTableRepo {
     /**
      * Returns the backward references of a paper by its ID.
      */
-    suspend fun getBackwardsReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
+    suspend fun getBackwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
+
+    /**
+     * Returns the backward references of all papers in the project with the given [projectId], keyed by the ID of the
+     * citing paper. Papers without backward references are not contained in the map.
+     */
+    suspend fun getBackwardsReferencedPaperIdsOfProjectPapers(projectId: UUID): Map<UUID, List<UUID>>
 
     /**
      * Returns the forward references of a paper by its ID.
@@ -26,14 +34,20 @@ interface ICitationTableRepo {
     suspend fun getForwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID>
 
     /**
-     * Adds a backward reference: records that paper [id] cites [referencedPaperId].
+     * Adds a list of backward references: records that paper [id] cites all [citedPaperIds].
+     *
+     * This call is idempotent. If one or more references already exist, no exception will be thrown.
+     * @return The number of added references.
      */
-    suspend fun addBackwardReferencedPaper(id: UUID, referencedPaperId: UUID)
+    suspend fun addBackwardReferencedPapers(id: UUID, citedPaperIds: List<UUID>): Int
 
     /**
-     * Adds a forward reference: records that paper [citingPaperId] cites paper [id].
+     * Adds a list of forward references: records that all [citingPaperIds] cite paper [id].
+     *
+     * This call is idempotent. If one or more references already exist, no exception will be thrown.
+     * @return The number of added references.
      */
-    suspend fun addForwardReferencedPaper(id: UUID, citingPaperId: UUID)
+    suspend fun addForwardReferencedPapers(id: UUID, citingPaperIds: List<UUID>): Int
 }
 
 /**
@@ -48,13 +62,26 @@ interface ICitationTableRepo {
 class CitationTableRepo(
     private val db: IDatabase,
 ) : ICitationTableRepo {
-    override suspend fun getBackwardsReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
+    override suspend fun getBackwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
         CitationTable
             .select(CitationTable.citedPaperId)
             .where { CitationTable.paperId eq id }
             .map { it[CitationTable.citedPaperId].value }
             .toList()
     }
+
+    override suspend fun getBackwardsReferencedPaperIdsOfProjectPapers(projectId: UUID): Map<UUID, List<UUID>> =
+        db.query {
+            CitationTable
+                .join(
+                    ProjectPaperTable,
+                    JoinType.INNER,
+                    onColumn = CitationTable.paperId,
+                    otherColumn = ProjectPaperTable.paperId,
+                ).select(CitationTable.paperId, CitationTable.citedPaperId)
+                .where { ProjectPaperTable.projectId eq projectId }
+                .groupBy({ it[CitationTable.paperId].value }, { it[CitationTable.citedPaperId].value })
+        }
 
     override suspend fun getForwardReferencedPaperIdsOfPaperById(id: UUID): List<UUID> = db.query {
         CitationTable
@@ -64,18 +91,17 @@ class CitationTableRepo(
             .toList()
     }
 
-    override suspend fun addBackwardReferencedPaper(id: UUID, referencedPaperId: UUID) =
-        addReferencedPaper(id, referencedPaperId)
+    override suspend fun addBackwardReferencedPapers(id: UUID, citedPaperIds: List<UUID>) = db.query {
+        CitationTable.batchInsert(citedPaperIds, ignore = true) { citedPaperId ->
+            this[CitationTable.paperId] = id
+            this[CitationTable.citedPaperId] = citedPaperId
+        }.size
+    }
 
-    override suspend fun addForwardReferencedPaper(id: UUID, citingPaperId: UUID) =
-        addReferencedPaper(citingPaperId, id)
-
-    private suspend fun addReferencedPaper(citingPaperId: UUID, citedPaperId: UUID) {
-        db.query {
-            CitationTable.insert {
-                it[CitationTable.paperId] = citingPaperId
-                it[CitationTable.citedPaperId] = citedPaperId
-            }
-        }
+    override suspend fun addForwardReferencedPapers(id: UUID, citingPaperIds: List<UUID>) = db.query {
+        CitationTable.batchInsert(citingPaperIds, ignore = true) { citingPaperId ->
+            this[CitationTable.paperId] = citingPaperId
+            this[CitationTable.citedPaperId] = id
+        }.size
     }
 }

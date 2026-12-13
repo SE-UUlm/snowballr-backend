@@ -1,12 +1,15 @@
 package se.uulm.snowballr.backend.service.invitation
 
 import io.mockk.coEvery
+import io.mockk.coJustRun
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
+import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.DataBuilder
+import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.model.dto.projectmember.ProjectMemberWithUser
 import se.uulm.snowballr.backend.model.dto.user.User
 import java.util.UUID
@@ -35,6 +38,12 @@ class GetInviteCandidatesTest : InvitationServiceTest() {
         val excludedUsers = setOf(currentUser.email) + projectMembers.map { it.email } + invitees.map { it.email }
 
         mockCurrentUser(currentUser)
+        if (stopBefore == invitationAccessCheckerMock::isAllowedToInviteUserToProject) {
+            return
+        }
+        val projectResult = Result.success(DataBuilder.createExampleProject(id = projectId))
+        coEvery { projectRepoMock.getProjectById(projectId) } returns projectResult
+        coJustRun { invitationAccessCheckerMock.isAllowedToInviteUserToProject(currentUser, projectId, projectResult) }
         if (stopBefore == projectMemberRepoMock::getProjectMembersWithUsers) {
             return
         }
@@ -44,6 +53,38 @@ class GetInviteCandidatesTest : InvitationServiceTest() {
             userRepoMock.getUsersMatchingSearchQuery(searchQuery, excludedUsers)
         } returns users.filterNot { it.email in excludedUsers }
     }
+
+    @Test
+    fun `When the user is not allowed to invite to the project, then the access error is thrown`() = runTest {
+        val currentUser = DataBuilder.createExampleUser(email = requestingUserEmail)
+        val projectResult = Result.success(DataBuilder.createExampleProject(id = projectId))
+
+        mockCurrentUser(currentUser)
+        coEvery { projectRepoMock.getProjectById(projectId) } returns projectResult
+        coEvery {
+            invitationAccessCheckerMock.isAllowedToInviteUserToProject(currentUser, projectId, projectResult)
+        } throws TestSpecificException()
+
+        assertThrows<TestSpecificException> { service.getInviteCandidates(projectId, searchQuery) }
+        coVerify(exactly = 0) { projectMemberRepoMock.getProjectMembersWithUsers(any()) }
+        coVerify(exactly = 0) { invitationTokenRepoMock.getActiveInvitationTokensForProject(any()) }
+        coVerify(exactly = 0) { userRepoMock.getUsersMatchingSearchQuery(any(), any()) }
+    }
+
+    @Test
+    fun `When the user is not allowed to invite to the project and the query is too short, then the access error is thrown`() =
+        runTest {
+            val currentUser = DataBuilder.createExampleUser(email = requestingUserEmail)
+            val projectResult = Result.success(DataBuilder.createExampleProject(id = projectId))
+
+            mockCurrentUser(currentUser)
+            coEvery { projectRepoMock.getProjectById(projectId) } returns projectResult
+            coEvery {
+                invitationAccessCheckerMock.isAllowedToInviteUserToProject(currentUser, projectId, projectResult)
+            } throws TestSpecificException()
+
+            assertThrows<TestSpecificException> { service.getInviteCandidates(projectId, "jo") }
+        }
 
     @Test
     fun `When the search query is too short, then an empty list is returned`() = runTest {
@@ -56,11 +97,12 @@ class GetInviteCandidatesTest : InvitationServiceTest() {
     @Test
     fun `When a null project ID is passed, then project members and invitation are not excluded from the candidates`() =
         runTest {
-            mockGetInviteCandidates(stopBefore = projectMemberRepoMock::getProjectMembersWithUsers)
+            mockGetInviteCandidates(stopBefore = invitationAccessCheckerMock::isAllowedToInviteUserToProject)
             coEvery { userRepoMock.getUsersMatchingSearchQuery(searchQuery, any()) } returns emptyList()
 
             service.getInviteCandidates(null, searchQuery)
 
+            coVerify(exactly = 0) { invitationAccessCheckerMock.isAllowedToInviteUserToProject(any(), any(), any()) }
             coVerify(exactly = 0) { projectMemberRepoMock.getProjectMembersWithUsers(any()) }
             coVerify(exactly = 0) { invitationTokenRepoMock.getActiveInvitationTokensForProject(any()) }
         }

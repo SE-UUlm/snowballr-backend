@@ -37,7 +37,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
         coEvery { paperRepoMock.updatePaper(request, emptySet()) } returns examplePaper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         val result = service.updatePaper(request, emptySet())
 
@@ -102,7 +102,7 @@ class UpdatePaperTest : PaperServiceTest() {
 
             coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
             coEvery { paperRepoMock.updatePaper(request, setOf(PaperField.EXTERNAL_IDS)) } returns examplePaper
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             service.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
 
@@ -126,7 +126,7 @@ class UpdatePaperTest : PaperServiceTest() {
             coEvery {
                 paperRepoMock.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
             } returns existingPaperWithSameExternalId
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             val result = service.updatePaper(request, setOf(PaperField.EXTERNAL_IDS))
 
@@ -145,9 +145,24 @@ class UpdatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
         coEvery { paperRepoMock.updatePaper(request, emptySet()) } returns updatedPaper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
         service.updatePaper(request, emptySet())
         coVerify(exactly = 0) { paperRepoMock.getPapersByExternalIds(any()) }
+    }
+
+    @Test
+    fun `When a paper is updated with messily formatted data, then the normalized data is persisted`() = runTest {
+        val request = getExampleRequest().copy(title = "  Messy   Title  ")
+        val normalizedRequest = request.copy(title = "Messy Title")
+        val examplePaper = DataBuilder.createExamplePaper(id = paperId)
+
+        coEvery { paperRepoMock.ensurePaperExists(paperId) } just Runs
+        coEvery { paperRepoMock.updatePaper(normalizedRequest, emptySet()) } returns examplePaper
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+
+        service.updatePaper(request, emptySet())
+
+        coVerify(exactly = 1) { paperRepoMock.updatePaper(normalizedRequest, emptySet()) }
     }
 }

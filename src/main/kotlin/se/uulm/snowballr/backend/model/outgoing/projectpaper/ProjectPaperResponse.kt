@@ -7,9 +7,9 @@ import se.uulm.snowballr.backend.model.outgoing.review.ReviewResponse
 import java.util.UUID
 
 data class ProjectPaperResponse(
-    val id: UUID,
     val stage: Int,
     val decision: PaperDecision,
+    val projectId: UUID,
     val localPaperId: Int,
     val paper: PaperResponse,
     val reviews: List<ReviewResponse>,
@@ -20,9 +20,9 @@ data class ProjectPaperResponse(
             backwardReferencedIds: List<UUID>,
             reviews: List<ReviewResponse>,
         ) = ProjectPaperResponse(
-            id = paper.projectPaper.id,
             stage = paper.projectPaper.stage,
             decision = paper.projectPaper.decision,
+            projectId = paper.projectPaper.projectId,
             localPaperId = paper.projectPaper.localPaperId,
             paper = PaperResponse.fromPaper(paper.paper, backwardReferencedIds),
             reviews = reviews,

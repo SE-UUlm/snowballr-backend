@@ -32,22 +32,15 @@ object CriterionValidator {
     fun validateCreateRequest(request: Criterion.Create): EitherNel<ValidationIssue, Unit> = either {
         zipOrAccumulate(
             {
+                // An empty project ID creates a user criterion
                 if (request.projectId.isNotEmpty()) {
                     ensureIdValidity(FIELD_PROJECT_ID, request.projectId)
                 }
             },
-            {
-                ensureTextFieldValidity(FIELD_TAG, request.tag, TAG_MAX_LENGTH)
-            },
-            {
-                ensureTextFieldValidity(FIELD_NAME, request.name, NAME_MAX_LENGTH)
-            },
-            {
-                ensureTextFieldValidity(FIELD_DESCRIPTION, request.description, DESCRIPTION_MAX_LENGTH)
-            },
-            {
-                ensureEnumNotUnspecified(FIELD_CATEGORY, request.category)
-            },
+            { ensureTextFieldValidity(FIELD_TAG, request.tag, TAG_MAX_LENGTH) },
+            { ensureTextFieldValidity(FIELD_NAME, request.name, NAME_MAX_LENGTH) },
+            { ensureTextFieldValidity(FIELD_DESCRIPTION, request.description, DESCRIPTION_MAX_LENGTH) },
+            { ensureEnumNotUnspecified(FIELD_CATEGORY, request.category) },
         ) { _, _, _, _, _ -> }
     }
 

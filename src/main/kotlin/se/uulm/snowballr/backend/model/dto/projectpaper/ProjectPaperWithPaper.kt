@@ -22,13 +22,13 @@ data class ProjectPaperWithPaper(
 )
 
 fun List<ProjectPaperWithPaper>.toProjectPaperResponses(
-    paperBackwardReferencesMap: Map<Paper, List<UUID>>,
-    paperReviewsMap: Map<ProjectPaper, List<ReviewResponse>>,
+    backwardReferencesByPaperId: Map<UUID, List<UUID>>,
+    reviewsByPaperId: Map<UUID, List<ReviewResponse>>,
 ): List<ProjectPaperResponse> = this.map {
     ProjectPaperResponse.fromProjectPaperWithPaper(
         paper = it,
-        backwardReferencedIds = paperBackwardReferencesMap[it.paper].orEmpty(),
-        reviews = paperReviewsMap[it.projectPaper].orEmpty(),
+        backwardReferencedIds = backwardReferencesByPaperId[it.paper.id].orEmpty(),
+        reviews = reviewsByPaperId[it.projectPaper.paperId].orEmpty(),
     )
 }
 
@@ -50,6 +50,6 @@ fun ProjectPaperWithPaper.toProjectPaperFull(
 /**
  * Checks if the [ProjectPaper] within this [ProjectPaperWithPaper] has no final decision.
  *
- * @see ProjectPaper.getHasNoFinalDecision
+ * @see ProjectPaper.hasNoFinalDecision
  */
 fun ProjectPaperWithPaper.hasNoFinalDecision() = this.projectPaper.hasNoFinalDecision

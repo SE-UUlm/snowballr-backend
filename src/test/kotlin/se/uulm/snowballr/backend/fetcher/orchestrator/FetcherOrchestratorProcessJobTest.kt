@@ -4,6 +4,10 @@ import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -18,12 +22,13 @@ import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
 import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.exception.FetcherException
+import se.uulm.snowballr.backend.model.exception.notfound.FetcherNotFoundException
 import se.uulm.snowballr.backend.model.fetcher.FetcherEnqueueJob
 import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
-import se.uulm.snowballr.backend.repository.UNIQUE_CONSTRAINT_VIOLATION_SQL_STATE
 import java.sql.SQLException
 import java.util.UUID
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
     private val exampleFetchers = mapOf(
         "foo" to mapOf(
@@ -118,6 +123,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 }
 
                 orchestrator.enqueueTestJob(job, project)
+                advanceUntilIdle()
 
                 if (type == SnowballingType.FORWARD) {
                     coVerify(exactly = 0) { fetcherManagerMock.fetchBackwardReferences(any(), any(), any()) }
@@ -172,6 +178,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 } throws TestSpecificException()
 
                 orchestrator.enqueueTestJob(job, project)
+                advanceUntilIdle()
 
                 if (type == SnowballingType.FORWARD) {
                     coVerify(exactly = 0) { fetcherManagerMock.fetchBackwardReferences(any(), any(), any()) }
@@ -179,6 +186,82 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 if (type == SnowballingType.BACKWARD) {
                     coVerify(exactly = 0) { fetcherManagerMock.fetchForwardReferences(any(), any(), any()) }
                 }
+                assertPaperCreationFailure()
+            }
+    }
+
+    @Nested
+    inner class FetchRetries {
+        private val fetcherName = "test"
+        private val project = DataBuilder.createExampleProject(
+            snowballingType = SnowballingType.BACKWARD,
+            fetchers = mapOf(fetcherName to emptyMap()),
+        )
+
+        @Test
+        fun `When fetching fails temporarily, then it is retried with growing delay and the result is used`() =
+            runOrchestratorTest { orchestrator ->
+                val job = DataBuilder.createExampleFetcherEnqueueJob()
+                val paper = DataBuilder.createExamplePaper()
+                val fetcherPaper = paper.toFetcherPaper()
+                val fetchedPaper = DataBuilder.createExampleFetcherPaper()
+
+                coEvery { paperRepoMock.getPaperById(job.projectPaper.paperId) } returns Result.success(paper)
+                coEvery {
+                    fetcherManagerMock.fetchBackwardReferences(fetcherName, fetcherPaper, emptyMap())
+                } throws FetcherException("first failure") andThenThrows
+                    FetcherException("second failure") andThen setOf(fetchedPaper)
+
+                // Stop processing after deduplication
+                every {
+                    paperMatcherMock.deduplicatePapers(setOf(fetchedPaper), any())
+                } throws TestSpecificException()
+
+                val startTime = currentTime
+                orchestrator.enqueueTestJob(job, project)
+                advanceUntilIdle()
+
+                coVerify(exactly = 3) { fetcherManagerMock.fetchBackwardReferences(any(), any(), any()) }
+                coVerify(exactly = 1) { paperMatcherMock.deduplicatePapers(setOf(fetchedPaper), any()) }
+                // 1st retry after the base delay, 2nd retry after twice the base delay
+                assertEquals((fetchRetryDelay * 3).inWholeMilliseconds, currentTime - startTime)
+            }
+
+        @Test
+        fun `When fetching fails permanently, then it is attempted once plus the number of retries`() =
+            runOrchestratorTest { orchestrator ->
+                val job = DataBuilder.createExampleFetcherEnqueueJob()
+                val paper = DataBuilder.createExamplePaper()
+
+                coEvery { paperRepoMock.getPaperById(job.projectPaper.paperId) } returns Result.success(paper)
+                coEvery {
+                    fetcherManagerMock.fetchBackwardReferences(fetcherName, paper.toFetcherPaper(), emptyMap())
+                } throws FetcherException("fetching failed")
+
+                orchestrator.enqueueTestJob(job, project)
+                advanceUntilIdle()
+
+                coVerify(exactly = fetchRetries + 1) {
+                    fetcherManagerMock.fetchBackwardReferences(any(), any(), any())
+                }
+                assertPaperCreationFailure()
+            }
+
+        @Test
+        fun `When fetching fails with an exception other than FetcherException, then it is not retried`() =
+            runOrchestratorTest { orchestrator ->
+                val job = DataBuilder.createExampleFetcherEnqueueJob()
+                val paper = DataBuilder.createExamplePaper()
+
+                coEvery { paperRepoMock.getPaperById(job.projectPaper.paperId) } returns Result.success(paper)
+                coEvery {
+                    fetcherManagerMock.fetchBackwardReferences(fetcherName, paper.toFetcherPaper(), emptyMap())
+                } throws FetcherNotFoundException(fetcherName)
+
+                orchestrator.enqueueTestJob(job, project)
+                advanceUntilIdle()
+
+                coVerify(exactly = 1) { fetcherManagerMock.fetchBackwardReferences(any(), any(), any()) }
                 assertPaperCreationFailure()
             }
     }
@@ -213,16 +296,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                     paperRepoMock.getPapersByExternalIds(forwardRef.externalIds)
                 } returns listOf(forwardRef)
 
-                // Stop at paper citation
-                coEvery {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-                } throws SQLException("Citing backwards failed")
-                coEvery {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-                } throws SQLException("Citing forwards failed")
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                stopAtPaperCitation(job, project, backwardRef, forwardRef)
 
                 orchestrator.enqueueTestJob(job, project)
 
@@ -259,24 +333,23 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 coEvery { paperRepoMock.getPapersByYear(backwardFetcherRef.year, 1) } returns listOf(backwardRef)
                 coEvery { paperRepoMock.getPapersByYear(forwardFetcherRef.year, 1) } returns listOf(forwardRef)
                 coEvery {
-                    paperMatcherMock.findMatch(backwardFetcherRef, listOf(backwardRef), project.similarityThreshold)
+                    paperMatcherMock.findMatch(
+                        backwardFetcherRef,
+                        listOf(backwardRef),
+                        project.settings.similarityThreshold,
+                    )
                 } returns backwardRef
                 coEvery {
-                    paperMatcherMock.findMatch(forwardFetcherRef, listOf(forwardRef), project.similarityThreshold)
+                    paperMatcherMock.findMatch(
+                        forwardFetcherRef,
+                        listOf(forwardRef),
+                        project.settings.similarityThreshold,
+                    )
                 } returns forwardRef
                 coJustRun { paperRepoMock.mergeFetcherMetadata(backwardRef.id, forwardFetcherRef.fetcherMetadata) }
                 coJustRun { paperRepoMock.mergeFetcherMetadata(forwardRef.id, forwardFetcherRef.fetcherMetadata) }
 
-                // Stop at paper citation
-                coEvery {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-                } throws SQLException("Citing backwards failed")
-                coEvery {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-                } throws SQLException("Citing forwards failed")
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                stopAtPaperCitation(job, project, backwardRef, forwardRef)
 
                 orchestrator.enqueueTestJob(job, project)
 
@@ -314,22 +387,11 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                     paperRepoMock.getPapersByExternalIds(forwardRef.externalIds)
                 } returns listOf(forwardRef, forwardRef2)
 
-                // Stop at paper citation
-                coEvery {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-                } throws SQLException("Citing backwards failed")
-                coEvery {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-                } throws SQLException("Citing forwards failed")
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                stopAtPaperCitation(job, project, backwardRef, forwardRef)
 
                 orchestrator.enqueueTestJob(job, project)
 
                 coVerify(exactly = 0) { paperRepoMock.createPaper(any()) }
-                coVerify(exactly = 0) { citationRepoMock.addBackwardReferencedPaper(any(), backwardRef2.id) }
-                coVerify(exactly = 0) { citationRepoMock.addForwardReferencedPaper(any(), forwardRef2.id) }
                 assertAddingPapersToProjectFailure()
             }
 
@@ -374,16 +436,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 paperRepoMock.createPaper(CreatePaperRequest.fromFetcherPaper(forwardFetcherRef))
             } returns forwardRef
 
-            // Stop at adding papers to project
-            coEvery {
-                citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-            } throws SQLException("Citing backwards failed")
-            coEvery {
-                citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-            } throws SQLException("Citing forwards failed")
-            coEvery {
-                projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-            } throws TestSpecificException()
+            stopAtPaperCitation(job, project, backwardRef, forwardRef)
 
             orchestrator.enqueueTestJob(job, project)
 
@@ -432,11 +485,11 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
             every { paperMatcherMock.config.yearTolerance } returns 1
             coEvery { paperRepoMock.getPapersByYear(backwardRef.year, 1) } returns candidates
             coEvery {
-                paperMatcherMock.findMatch(backwardFetcherRef, candidates, project.similarityThreshold)
+                paperMatcherMock.findMatch(backwardFetcherRef, candidates, project.settings.similarityThreshold)
             } returns null
             coEvery { paperRepoMock.getPapersByYear(forwardRef.year, 1) } returns candidates
             coEvery {
-                paperMatcherMock.findMatch(forwardFetcherRef, candidates, project.similarityThreshold)
+                paperMatcherMock.findMatch(forwardFetcherRef, candidates, project.settings.similarityThreshold)
             } returns null
             coEvery {
                 paperRepoMock.createPaper(CreatePaperRequest.fromFetcherPaper(backwardFetcherRef))
@@ -445,16 +498,7 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 paperRepoMock.createPaper(CreatePaperRequest.fromFetcherPaper(forwardFetcherRef))
             } returns forwardRef
 
-            // Stop at adding papers to project
-            coEvery {
-                citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-            } throws SQLException("Citing backwards failed")
-            coEvery {
-                citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-            } throws SQLException("Citing forwards failed")
-            coEvery {
-                projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-            } throws TestSpecificException()
+            stopAtPaperCitation(job, project, backwardRef, forwardRef)
 
             orchestrator.enqueueTestJob(job, project)
 
@@ -525,29 +569,32 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 every { paperMatcherMock.deduplicatePapers(emptySet(), any()) } returns emptySet()
                 every { paperMatcherMock.config.yearTolerance } returns 1
                 coEvery { paperRepoMock.getPapersByYear(2012, 1) } returns candidates
-                coEvery { paperMatcherMock.findMatch(any(), candidates, project.similarityThreshold) } returns null
+                coEvery {
+                    paperMatcherMock.findMatch(any(), candidates, project.settings.similarityThreshold)
+                } returns null
                 coEvery { paperRepoMock.createPaper(any()) } returns firstRef andThen secondRef
 
                 // Stop at adding papers to project
-                coJustRun { citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, any()) }
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, any())
-                } throws TestSpecificException()
+                coEvery { citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, any()) } returns 0
+                stopAtAddingPapersToProject(job, project)
 
                 orchestrator.enqueueTestJob(job, project)
 
                 assertAddingPapersToProjectFailure()
                 coVerify(exactly = 2) { paperRepoMock.createPaper(any()) }
                 // Both refs are scored, but the year window is only loaded once
-                coVerify(exactly = 2) { paperMatcherMock.findMatch(any(), candidates, project.similarityThreshold) }
+                coVerify(exactly = 2) {
+                    paperMatcherMock.findMatch(any(), candidates, project.settings.similarityThreshold)
+                }
                 coVerify(exactly = 1) { paperRepoMock.getPapersByYear(2012, 1) }
+                coVerify(exactly = 0) { citationRepoMock.addForwardReferencedPapers(any(), any()) }
             }
     }
 
     @Nested
     inner class RunPaperCitation {
         @Test
-        fun `When citation creation fails with a non-duplicate error, then processing continues`() =
+        fun `When citation creation fails for backward references, then processing continues`() =
             runOrchestratorTest { orchestrator ->
                 val job = DataBuilder.createExampleFetcherEnqueueJob()
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
@@ -556,30 +603,27 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
 
                 mockRunPaperCreation(job, setOf(backwardRef), setOf(forwardRef))
                 coEvery {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
+                    citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
                 } throws SQLException("Citing backwards failed")
                 coEvery {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-                } throws SQLException("Citing forwards failed")
+                    citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
+                } returns 1
 
-                // Stop at adding papers to project
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                stopAtAddingPapersToProject(job, project)
 
                 orchestrator.enqueueTestJob(job, project)
 
                 assertAddingPapersToProjectFailure()
                 coVerify(exactly = 1) {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
+                    citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
                 }
                 coVerify(exactly = 1) {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
+                    citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
                 }
             }
 
         @Test
-        fun `When citation creation fails because of duplication, then processing continues`() =
+        fun `When citation creation fails for forward references, then processing continues`() =
             runOrchestratorTest { orchestrator ->
                 val job = DataBuilder.createExampleFetcherEnqueueJob()
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
@@ -588,25 +632,22 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
 
                 mockRunPaperCreation(job, setOf(backwardRef), setOf(forwardRef))
                 coEvery {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
-                } throws SQLException("Citing backwards failed", UNIQUE_CONSTRAINT_VIOLATION_SQL_STATE)
+                    citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
+                } returns 1
                 coEvery {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
-                } throws SQLException("Citing forwards failed", UNIQUE_CONSTRAINT_VIOLATION_SQL_STATE)
+                    citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
+                } throws SQLException("Citing forwards failed")
 
-                // Stop at adding papers to project
-                coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                stopAtAddingPapersToProject(job, project)
 
                 orchestrator.enqueueTestJob(job, project)
 
                 assertAddingPapersToProjectFailure()
                 coVerify(exactly = 1) {
-                    citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id)
+                    citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
                 }
                 coVerify(exactly = 1) {
-                    citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id)
+                    citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
                 }
             }
 
@@ -619,13 +660,14 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val forwardRef = DataBuilder.createExamplePaper(title = "For")
 
                 mockRunPaperCreation(job, setOf(backwardRef), setOf(forwardRef))
-                coJustRun { citationRepoMock.addBackwardReferencedPaper(job.projectPaper.paperId, backwardRef.id) }
-                coJustRun { citationRepoMock.addForwardReferencedPaper(job.projectPaper.paperId, forwardRef.id) }
-
-                // Stop at adding papers to project
                 coEvery {
-                    projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id)
-                } throws TestSpecificException()
+                    citationRepoMock.addBackwardReferencedPapers(job.projectPaper.paperId, listOf(backwardRef.id))
+                } returns 1
+                coEvery {
+                    citationRepoMock.addForwardReferencedPapers(job.projectPaper.paperId, listOf(forwardRef.id))
+                } returns 1
+
+                stopAtAddingPapersToProject(job, project)
 
                 orchestrator.enqueueTestJob(job, project)
 
@@ -636,45 +678,52 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
     @Nested
     inner class RunAddingPapersToProject {
         @Test
+        fun `When the source paper has no references, then the repo call is skipped`() =
+            runOrchestratorTest { orchestrator ->
+                val job = DataBuilder.createExampleFetcherEnqueueJob()
+                val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
+                val backwardRef = DataBuilder.createExamplePaper(title = "Back")
+                val forwardRef = DataBuilder.createExamplePaper(title = "For")
+
+                mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
+                coEvery {
+                    citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns emptyList()
+                coEvery {
+                    citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns emptyList()
+
+                orchestrator.enqueueTestJob(job, project)
+
+                assertAddingPapersToProjectFailure()
+            }
+
+        @Test
         fun `When all papers already exist in the project, then no new papers are added to it`() =
             runOrchestratorTest { orchestrator ->
                 val job = DataBuilder.createExampleFetcherEnqueueJob()
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
                 val backwardRef = DataBuilder.createExamplePaper(title = "Back")
                 val forwardRef = DataBuilder.createExamplePaper(title = "For")
+                val targetStage = job.projectPaper.stage + 1
 
                 mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id) } returns true
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, forwardRef.id) } returns true
-
-                orchestrator.enqueueTestJob(job, project)
-
-                assertAddingPapersToProjectFailure()
-                coVerify(exactly = 0) { projectRepoMock.updateMaxStageIfExceeded(any(), any()) }
-            }
-
-        @Test
-        fun `When bumping the max stage fails, then no papers are added to the project`() =
-            runOrchestratorTest { orchestrator ->
-                val job = DataBuilder.createExampleFetcherEnqueueJob()
-                val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
-                val backwardRef = DataBuilder.createExamplePaper(title = "Back")
-                val forwardRef = DataBuilder.createExamplePaper(title = "For")
-
-                mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id) } returns false
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, forwardRef.id) } returns false
                 coEvery {
-                    projectRepoMock.updateMaxStageIfExceeded(project.id, job.projectPaper.stage + 1)
-                } throws TestSpecificException()
+                    citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(backwardRef.id)
+                coEvery {
+                    citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(forwardRef.id)
+                val refIds = setOf(backwardRef.id, forwardRef.id)
+                coEvery {
+                    projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
+                } returns emptyList()
 
                 orchestrator.enqueueTestJob(job, project)
-
-                assertAddingPapersToProjectFailure()
             }
 
         @Test
-        fun `When adding papers to the project fails, then then no papers are added to the project`() =
+        fun `When adding papers to the project fails, then no papers are added to the project`() =
             runOrchestratorTest { orchestrator ->
                 val job = DataBuilder.createExampleFetcherEnqueueJob()
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
@@ -683,56 +732,65 @@ class FetcherOrchestratorProcessJobTest : FetcherOrchestratorTest() {
                 val targetStage = job.projectPaper.stage + 1
 
                 mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id) } returns false
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, forwardRef.id) } returns false
-                coJustRun { projectRepoMock.updateMaxStageIfExceeded(project.id, targetStage) }
                 coEvery {
-                    projectPaperRepoMock.addPaperToProject(
-                        project.id,
-                        backwardRef.id,
-                        targetStage,
-                        job.triggeringUserId,
-                    )
-                } throws SQLException("Adding backward paper to project failed")
+                    citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(backwardRef.id)
                 coEvery {
-                    projectPaperRepoMock.addPaperToProject(project.id, forwardRef.id, targetStage, job.triggeringUserId)
-                } throws SQLException("Adding forward paper to project failed")
+                    citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(forwardRef.id)
+                val refIds = setOf(backwardRef.id, forwardRef.id)
+                coEvery {
+                    projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
+                } throws SQLException("Adding papers to project failed")
 
                 orchestrator.enqueueTestJob(job, project)
-
-                // Only the two failure calls were made
-                coVerify(exactly = 2) { projectPaperRepoMock.addPaperToProject(any(), any(), any(), any()) }
             }
 
         @Test
-        fun `When papers are not already in the project, then they are added to it`() =
+        fun `When papers are added to the project, then not only creation results are added`() =
             runOrchestratorTest { orchestrator ->
                 val job = DataBuilder.createExampleFetcherEnqueueJob()
                 val project = DataBuilder.createExampleProject(fetchers = exampleFetchers)
-                val backwardRef = DataBuilder.createExamplePaper(title = "Back")
-                val forwardRef = DataBuilder.createExamplePaper(title = "For")
+                val backwardRef1 = DataBuilder.createExamplePaper(title = "Back1")
+                val backwardRef2 = DataBuilder.createExamplePaper(title = "Back2")
+                val backwardRefProjectPaper = DataBuilder.createExampleProjectPaper(
+                    projectId = project.id,
+                    paperId = backwardRef2.id,
+                )
+                val forwardRef1 = DataBuilder.createExamplePaper(title = "For1")
+                val forwardRef2 = DataBuilder.createExamplePaper(title = "For2")
+                val forwardRefProjectPaper = DataBuilder.createExampleProjectPaper(
+                    projectId = project.id,
+                    paperId = forwardRef2.id,
+                )
                 val targetStage = job.projectPaper.stage + 1
 
-                mockRunPaperCitation(job, setOf(backwardRef), setOf(forwardRef))
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, backwardRef.id) } returns false
-                coEvery { projectPaperRepoMock.doesProjectPaperExist(project.id, forwardRef.id) } returns false
-                coJustRun { projectRepoMock.updateMaxStageIfExceeded(project.id, targetStage) }
-                coJustRun {
-                    projectPaperRepoMock.addPaperToProject(
-                        project.id,
-                        backwardRef.id,
-                        targetStage,
-                        job.triggeringUserId,
-                    )
-                }
-                coJustRun {
-                    projectPaperRepoMock.addPaperToProject(project.id, forwardRef.id, targetStage, job.triggeringUserId)
-                }
+                mockRunPaperCitation(job, setOf(backwardRef1), setOf(forwardRef1))
+                coEvery {
+                    citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(backwardRef2.id)
+                coEvery {
+                    citationRepoMock.getForwardReferencedPaperIdsOfPaperById(job.projectPaper.paperId)
+                } returns listOf(forwardRef2.id)
+                val refIds = setOf(backwardRef2.id, forwardRef2.id)
+                coEvery {
+                    projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
+                } returns listOf(backwardRefProjectPaper, forwardRefProjectPaper)
 
                 orchestrator.enqueueTestJob(job, project)
 
-                // Two successful calls were made
-                coVerify(exactly = 2) { projectPaperRepoMock.addPaperToProject(any(), any(), any(), any()) }
+                // One successful call was made for the ref2 papers, but none for the ref1 papers
+                coVerify(exactly = 1) {
+                    projectPaperRepoMock.addPapersToProject(project.id, refIds, targetStage, job.triggeringUserId)
+                }
+                coVerify(exactly = 0) {
+                    projectPaperRepoMock.addPapersToProject(
+                        any(),
+                        match { it.contains(backwardRef1.id) || it.contains(forwardRef1.id) },
+                        any(),
+                        any(),
+                    )
+                }
             }
     }
 }

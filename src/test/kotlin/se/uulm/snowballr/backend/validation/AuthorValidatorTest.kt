@@ -17,15 +17,36 @@ class AuthorValidatorTest {
     companion object {
         @JvmStatic
         fun validAuthors() = listOf(
-            author { firstName = "John"; lastName = "Doe" },
-            author { firstName = ""; lastName = "Doe" },
-            author { firstName = "John"; lastName = "" },
+            author {
+                firstName = "John"
+                lastName = "Doe"
+            },
+            author {
+                firstName = ""
+                lastName = "Doe"
+            },
+            author {
+                firstName = "John"
+                lastName = ""
+            },
         ).map { Arguments.of(it) }
 
         @JvmStatic
         fun invalidAuthorsTooLongName() = listOf(
-            Pair(author { firstName = "a".repeat(AuthorValidator.FIRST_NAME_MAX_LENGTH + 1); lastName = "Doe" }, 1),
-            Pair(author { firstName = "John"; lastName = "a".repeat(AuthorValidator.LAST_NAME_MAX_LENGTH + 1) }, 1),
+            Pair(
+                author {
+                    firstName = "a".repeat(AuthorValidator.FIRST_NAME_MAX_LENGTH + 1)
+                    lastName = "Doe"
+                },
+                1,
+            ),
+            Pair(
+                author {
+                    firstName = "John"
+                    lastName = "a".repeat(AuthorValidator.LAST_NAME_MAX_LENGTH + 1)
+                },
+                1,
+            ),
             Pair(
                 author {
                     firstName = "a".repeat(AuthorValidator.FIRST_NAME_MAX_LENGTH + 1)

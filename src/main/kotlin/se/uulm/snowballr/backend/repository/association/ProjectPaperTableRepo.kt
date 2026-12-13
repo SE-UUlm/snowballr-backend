@@ -6,14 +6,18 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
-import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.PaperNavigationDirection
+import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
 import se.uulm.snowballr.backend.model.dto.projectpaper.ProjectPaper
 import se.uulm.snowballr.backend.model.dto.projectpaper.ProjectPaperWithPaper
@@ -22,10 +26,7 @@ import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.exception.notfound.entity.ProjectPaperNotFoundException
 import se.uulm.snowballr.backend.repository.doesEntityExist
 import se.uulm.snowballr.backend.repository.getEntities
-import se.uulm.snowballr.backend.repository.getEntityByIdOrNull
-import se.uulm.snowballr.backend.repository.getEntityByKeyAsResult
 import se.uulm.snowballr.backend.repository.getEntityOrNull
-import se.uulm.snowballr.backend.repository.insertAndGet
 import se.uulm.snowballr.backend.repository.joinPaperHasExternalId
 import se.uulm.snowballr.backend.repository.toProjectPaperWithExternalIds
 import se.uulm.snowballr.backend.repository.wrapAsResult
@@ -46,10 +47,10 @@ import java.util.UUID
 @Suppress("ComplexInterface")
 interface IProjectPaperTableRepo {
     /**
-     * Returns a [Result] containing the project paper by its ID or a [NotFoundException] if the project paper with the
-     * passed [id] doesn't exist.
+     * Returns a [Result] containing the project paper by its project ID and paper ID or a [NotFoundException] if the
+     * project paper with the passed IDs doesn't exist.
      */
-    suspend fun getProjectPaperById(id: UUID): Result<ProjectPaper>
+    suspend fun getProjectPaper(projectId: UUID, paperId: UUID): Result<ProjectPaper>
 
     /**
      * Returns a [Result] containing the project paper by its relative ID in a project or a
@@ -111,20 +112,22 @@ interface IProjectPaperTableRepo {
     suspend fun getAllProjectPapersWithPapers(projectId: UUID): List<ProjectPaperWithPaper>
 
     /**
-     * Adds a paper to a project and returns the newly created project paper instance.
+     * Adds papers to a project and returns the newly created project papers.
      *
-     * This function associates a paper with a specific project by creating a new [ProjectPaper]
-     * entry, linking the provided paper and project. The local paper ID of the new [ProjectPaper] gets increased by 1,
-     * depending on the maximum local paper ID of the current papers in the project.
+     * This function associates papers with a specific project by creating new [ProjectPaper]s entries.
+     * The local paper IDs of the new [ProjectPaper]s are incremented sequentially.
      *
-     * @param projectId The ID of the project to which the paper should be added
-     * @param paperId The ID of the paper to be added to the project
-     * @param stage The stage to which the paper should be added
+     * If some of the IDs in [paperIds] are already added to the project, they are skipped.
+     *
+     * If [stage] is higher than [Project.maxStage] it is set to [stage].
+     *
+     * @param projectId The ID of the project to which the papers should be added
+     * @param paperIds The IDs of the papers to be added to the project
+     * @param stage The stage to which the papers should be added
      * @param userId The unique identifier of the user performing the operation.
-     * @return The created [ProjectPaper] object representing the association between the paper
-     *         and the project.
+     * @return The newly created papers (the size might be less than the size of [paperIds]).
      */
-    suspend fun addPaperToProject(projectId: UUID, paperId: UUID, stage: Int, userId: UUID): ProjectPaper
+    suspend fun addPapersToProject(projectId: UUID, paperIds: Set<UUID>, stage: Int, userId: UUID): List<ProjectPaper>
 
     /**
      * Calculates and returns the progress of a project as a float value between 0.0 and 1.0.
@@ -154,10 +157,11 @@ interface IProjectPaperTableRepo {
     /**
      * Updates the decision of a project paper.
      *
-     * @param projectPaperId The unique identifier of the project paper to be updated.
+     * @param projectId The unique identifier of the project the paper belongs to.
+     * @param paperId The unique identifier of the paper whose decision in the project is to be updated.
      * @param decision The new [PaperDecision] to be set.
      */
-    suspend fun updateProjectPaperDecision(projectPaperId: UUID, decision: PaperDecision)
+    suspend fun updateProjectPaperDecision(projectId: UUID, paperId: UUID, decision: PaperDecision)
 }
 
 /**
@@ -173,24 +177,6 @@ interface IProjectPaperTableRepo {
 class ProjectPaperTableRepo(
     private val db: IDatabase,
 ) : IProjectPaperTableRepo {
-    private fun getProjectPaperByIdOrNull(id: UUID): ProjectPaper? =
-        ProjectPaperTable.getEntityByIdOrNull(id, ResultRow::toProjectPaper)
-
-    /**
-     * Generates the next available local paper ID for the specified project by checking the existent maximum local
-     * paper ID within the project and incrementing it by one. If no local paper IDs exist for the given project, it
-     * returns 0.
-     *
-     * @param projectId The unique identifier of the project for which the next local paper ID is to be generated.
-     * @return The next available local paper ID as a [Int].
-     */
-    private fun getNextLocalIdForProject(projectId: UUID): Int = ProjectPaperTable
-        .selectAll()
-        .where { ProjectPaperTable.projectId eq projectId }
-        .maxOfOrNull { it[ProjectPaperTable.localPaperId] }
-        ?.plus(1)
-        ?: 0
-
     override suspend fun getAdjacentPaper(
         projectId: UUID,
         localPaperId: Int,
@@ -216,8 +202,12 @@ class ProjectPaperTableRepo(
         wrapAsResult(paperId, FailedPreconditionException("There is no $direction project paper in the project."))
     }
 
-    override suspend fun getProjectPaperById(id: UUID): Result<ProjectPaper> = db.query {
-        getEntityByKeyAsResult(::getProjectPaperByIdOrNull, EntityType.PROJECT_PAPER, id)
+    override suspend fun getProjectPaper(projectId: UUID, paperId: UUID): Result<ProjectPaper> = db.query {
+        val projectPaper = ProjectPaperTable.getEntityOrNull(ResultRow::toProjectPaper) {
+            (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId eq paperId)
+        }
+
+        wrapAsResult(projectPaper, ProjectPaperNotFoundException(paperId, projectId))
     }
 
     override suspend fun getProjectPaperByRelativeId(projectId: UUID, relativeId: Int): Result<ProjectPaper> =
@@ -256,31 +246,46 @@ class ProjectPaperTableRepo(
     }
 
     /**
-     * Uses [Connection.TRANSACTION_READ_COMMITTED] so that transactions don't get aborted after next paper is added
-     * with a higher local paper ID. The second transaction unblocks after lock is removed and then sees fresh snapshot
+     * Uses [Connection.TRANSACTION_READ_COMMITTED] so that transactions don't get aborted after next papers are added
+     * with higher local paper IDs. The second transaction unblocks after lock is removed and then sees fresh snapshot
      * from first transaction.
      */
-    override suspend fun addPaperToProject(projectId: UUID, paperId: UUID, stage: Int, userId: UUID): ProjectPaper =
-        db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
-            // Lock the project row so that concurrent calls for the same project block here and then re-read MAX with a
-            // fresh snapshot after the previous transaction commits.
-            ProjectTable.selectAll()
-                .where { ProjectTable.id eq projectId }
-                .forUpdate(ForUpdateOption.ForUpdate)
-                .single()
+    override suspend fun addPapersToProject(
+        projectId: UUID,
+        paperIds: Set<UUID>,
+        stage: Int,
+        userId: UUID,
+    ): List<ProjectPaper> = db.query(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
+        lockProjectRow(projectId)
 
-            val localPaperId = getNextLocalIdForProject(projectId)
+        // Filter out existing IDs
+        val existingIds = ProjectPaperTable.select(ProjectPaperTable.paperId)
+            .where { (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId inList paperIds) }
+            .map { it[ProjectPaperTable.paperId].value }
+            .toSet()
+        val newIds = paperIds - existingIds
 
-            ProjectPaperTable
-                .insertAndGet(ResultRow::toProjectPaper) {
-                    it[ProjectPaperTable.paperId] = paperId
-                    it[ProjectPaperTable.projectId] = projectId
-                    it[ProjectPaperTable.localPaperId] = localPaperId
-                    it[ProjectPaperTable.stage] = stage
-                    it[decision] = PaperDecision.UNREVIEWED
-                    it[createdBy] = userId
-                }
+        if (newIds.isEmpty()) return@query emptyList()
+
+        val localPaperId = getNextLocalIdForProject(projectId)
+        var idOffset = 0
+
+        val result = ProjectPaperTable.batchInsert(newIds) { paperId ->
+            this[ProjectPaperTable.paperId] = paperId
+            this[ProjectPaperTable.projectId] = projectId
+            this[ProjectPaperTable.localPaperId] = localPaperId + idOffset++
+            this[ProjectPaperTable.stage] = stage
+            this[ProjectPaperTable.decision] = PaperDecision.UNREVIEWED
+            this[ProjectPaperTable.createdBy] = userId
+        }.map(ResultRow::toProjectPaper)
+
+        // Bump max stage if necessary
+        ProjectTable.update({ (ProjectTable.id eq projectId) and (ProjectTable.maxStage less stage) }) {
+            it[ProjectTable.maxStage] = stage
         }
+
+        result
+    }
 
     override suspend fun getProjectProgress(projectId: UUID): Float = db.query {
         val allPapersCount =
@@ -300,11 +305,14 @@ class ProjectPaperTableRepo(
         }
     }
 
-    override suspend fun updateProjectPaperDecision(projectPaperId: UUID, decision: PaperDecision): Unit = db.query {
-        ProjectPaperTable.update({ ProjectPaperTable.id eq projectPaperId }) {
-            it[ProjectPaperTable.decision] = decision
+    override suspend fun updateProjectPaperDecision(projectId: UUID, paperId: UUID, decision: PaperDecision): Unit =
+        db.query {
+            ProjectPaperTable.update({
+                (ProjectPaperTable.projectId eq projectId) and (ProjectPaperTable.paperId eq paperId)
+            }) {
+                it[ProjectPaperTable.decision] = decision
+            }
         }
-    }
 
     override suspend fun getSubsequentProjectPapers(
         projectId: UUID,
@@ -320,5 +328,35 @@ class ProjectPaperTableRepo(
                 (ProjectPaperTable.projectId eq projectId) and (sameStageButGreaterLocalIdOp or greaterStageOp)
             }
             .map { it.toProjectPaper() }
+    }
+
+    /**
+     * Generates the next available local paper ID for the specified project by checking the existent maximum local
+     * paper ID within the project and incrementing it by one. If no local paper IDs exist for the given project, it
+     * returns 0.
+     *
+     * @param projectId The unique identifier of the project for which the next local paper ID is to be generated.
+     * @return The next available local paper ID as an [Int].
+     */
+    private fun getNextLocalIdForProject(projectId: UUID): Int {
+        val maxLocalIdExp = ProjectPaperTable.localPaperId.max()
+        val maxLocalId = ProjectPaperTable
+            .select(maxLocalIdExp)
+            .where { ProjectPaperTable.projectId eq projectId }
+            .map { it[maxLocalIdExp] }
+            .single()
+            ?: -1
+        return maxLocalId + 1
+    }
+
+    /**
+     * Lock the project row so that concurrent calls for the same project block here and then re-read MAX with a fresh
+     * snapshot after the previous transaction commits.
+     */
+    private fun lockProjectRow(projectId: UUID) {
+        ProjectTable.selectAll()
+            .where { ProjectTable.id eq projectId }
+            .forUpdate(ForUpdateOption.ForUpdate)
+            .single()
     }
 }

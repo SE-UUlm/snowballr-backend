@@ -25,7 +25,7 @@ class GetPaperByIdTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.getPaperById(paper.id) } returns Result.success(paper)
         coEvery {
-            citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id)
+            citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id)
         } returns listOf(UUID.randomUUID())
 
         val result = service.getPaperById(paper.id)

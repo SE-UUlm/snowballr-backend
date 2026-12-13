@@ -1,7 +1,5 @@
 package se.uulm.snowballr.backend.fetcher
 
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
@@ -12,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import se.uulm.snowballr.backend.env.Env
-import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.dto.paper.Author
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
@@ -42,11 +39,23 @@ class PythonPluginFetcherManagerTest {
     private suspend fun PythonPluginFetcherManager.makeTestCall(fetcherName: String) =
         this.searchPapers(fetcherName, "", emptyMap())
 
+    private val referencePaper = FetcherPaper(
+        title = "Example title",
+        externalIds = listOf(ExternalId(ExternalIdType.DOI, "external-42")),
+        abstract = "Example abstract",
+        year = 2024,
+        publisher = "Example publisher",
+        publicationType = "journal",
+        publicationName = "Example publication",
+        authors = listOf(Author("Ada", "Lovelace")),
+        fetcherMetadata = emptyMap(),
+    )
+
     @BeforeEach
     fun setUp() {
         pluginDirectory = Files.createTempDirectory("python-fetcher-test")
         fetcherDirectory = pluginDirectory.resolve("fetchers")
-        fetcherManager = PythonPluginFetcherManager(createEnvReader(pluginDirectory))
+        fetcherManager = PythonPluginFetcherManager(createConfig(pluginDirectory))
     }
 
     @AfterEach
@@ -58,8 +67,8 @@ class PythonPluginFetcherManagerTest {
     fun `When the manager is initialized, then bundled plugin resources are copied`() {
         assertThat(fetcherDirectory.resolve("IEEEXplore.py").exists()).isTrue()
         assertThat(fetcherDirectory.resolve("SemanticScholar.py").exists()).isTrue()
+        assertThat(fetcherDirectory.resolve("OpenAlex.py").exists()).isTrue()
         assertThat(fetcherDirectory.resolve("lib").resolve("snowballr.py").exists()).isTrue()
-        assertThat(fetcherDirectory.resolve("lib").resolve("xploreapi.py").exists()).isTrue()
     }
 
     @Test
@@ -82,7 +91,7 @@ class PythonPluginFetcherManagerTest {
 
             val availableFetchers = fetcherManager.getAvailableFetchers().map { it.id }
 
-            assertThat(availableFetchers).contains("IEEEXplore", "SemanticScholar", "custom_fetcher")
+            assertThat(availableFetchers).contains("IEEEXplore", "SemanticScholar", "OpenAlex", "custom_fetcher")
             assertThat(availableFetchers).doesNotContain("README", "nested_fetcher")
         }
 
@@ -191,6 +200,58 @@ class PythonPluginFetcherManagerTest {
     }
 
     @Test
+    @Suppress("StringShouldBeRawString")
+    fun `When a fetcher returns a messily formatted paper, then it is normalized before being returned`() = runTest {
+        writeFetcher(
+            "messy_paper_fetcher",
+            """
+            import json
+            import sys
+
+            paper = [{
+                "title": "  Messy   Title  ",
+                "external_ids": [
+                    {"type": "DOI", "value": "  10.1234/messy  "},
+                    {"type": "ARXIV", "value": "   "}
+                ],
+                "abstract": "Multi\n\nline   abstract",
+                "year": 2024,
+                "publisher": "  Messy Publisher  ",
+                "publication_type": "journal",
+                "publication_name": "  Messy Publication  ",
+                "authors": [
+                    {"first_name": "  Jane  ", "last_name": "Doe"},
+                    {"first_name": "", "last_name": " "}
+                ],
+                "fetcher_metadata": {"id": "meta-1"}
+            }]
+
+            if sys.argv[1] == "query":
+                print(json.dumps(paper))
+            else:
+                print("unsupported", file=sys.stderr)
+                sys.exit(1)
+            """.trimIndent(),
+        )
+
+        val expectedNormalizedPaper = FetcherPaper(
+            title = "Messy Title",
+            externalIds = listOf(ExternalId(ExternalIdType.DOI, "10.1234/messy")),
+            abstract = "Multi line abstract",
+            year = 2024,
+            publisher = "Messy Publisher",
+            publicationType = "journal",
+            publicationName = "Messy Publication",
+            authors = listOf(Author("Jane", "Doe")),
+            fetcherMetadata = mapOf("id" to "meta-1"),
+        )
+
+        val queryResult = fetcherManager.searchPapers("messy_paper_fetcher", "query", emptyMap())
+
+        assertEquals(setOf(expectedNormalizedPaper), queryResult)
+    }
+
+    @Test
     fun `When querying papers, then payload is sent via stdin and not as CLI args`() = runTest {
         writeFetcher(
             "stdin_payload_fetcher",
@@ -254,11 +315,22 @@ class PythonPluginFetcherManagerTest {
     }
 
     @Test
-    fun `When a fetcher script is missing, then a FetcherNotFoundException is thrown`() = runTest {
-        val exception = assertThrows<FetcherNotFoundException> {
-            fetcherManager.makeTestCall("does_not_exist")
+    fun `When a fetcher script is missing, then every method throws a FetcherNotFoundException`() = runTest {
+        val exceptions = listOf(
+            assertThrows<FetcherNotFoundException> {
+                fetcherManager.makeTestCall("does_not_exist")
+            },
+            assertThrows<FetcherNotFoundException> {
+                fetcherManager.fetchForwardReferences("does_not_exist", referencePaper, emptyMap())
+            },
+            assertThrows<FetcherNotFoundException> {
+                fetcherManager.fetchBackwardReferences("does_not_exist", referencePaper, emptyMap())
+            },
+        )
+
+        assertThat(exceptions).allSatisfy { exception ->
+            assertThat(exception.message).contains("Fetcher \"does_not_exist\" not found.")
         }
-        assertThat(exception.message).contains("Fetcher \"does_not_exist\" not found.")
     }
 
     @Test
@@ -410,7 +482,7 @@ class PythonPluginFetcherManagerTest {
     @Test
     fun `When a fetcher exceeds the configured timeout, then a timeout FetcherException is thrown`() = runTest {
         val timeoutFetcherManager = PythonPluginFetcherManager(
-            createEnvReader(pluginDirectory),
+            createConfig(pluginDirectory),
             executionTimeoutMillis = 100L,
             forceKillGraceMillis = 50L,
         )
@@ -436,7 +508,7 @@ class PythonPluginFetcherManagerTest {
     @Test
     fun `When a timed out fetcher ignores SIGTERM, then it is force killed after grace period`() = runTest {
         val timeoutFetcherManager = PythonPluginFetcherManager(
-            createEnvReader(pluginDirectory),
+            createConfig(pluginDirectory),
             executionTimeoutMillis = 2_000L,
             forceKillGraceMillis = 100L,
         )
@@ -612,19 +684,10 @@ class PythonPluginFetcherManagerTest {
         return condition()
     }
 
-    private fun createEnvReader(pluginDirectory: Path): EnvReader {
+    private fun createConfig(pluginDirectory: Path): Env.Plugins.Fetcher.Python {
         val venvPython = Path.of(".venv/bin/python3").toAbsolutePath()
         val pythonExecutable = if (venvPython.exists()) venvPython.toString() else "python3"
 
-        val pluginEnv = mockk<Env.Plugins>()
-        every { pluginEnv.pluginDirectory } returns pluginDirectory
-        every { pluginEnv.pythonExecutable } returns pythonExecutable
-
-        val env = mockk<Env>()
-        every { env.plugins } returns pluginEnv
-
-        val envReader = mockk<EnvReader>()
-        every { envReader.env } returns env
-        return envReader
+        return Env.Plugins.Fetcher.Python(pluginDirectory, pythonExecutable)
     }
 }

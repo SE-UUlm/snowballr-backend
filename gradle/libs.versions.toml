@@ -1,43 +1,41 @@
 [versions]
-kotlin = "2.3.21"
+kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
 koin = "4.2.2"
-logback = "1.5.34"
-logger = "8.0.4"
-exposed = "1.3.0"
+logger = "8.0.7"
+exposed = "1.6.1"
 quartz = "2.5.2"
-junit = "6.1.1"
-hikari-cp = "7.0.2"
-postgresql = "42.7.11"
+junit = "6.1.3"
+hikari-cp = "7.1.0"
+postgresql = "42.7.14"
 dotenv = "6.5.1"
 assertj = "3.27.7"
-mockk = "1.14.11"
-arrow = "2.2.3"
+mockk = "1.14.12"
+arrow = "2.3.0.1"
 assertj-arrow-core = "2.0.0"
-detekt = "2.0.0-alpha.3"
-kotlinx-kover = "0.9.8"
+detekt = "2.0.0-alpha.8"
+kotlinx-kover = "0.9.11"
 protobuf = "0.10.0"
 grpc-kotlin = "1.5.0"
-grpc = "1.80.0"
-protobuf-kotlin = "4.34.2"
-shadow-jar = "9.4.2"
-archunit = "1.4.2"
+# Must match the grpc-java version managed by Spring Boot (spring-boot-dependencies), since gRPC artifacts must share a version
+grpc = "1.84.1"
+protobuf-kotlin = "4.36.2"
+shadow-jar = "9.6.1"
+archunit = "1.5.1"
 password4j = "1.8.4"
 jjwt = "0.13.0"
-simple-java-mail = "8.12.6"
-greenmail = "2.1.8"
-handlebars = "4.5.1"
+simple-java-mail = "9.3.9"
+greenmail = "2.1.15"
+handlebars = "4.5.8"
 testcontainers = "2.0.5"
-kotlinx-serialization-json = "1.10.0"
-nanoid = "1.0.1"
-git-versioning = "6.4.4"
-undercouch-download = "5.7.0"
-sonarqube = "7.3.0.8198"
-ben-manes-versions = "0.56.0"
-spring-boot = "4.1.0"
+kotlinx-serialization-json = "1.13.0"
+nanoid = "2.0.1"
+git-versioning = "7.0.0"
+ben-manes-versions = "0.66.0"
+spring-boot = "4.2.0"
 spring-dep-man = "1.1.7"
-springdoc = "3.0.3"
-openapi-generator = "7.14.0"
+springdoc = "3.2.1"
+openapi-generator = "7.28.0"
 
 [libraries]
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
@@ -46,7 +44,7 @@ koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core" }
 koin-test = { module = "io.insert-koin:koin-test" }
 
-logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+logback = { module = "ch.qos.logback:logback-classic" }
 kotlin-logging = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "logger" }
 
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
@@ -86,7 +84,6 @@ assertj-arrow-core = { module = "in.rcard:assertj-arrow-core", version.ref = "as
 grpc-kotlin = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpc-kotlin" }
 grpc-protobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
 grpc-services = { module = "io.grpc:grpc-services", version.ref = "grpc" }
-grpc-netty = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
 protobuf-kotlin = { module = "com.google.protobuf:protobuf-kotlin", version.ref = "protobuf-kotlin" }
 protobuf-java-util = { module = "com.google.protobuf:protobuf-java-util", version.ref = "protobuf-kotlin" }
 
@@ -103,8 +100,13 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
+# Version managed by Spring Boot. Jackson 3 (tools.jackson), since Spring Boot 4 uses Jackson 3 for the REST API
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
 spring-doc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 spring-boot-test= { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-grpc-server = { module = "org.springframework.boot:spring-boot-starter-grpc-server" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
@@ -114,9 +116,7 @@ protobuf = { id = "com.google.protobuf", version.ref = "protobuf" }
 shadow-jar = { id = "com.gradleup.shadow", version.ref = "shadow-jar" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 git-versioning = { id = "me.qoomon.git-versioning", version.ref = "git-versioning" }
-undercouch-download = { id = "de.undercouch.download", version.ref = "undercouch-download" }
-sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
-ben-manes-versions = { id = "com.github.ben-manes.versions", version.ref = "ben-manes-versions" }
+ben-manes-versions = { id = "io.github.ben-manes.versions", version.ref = "ben-manes-versions" }
 spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 spring-framework-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 spring-dep-management = { id = "io.spring.dependency-management", version.ref = "spring-dep-man" }

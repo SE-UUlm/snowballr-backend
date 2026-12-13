@@ -40,12 +40,16 @@ import se.uulm.snowballr.backend.mail.EmailManager
 import se.uulm.snowballr.backend.mail.IEmailManager
 import se.uulm.snowballr.backend.mailServiceDeps
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
+import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.email.EmailData
 import se.uulm.snowballr.backend.model.incoming.paper.CreatePaperRequest
+import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
 import se.uulm.snowballr.backend.model.outgoing.paper.PaperResponse
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
+import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
 import se.uulm.snowballr.backend.repository.RepositoryHelper
 import se.uulm.snowballr.backend.repositoryLayerDeps
 import se.uulm.snowballr.backend.service.IAuthenticationService
@@ -100,6 +104,8 @@ open class IntegrationTest : KoinTest {
         every { envReaderMock.env.encryption } returns Env.Encryption(privateKeyBase64, publicKeyBase64)
         // Mock Env.Lifetime since it's used by the InvitationService
         every { envReaderMock.env.lifetime } returns Env.Lifetime(30, 7, 1)
+        // Mock registration auto-verify since it's read by UserService.register
+        every { envReaderMock.env.miscellaneous.registrationAutoVerifyEnabled } returns false
 
         // Test database
         single<IDatabase> { db }
@@ -239,13 +245,16 @@ open class IntegrationTest : KoinTest {
     /**
      * Runs code as another user. This enables making requests as another user to test external events.
      *
+     * @param T The return value of [block] that is returned by this function.
      * @param userId The ID of the user that should execute the requests in [block].
      * @param block The code that is executed on behalf of the user with the passed [userId].
+     * @return The result of [block].
      */
-    protected suspend fun actAsUser(userId: UUID, block: suspend () -> Unit) {
+    protected suspend fun <T> actAsUser(userId: UUID, block: suspend () -> T): T {
         RequestContext.current().userId = userId
-        block()
+        val result = block()
         RequestContext.current().userId = testUserId
+        return result
     }
 
     private suspend fun inviteHelper(
@@ -271,4 +280,21 @@ open class IntegrationTest : KoinTest {
      */
     protected suspend fun addToProject(project: ProjectResponse, paper: PaperResponse) =
         projectPaperService.addPaperToProject(project.id, paper.id, 0)
+
+    protected suspend fun setupProjectAndPaperForReview(): Pair<ProjectResponse, ProjectPaperResponse> {
+        var project = projectService.createProject(CreateProjectRequest(name = "Review Test Project"))
+        val paper = createPaper()
+        val projectPaper = projectPaperService.addPaperToProject(project.id, paper.id, 0)
+
+        val modifiedProject = project.copy(
+            settings = project.settings.copy(
+                reviewDecisionMatrix = project.settings.reviewDecisionMatrix.copy(numberOfReviewers = 1),
+            ),
+        )
+        val projectUpdate = UpdateProjectRequest.fromProjectResponse(modifiedProject)
+
+        project = projectService.updateProject(projectUpdate, setOf(ProjectField.NUMBER_OF_REVIEWERS))
+
+        return project to projectPaper
+    }
 }

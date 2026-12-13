@@ -12,7 +12,573 @@
         }
     ],
     "paths": {
-        "/projects": {
+        "/api/v1/users/{userId}": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getUser",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUser",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserProfileRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/{userId}/role": {
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUserRole",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/settings": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getUserSettings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettingsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "updateUserSettings",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserSettingsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettingsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/reading-list/{paperId}": {
+            "get": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "isPaperOnReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadingListStatusResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "addPaperToReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "removePaperFromReadingList",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}": {
+            "get": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "getProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "updateProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectDataRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "deleteProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/settings": {
+            "put": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "updateProjectSettings",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectSettingRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/members/{userId}/role": {
+            "put": {
+                "tags": [
+                    "project-member-controller"
+                ],
+                "operationId": "updateProjectMemberRole",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateMemberRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/papers/{paperId}": {
+            "get": {
+                "tags": [
+                    "paper-controller"
+                ],
+                "operationId": "getPaperById",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "paper-controller"
+                ],
+                "operationId": "updatePaper",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePaperRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/criteria/{criterionId}": {
+            "put": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "updateCriterion",
+                "parameters": [
+                    {
+                        "name": "criterionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCriterionRequestBody"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "deleteCriterion",
+                "parameters": [
+                    {
+                        "name": "criterionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/users": {
+            "post": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "register",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects": {
             "get": {
                 "tags": [
                     "projects-controller"
@@ -26,7 +592,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/Project"
+                                        "$ref": "#/components/schemas/ProjectResponse"
                                     }
                                 }
                             }
@@ -50,12 +616,12 @@
                     "required": true
                 },
                 "responses": {
-                    "200": {
-                        "description": "OK",
+                    "201": {
+                        "description": "Created",
                         "content": {
                             "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Project"
+                                    "$ref": "#/components/schemas/ProjectResponse"
                                 }
                             }
                         }
@@ -63,15 +629,15 @@
                 }
             }
         },
-        "/projects/{id}": {
+        "/api/v1/projects/{projectId}/papers": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-paper-controller"
                 ],
-                "operationId": "getProject",
+                "operationId": "getAllProjectPapersForProject",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "projectId",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -86,7 +652,771 @@
                         "content": {
                             "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Project"
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectPaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "addPaperToProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddPaperToProjectRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/reviews": {
+            "post": {
+                "tags": [
+                    "review-controller"
+                ],
+                "operationId": "createReview",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateReviewRequestBody"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/invitations": {
+            "get": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "getPendingInvitationsForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InvitationResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "inviteUserToProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InviteUserRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/papers": {
+            "post": {
+                "tags": [
+                    "paper-controller"
+                ],
+                "operationId": "createPaper",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePaperRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invitations/accept": {
+            "post": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "acceptProjectInvitation",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptInvitationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/criteria": {
+            "post": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "createCriterion",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCriterionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/verify-email": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "verifyEmail",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyEmailRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/renew": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "renewSession",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/logout": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "logout",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/login": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/change-password": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "changePassword",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePasswordRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getCurrentUser",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/reading-list": {
+            "get": {
+                "tags": [
+                    "reading-list-controller"
+                ],
+                "operationId": "getReadingList",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/invite-candidates": {
+            "get": {
+                "tags": [
+                    "users-controller"
+                ],
+                "operationId": "getInviteCandidates",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UserResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/stages/{stage}/decision-statistics": {
+            "get": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "getDecisionStatisticsForStage",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "stage",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectDecisionStatistics"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/previous": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getPreviousPaper",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/next": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getNextPaper",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/{paperId}/next-to-review": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getNextPaperToReview",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers/by-relative-id/{relativeId}": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getProjectPaperByRelativeId",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "relativeId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectPaperResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/papers-to-review": {
+            "get": {
+                "tags": [
+                    "project-paper-controller"
+                ],
+                "operationId": "getPapersToReviewForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectPaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/paper-candidates/local": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "searchLocalProjectPaperCandidates",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/paper-candidates/fetcher": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "searchFetcherProjectPaperCandidates",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FetcherPaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/members": {
+            "get": {
+                "tags": [
+                    "project-member-controller"
+                ],
+                "operationId": "getProjectMembers",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectMemberResponse"
+                                    }
                                 }
                             }
                         }
@@ -95,12 +1425,88 @@
             },
             "delete": {
                 "tags": [
-                    "projects-controller"
+                    "project-member-controller"
                 ],
-                "operationId": "deleteProject",
+                "operationId": "removeProjectMember",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RemoveProjectMemberRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/invite-candidates": {
+            "get": {
+                "tags": [
+                    "invitation-controller"
+                ],
+                "operationId": "getInviteCandidatesForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UserResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/information": {
+            "get": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "getProjectInformation",
+                "parameters": [
+                    {
+                        "name": "projectId",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -111,7 +1517,235 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectInformation"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{projectId}/criteria": {
+            "get": {
+                "tags": [
+                    "criterion-controller"
+                ],
+                "operationId": "getAllCriteriaForProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CriterionResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/papers/{paperId}/forward-references": {
+            "get": {
+                "tags": [
+                    "paper-controller"
+                ],
+                "operationId": "getForwardReferencedPapers",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/papers/{paperId}/backward-references": {
+            "get": {
+                "tags": [
+                    "paper-controller"
+                ],
+                "operationId": "getBackwardReferencedPapers",
+                "parameters": [
+                    {
+                        "name": "paperId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PaperResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/fetchers": {
+            "get": {
+                "tags": [
+                    "fetcher-controller"
+                ],
+                "operationId": "getAvailableFetchers",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FetcherInformationWithId"
+                                    },
+                                    "uniqueItems": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/export/projects/{projectId}": {
+            "get": {
+                "tags": [
+                    "export-controller"
+                ],
+                "operationId": "exportProject",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "JSON"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "byte"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/export/formats": {
+            "get": {
+                "tags": [
+                    "export-controller"
+                ],
+                "operationId": "getAvailableExportFormats",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "JSON"
+                                        ]
+                                    },
+                                    "uniqueItems": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/status": {
+            "get": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "getAuthStatus",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "UNAUTHENTICATED",
+                                        "ACCESS_TOKEN_EXPIRED",
+                                        "AUTHENTICATED"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -119,13 +1753,67 @@
     },
     "components": {
         "schemas": {
-            "CreateProjectRequest": {
+            "UpdateUserProfileRequest": {
                 "type": "object",
                 "properties": {
-                    "name": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
                         "type": "string"
                     }
-                }
+                },
+                "required": [
+                    "firstName",
+                    "lastName"
+                ]
+            },
+            "UserResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "id",
+                    "lastName",
+                    "role"
+                ]
+            },
+            "UpdateUserRoleRequest": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    }
+                },
+                "required": [
+                    "role"
+                ]
             },
             "DecisionMatrixPattern": {
                 "type": "object",
@@ -145,7 +1833,11 @@
                             "$ref": "#/components/schemas/DecisionMatrixPatternEntry"
                         }
                     }
-                }
+                },
+                "required": [
+                    "decision",
+                    "entries"
+                ]
             },
             "DecisionMatrixPatternEntry": {
                 "type": "object",
@@ -162,9 +1854,199 @@
                         "type": "integer",
                         "format": "int32"
                     }
-                }
+                },
+                "required": [
+                    "count",
+                    "decision"
+                ]
             },
-            "Project": {
+            "ReviewDecisionMatrix": {
+                "type": "object",
+                "properties": {
+                    "numberOfReviewers": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "patterns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DecisionMatrixPattern"
+                        }
+                    }
+                },
+                "required": [
+                    "numberOfReviewers",
+                    "patterns"
+                ]
+            },
+            "UpdateUserSettingsRequest": {
+                "type": "object",
+                "properties": {
+                    "areHotkeysShown": {
+                        "type": "boolean"
+                    },
+                    "isReviewModeEnabled": {
+                        "type": "boolean"
+                    },
+                    "similarityThreshold": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
+                    },
+                    "fetchers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "snowballingType": {
+                        "type": "string",
+                        "enum": [
+                            "FORWARD",
+                            "BACKWARD",
+                            "BOTH"
+                        ]
+                    },
+                    "reviewMaybeAllowed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "fetchers",
+                    "isReviewModeEnabled",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
+            },
+            "CriterionResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tag": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
+                        ]
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "id",
+                    "name",
+                    "tag"
+                ]
+            },
+            "ProjectSettingsResponse": {
+                "type": "object",
+                "properties": {
+                    "similarityThreshold": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "snowballingType": {
+                        "type": "string",
+                        "enum": [
+                            "FORWARD",
+                            "BACKWARD",
+                            "BOTH"
+                        ]
+                    },
+                    "reviewMaybeAllowed": {
+                        "type": "boolean"
+                    },
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
+                    },
+                    "fetchers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "fetchers",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
+            },
+            "UserSettingsResponse": {
+                "type": "object",
+                "properties": {
+                    "settings": {
+                        "$ref": "#/components/schemas/UserSettingsValuesResponse"
+                    },
+                    "criteria": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CriterionResponse"
+                        }
+                    }
+                },
+                "required": [
+                    "criteria",
+                    "settings"
+                ]
+            },
+            "UserSettingsValuesResponse": {
+                "type": "object",
+                "properties": {
+                    "areHotkeysShown": {
+                        "type": "boolean"
+                    },
+                    "isReviewModeEnabled": {
+                        "type": "boolean"
+                    },
+                    "defaultProjectSettings": {
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
+                    }
+                },
+                "required": [
+                    "areHotkeysShown",
+                    "defaultProjectSettings",
+                    "isReviewModeEnabled"
+                ]
+            },
+            "UpdateProjectDataRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "ProjectResponse": {
                 "type": "object",
                 "properties": {
                     "id": {
@@ -192,6 +2074,27 @@
                         "type": "integer",
                         "format": "int32"
                     },
+                    "settings": {
+                        "$ref": "#/components/schemas/ProjectSettingsResponse"
+                    },
+                    "currentStageStartedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "currentStage",
+                    "currentStageStartedAt",
+                    "id",
+                    "maxStage",
+                    "name",
+                    "settings",
+                    "status"
+                ]
+            },
+            "UpdateProjectSettingRequest": {
+                "type": "object",
+                "properties": {
                     "similarityThreshold": {
                         "type": "number",
                         "format": "float"
@@ -207,9 +2110,6 @@
                     "reviewMaybeAllowed": {
                         "type": "boolean"
                     },
-                    "reviewDecisionMatrix": {
-                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
-                    },
                     "fetchers": {
                         "type": "object",
                         "additionalProperties": {
@@ -219,26 +2119,815 @@
                             }
                         }
                     },
-                    "currentStageStartedAt": {
-                        "type": "string",
-                        "format": "date-time"
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
                     }
-                }
+                },
+                "required": [
+                    "fetchers",
+                    "reviewDecisionMatrix",
+                    "reviewMaybeAllowed",
+                    "similarityThreshold",
+                    "snowballingType"
+                ]
             },
-            "ReviewDecisionMatrix": {
+            "UpdateMemberRoleRequest": {
                 "type": "object",
                 "properties": {
-                    "numberOfReviewers": {
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    }
+                },
+                "required": [
+                    "role"
+                ]
+            },
+            "Author": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "firstName",
+                    "lastName"
+                ]
+            },
+            "ExternalId": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "DOI",
+                            "ARXIV",
+                            "MAG",
+                            "ACL",
+                            "PUB_MED",
+                            "MEDLINE",
+                            "PUB_MED_CENTRAL",
+                            "DBLP",
+                            "SEMANTIC_SCHOLAR",
+                            "OPEN_ALEX",
+                            "IEEE_XPLORE"
+                        ]
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "value"
+                ]
+            },
+            "UpdatePaperRequest": {
+                "type": "object",
+                "properties": {
+                    "paperId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
                         "type": "integer",
                         "format": "int32"
                     },
-                    "patterns": {
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/DecisionMatrixPattern"
+                            "$ref": "#/components/schemas/Author"
                         }
                     }
-                }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "externalIds",
+                    "paperId",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
+            "PaperResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "backwardReferencedIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "backwardReferencedIds",
+                    "externalIds",
+                    "id",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
+            "UpdateCriterionRequestBody": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
+                        ]
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "name",
+                    "tag"
+                ]
+            },
+            "RegisterRequest": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "lastName",
+                    "password"
+                ]
+            },
+            "CreateProjectRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "AddPaperToProjectRequest": {
+                "type": "object",
+                "properties": {
+                    "paperId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "stage": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "required": [
+                    "paperId",
+                    "stage"
+                ]
+            },
+            "ProjectPaperResponse": {
+                "type": "object",
+                "properties": {
+                    "stage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "UNREVIEWED",
+                            "IN_REVIEW",
+                            "DECLINED",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "projectId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "localPaperId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "paper": {
+                        "$ref": "#/components/schemas/PaperResponse"
+                    },
+                    "reviews": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewResponse"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "localPaperId",
+                    "paper",
+                    "projectId",
+                    "reviews",
+                    "stage"
+                ]
+            },
+            "ReviewResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "DECLINED",
+                            "MAYBE",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "selectedCriteriaIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "id",
+                    "selectedCriteriaIds",
+                    "userId"
+                ]
+            },
+            "CreateReviewRequestBody": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "DECLINED",
+                            "MAYBE",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "selectedCriteriaIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "selectedCriteriaIds"
+                ]
+            },
+            "InviteUserRequest": {
+                "type": "object",
+                "properties": {
+                    "userEmail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "userEmail"
+                ]
+            },
+            "CreatePaperRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "fetcherMetadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "externalIds",
+                    "fetcherMetadata",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
+            "AcceptInvitationRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "CreateCriterionRequest": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "INCLUSION",
+                            "EXCLUSION",
+                            "HARD_EXCLUSION"
+                        ]
+                    },
+                    "projectId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "name",
+                    "tag"
+                ]
+            },
+            "VerifyEmailRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "LoginRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "ChangePasswordRequest": {
+                "type": "object",
+                "properties": {
+                    "oldPassword": {
+                        "type": "string"
+                    },
+                    "newPassword": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "newPassword",
+                    "oldPassword"
+                ]
+            },
+            "ReadingListStatusResponse": {
+                "type": "object",
+                "properties": {
+                    "isOnReadingList": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "isOnReadingList"
+                ]
+            },
+            "ProjectDecisionCount": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "UNREVIEWED",
+                            "IN_REVIEW",
+                            "DECLINED",
+                            "ACCEPTED"
+                        ]
+                    },
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "required": [
+                    "count",
+                    "decision"
+                ]
+            },
+            "ProjectDecisionStatistics": {
+                "type": "object",
+                "properties": {
+                    "statistics": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProjectDecisionCount"
+                        }
+                    }
+                },
+                "required": [
+                    "statistics"
+                ]
+            },
+            "FetcherPaperResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "externalIds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExternalId"
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "abstract": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "publicationName": {
+                        "type": "string"
+                    },
+                    "publicationType": {
+                        "type": "string"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "fetcherMetadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "backwardReferencedIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "abstract",
+                    "authors",
+                    "backwardReferencedIds",
+                    "externalIds",
+                    "fetcherMetadata",
+                    "publicationName",
+                    "publicationType",
+                    "publisher",
+                    "title",
+                    "year"
+                ]
+            },
+            "ProjectMemberResponse": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/UserResponse"
+                    }
+                },
+                "required": [
+                    "role",
+                    "user"
+                ]
+            },
+            "InvitationResponse": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "DEFAULT",
+                            "ADMIN"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ACTIVE_UNCONFIRMED",
+                            "ACTIVE",
+                            "DELETED",
+                            "CLEARED"
+                        ]
+                    }
+                },
+                "required": [
+                    "email",
+                    "firstName",
+                    "lastName",
+                    "role",
+                    "status"
+                ]
+            },
+            "ProjectInformation": {
+                "type": "object",
+                "properties": {
+                    "progress": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "creationDate": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "lastStageStarted": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "creationDate",
+                    "lastStageStarted",
+                    "progress"
+                ]
+            },
+            "FetcherInformation": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Link"
+                        }
+                    },
+                    "optionsSchema": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/FetcherOptionsSchema"
+                        }
+                    }
+                },
+                "required": [
+                    "description",
+                    "links",
+                    "name",
+                    "optionsSchema"
+                ]
+            },
+            "FetcherInformationWithId": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "information": {
+                        "$ref": "#/components/schemas/FetcherInformation"
+                    }
+                },
+                "required": [
+                    "id",
+                    "information"
+                ]
+            },
+            "FetcherOptionsSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "isRequired": {
+                        "type": "boolean"
+                    },
+                    "isSecret": {
+                        "type": "boolean"
+                    },
+                    "defaultValue": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "description",
+                    "isRequired",
+                    "isSecret",
+                    "name"
+                ]
+            },
+            "Link": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "url"
+                ]
+            },
+            "RemoveProjectMemberRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email"
+                ]
             }
         }
     }

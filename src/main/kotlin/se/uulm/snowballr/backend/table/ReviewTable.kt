@@ -14,9 +14,16 @@ import java.time.OffsetDateTime
  *
  * Columns:
  * - [projectPaperId]: Foreign key referencing the [ProjectPaperTable], representing the project paper being reviewed.
- * - [userId]: Foreign key referencing the user, with cascade delete and nullify on update, representing the reviewer.
+ * - [userId]: Foreign key referencing the user table, representing the reviewer.
+ * - [decision]: Represents the decision of the review as an enumeration value from [ReviewDecision].
  * - [createdAt]: Represents the timestamp of when the review was created as an [OffsetDateTime].
  * - [modifiedAt]: Represents the timestamp of when the review was last modified as an [OffsetDateTime].
+ *
+ * Primary Key:
+ * - UUID primary key `id`.
+ *
+ * Unique Constraints:
+ * - The combination of [projectPaperId] and [userId] is unique, so a user can review a project paper only once.
  */
 object ReviewTable : UUIDTable("review") {
     /**
@@ -50,10 +57,14 @@ object ReviewTable : UUIDTable("review") {
 
 /**
  * Creates a [Review] from this [ResultRow].
+ *
+ * The row must come from [ReviewTable] joined with [ProjectPaperTable], since the project and paper ID of the review
+ * are read from the joined project paper.
  */
 fun ResultRow.toReview() = Review(
     id = this[ReviewTable.id].value,
-    projectPaperId = this[ReviewTable.projectPaperId].value,
+    projectId = this[ProjectPaperTable.projectId].value,
+    paperId = this[ProjectPaperTable.paperId].value,
     userId = this[ReviewTable.userId].value,
     decision = this[ReviewTable.decision],
     createdAt = this[ReviewTable.createdAt],

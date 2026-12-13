@@ -11,23 +11,23 @@ data class UpdateProjectSettingRequest(
     val snowballingType: SnowballingType,
     val reviewMaybeAllowed: Boolean,
     val fetchers: FetcherMap,
-    val decisionMatrix: ReviewDecisionMatrix,
+    val reviewDecisionMatrix: ReviewDecisionMatrix,
 ) {
     companion object {
         fun fromProject(project: Project) = UpdateProjectSettingRequest(
-            similarityThreshold = project.similarityThreshold,
-            snowballingType = project.snowballingType,
-            reviewMaybeAllowed = project.reviewMaybeAllowed,
-            fetchers = project.fetchers,
-            decisionMatrix = project.reviewDecisionMatrix,
+            similarityThreshold = project.settings.similarityThreshold,
+            snowballingType = project.settings.snowballingType,
+            reviewMaybeAllowed = project.settings.reviewMaybeAllowed,
+            fetchers = project.settings.fetchers,
+            reviewDecisionMatrix = project.settings.reviewDecisionMatrix,
         )
 
         fun fromProjectResponse(project: ProjectResponse) = UpdateProjectSettingRequest(
-            similarityThreshold = project.similarityThreshold,
-            snowballingType = project.snowballingType,
-            reviewMaybeAllowed = project.reviewMaybeAllowed,
-            fetchers = project.fetchers,
-            decisionMatrix = project.reviewDecisionMatrix,
+            similarityThreshold = project.settings.similarityThreshold,
+            snowballingType = project.settings.snowballingType,
+            reviewMaybeAllowed = project.settings.reviewMaybeAllowed,
+            fetchers = project.settings.fetchers,
+            reviewDecisionMatrix = project.settings.reviewDecisionMatrix,
         )
     }
 }

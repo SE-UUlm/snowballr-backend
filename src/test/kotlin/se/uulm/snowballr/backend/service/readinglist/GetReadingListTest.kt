@@ -17,8 +17,8 @@ class GetReadingListTest : ReadingListServiceTest() {
             val paper2 = DataBuilder.createExamplePaper()
 
             mockCurrentUser(user)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper2.id) } returns listOf(paper1.id)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper1.id) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper2.id) } returns listOf(paper1.id)
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper1.id) } returns emptyList()
             coEvery { readingListRepoMock.getAllReadingListEntries(user.id) } returns listOf(paper1, paper2)
 
             assertThat(service.getReadingList()).containsExactlyInAnyOrder(
@@ -39,6 +39,6 @@ class GetReadingListTest : ReadingListServiceTest() {
 
         assertThat(papers).isEmpty()
         coVerify(exactly = 1) { readingListRepoMock.getAllReadingListEntries(user.id) }
-        coVerify(exactly = 0) { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(any()) }
+        coVerify(exactly = 0) { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(any()) }
     }
 }

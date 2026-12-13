@@ -3,7 +3,7 @@ package se.uulm.snowballr.backend.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.export.ProjectExportManager
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.dto.projectpaper.toProjectPaperFull
 import se.uulm.snowballr.backend.model.export.ExportFormat
 import se.uulm.snowballr.backend.model.export.FileExport
@@ -62,12 +62,10 @@ class ExportService(
 
             val project = projectRepo.getProjectById(projectId).getOrThrow()
             val projectMembers = projectMemberRepo.getProjectMembersWithUsers(projectId)
+            val reviewsByPaperId = reviewRepo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+                .groupBy { it.review.paperId }
             val projectPapers = projectPaperRepo.getAllProjectPapersWithPapers(projectId)
-                .map {
-                    val reviewsWithSelectedCriteriaIds =
-                        reviewRepo.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(it.projectPaper.id)
-                    it.toProjectPaperFull(reviewsWithSelectedCriteriaIds)
-                }
+                .map { it.toProjectPaperFull(reviewsByPaperId[it.projectPaper.paperId].orEmpty()) }
             val projectCriteria = criterionRepo.getAllProjectCriteria(projectId)
 
             val export =

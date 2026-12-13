@@ -21,7 +21,7 @@ class CreatePaperTest : PaperServiceTest() {
 
         coEvery { paperRepoMock.doesPaperExistByExternalIds(request.externalIds) } returns false
         coEvery { paperRepoMock.createPaper(request) } returns paper
-        coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paper.id) } returns emptyList()
 
         val result = service.createPaper(request)
 
@@ -45,9 +45,24 @@ class CreatePaperTest : PaperServiceTest() {
             val request = CreatePaperRequest.fromPaper(DataBuilder.createExamplePaper(externalIds = emptyList()))
 
             coEvery { paperRepoMock.createPaper(request) } returns DataBuilder.createExamplePaper(id = paperId)
-            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+            coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
 
             service.createPaper(request)
             coVerify(exactly = 0) { paperRepoMock.doesPaperExistByExternalIds(request.externalIds) }
         }
+
+    @Test
+    fun `When a paper is created with messily formatted data, then the normalized data is persisted`() = runTest {
+        val paperId = UUID.randomUUID()
+        val paper = DataBuilder.createExamplePaper(title = "  Messy   Title  ", externalIds = emptyList())
+        val request = CreatePaperRequest.fromPaper(paper)
+        val normalizedRequest = request.copy(title = "Messy Title")
+
+        coEvery { paperRepoMock.createPaper(normalizedRequest) } returns DataBuilder.createExamplePaper(id = paperId)
+        coEvery { citationRepoMock.getBackwardReferencedPaperIdsOfPaperById(paperId) } returns emptyList()
+
+        service.createPaper(request)
+
+        coVerify(exactly = 1) { paperRepoMock.createPaper(normalizedRequest) }
+    }
 }

@@ -5,7 +5,7 @@ import se.uulm.snowballr.backend.auth.IJwtManager
 import se.uulm.snowballr.backend.auth.PasswordUtils
 import se.uulm.snowballr.backend.auth.setAuthCookies
 import se.uulm.snowballr.backend.context.RequestContext
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
@@ -16,7 +16,6 @@ import se.uulm.snowballr.backend.model.exception.invalidargument.IncorrectOldPas
 import se.uulm.snowballr.backend.model.exception.notfound.VerificationTokenNotFoundException
 import se.uulm.snowballr.backend.model.incoming.authentication.ChangePasswordRequest
 import se.uulm.snowballr.backend.model.incoming.authentication.LoginRequest
-import se.uulm.snowballr.backend.model.incoming.user.UpdateUserRequest
 import se.uulm.snowballr.backend.repository.IUserTableRepo
 import se.uulm.snowballr.backend.repository.IVerificationTokenTableRepo
 import java.time.OffsetDateTime
@@ -75,17 +74,15 @@ class AuthenticationService(
         // Check whether the user exists
         val user = repo.getUserById(verificationToken.userId).getOrThrow()
 
+        if (user.status != UserStatus.ACTIVE_UNCONFIRMED) {
+            logger.debug { "Email verification failed: user ${user.id} has status ${user.status}" }
+            verificationTokenRepo.deleteVerificationToken(token)
+            throw VerificationTokenNotFoundException()
+        }
+
         // Update the user's status to active
         val updatedUser = user.copy(status = UserStatus.ACTIVE)
-        val userUpdate = UpdateUserRequest(
-            userId = updatedUser.id,
-            firstName = updatedUser.firstName,
-            lastName = updatedUser.lastName,
-            email = updatedUser.email,
-            role = updatedUser.role,
-            status = updatedUser.status,
-        )
-        repo.updateUser(userUpdate, setOf(UserField.STATUS))
+        repo.updateUser(updatedUser, setOf(UserField.STATUS))
 
         // Remove the verification token after successful verification
         verificationTokenRepo.deleteVerificationToken(token)

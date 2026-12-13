@@ -3,7 +3,7 @@ package se.uulm.snowballr.backend.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.access.IProjectPaperAccessChecker
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.PaperNavigationDirection
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.dto.project.Project
@@ -15,7 +15,6 @@ import se.uulm.snowballr.backend.model.dto.projectpaper.toProjectPaperResponses
 import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.exception.UnauthorizedException
-import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateProjectPaperException
 import se.uulm.snowballr.backend.model.exception.invalidargument.InvalidUUIDException
 import se.uulm.snowballr.backend.model.exception.invalidargument.StageOutOfRangeException
 import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
@@ -32,9 +31,9 @@ private val logger = KotlinLogging.logger {}
 
 interface IProjectPaperService {
     /**
-     * Service implementation of [SnowballRService.getProjectPaperById].
+     * Service implementation of [SnowballRService.getProjectPaper].
      */
-    suspend fun getProjectPaperById(projectPaperId: UUID): ProjectPaperResponse
+    suspend fun getProjectPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse
 
     /**
      * Service implementation of [SnowballRService.getProjectPaperByRelativeId].
@@ -59,21 +58,21 @@ interface IProjectPaperService {
     /**
      * Service implementation of [SnowballRService.getNextPaper].
      */
-    suspend fun getNextPaper(projectPaperId: UUID): ProjectPaperResponse
+    suspend fun getNextPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse
 
     /**
      * Service implementation of [SnowballRService.getPreviousPaper].
      */
-    suspend fun getPreviousPaper(projectPaperId: UUID): ProjectPaperResponse
+    suspend fun getPreviousPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse
 
     /**
      * Service implementation of [SnowballRService.getNextPaperToReview].
      */
-    suspend fun getNextPaperToReview(projectPaperId: UUID): ProjectPaperResponse
+    suspend fun getNextPaperToReview(projectId: UUID, paperId: UUID): ProjectPaperResponse
 }
 
 private typealias ProjectPaperFilter =
-    (suspend (ProjectPaperWithPaper, Map<ProjectPaper, List<ReviewResponse>>, UUID) -> Boolean)
+    (suspend (ProjectPaperWithPaper, Map<UUID, List<ReviewResponse>>, UUID) -> Boolean)
 
 /**
  * The [ProjectPaperService] class handles operations related to project papers by implementing the
@@ -103,11 +102,11 @@ class ProjectPaperService(
     private val accessChecker: IProjectPaperAccessChecker,
     private val projectAccessChecker: IProjectAccessChecker,
 ) : IProjectPaperService {
-    override suspend fun getProjectPaperById(projectPaperId: UUID): ProjectPaperResponse =
+    override suspend fun getProjectPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse =
         withUser(userRepo) { currentUser ->
-            val projectPaper = repo.getProjectPaperById(projectPaperId).getOrThrow()
+            projectAccessChecker.isAllowedToReadProject(currentUser, projectId)
 
-            projectAccessChecker.isAllowedToReadProject(currentUser, projectPaper.projectId)
+            val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
 
             projectPaper.toProjectPaperResponse()
         }
@@ -125,9 +124,9 @@ class ProjectPaperService(
         getProjectPapers(projectId)
 
     override suspend fun getPapersToReviewForProject(projectId: UUID): List<ProjectPaperResponse> {
-        val predicate: (ProjectPaperWithPaper, Map<ProjectPaper, List<ReviewResponse>>, UUID) -> Boolean =
-            { projectPaper, projectPaperReviewsMap, currentUserId ->
-                val isAlreadyReviewedByCurrentUser = projectPaperReviewsMap[projectPaper.projectPaper]
+        val predicate: (ProjectPaperWithPaper, Map<UUID, List<ReviewResponse>>, UUID) -> Boolean =
+            { projectPaper, reviewsByPaperId, currentUserId ->
+                val isAlreadyReviewedByCurrentUser = reviewsByPaperId[projectPaper.projectPaper.paperId]
                     ?.any { review -> review.userId == currentUserId } == true
 
                 !isAlreadyReviewedByCurrentUser && projectPaper.hasNoFinalDecision()
@@ -140,34 +139,41 @@ class ProjectPaperService(
             val projectResult = projectRepo.getProjectById(projectId)
             accessChecker.isAllowedToAddPaperToProject(currentUser, projectId, projectResult)
             val project = projectResult.getOrThrow()
-
             val paper = paperRepo.getPaperById(paperId).getOrThrow()
-            if (repo.doesProjectPaperExist(projectId, paperId)) {
-                throw DuplicateProjectPaperException(projectId, paperId)
-            }
 
             if (stage !in 0..project.maxStage) {
                 throw StageOutOfRangeException(stage, project.maxStage)
             }
 
-            val projectPaper = repo.addPaperToProject(projectId, paperId, stage, currentUser.id)
-            logger.info { "Paper $paperId added to project $projectId as ${projectPaper.id} in stage $stage" }
+            val added = repo.addPapersToProject(projectId, setOf(paperId), stage, currentUser.id).firstOrNull()
+            val result = if (added == null) {
+                val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
+                logger.debug {
+                    "Paper $paperId already exists in project $projectId as local paper ${projectPaper.localPaperId} " +
+                        "in stage ${projectPaper.stage}"
+                }
+                projectPaper
+            } else {
+                logger.info {
+                    "Paper $paperId added to project $projectId as local paper ${added.localPaperId} in stage $stage"
+                }
+                added
+            }
 
-            projectPaper.toProjectPaperResponse(paper)
+            result.toProjectPaperResponse(paper)
         }
 
-    override suspend fun getNextPaper(projectPaperId: UUID): ProjectPaperResponse =
-        getAdjacentPaper(projectPaperId, PaperNavigationDirection.NEXT)
+    override suspend fun getNextPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse =
+        getAdjacentPaper(projectId, paperId, PaperNavigationDirection.NEXT)
 
-    override suspend fun getPreviousPaper(projectPaperId: UUID): ProjectPaperResponse =
-        getAdjacentPaper(projectPaperId, PaperNavigationDirection.PREVIOUS)
+    override suspend fun getPreviousPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse =
+        getAdjacentPaper(projectId, paperId, PaperNavigationDirection.PREVIOUS)
 
-    override suspend fun getNextPaperToReview(projectPaperId: UUID): ProjectPaperResponse =
+    override suspend fun getNextPaperToReview(projectId: UUID, paperId: UUID): ProjectPaperResponse =
         withUser(userRepo) { currentUser ->
-            val projectPaper = repo.getProjectPaperById(projectPaperId).getOrThrow()
-            val projectId = projectPaper.projectId
-
             projectAccessChecker.isAllowedToReadProject(currentUser, projectId)
+
+            val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
 
             val projectPapers =
                 repo.getSubsequentProjectPapers(projectId, projectPaper.localPaperId, projectPaper.stage)
@@ -196,13 +202,13 @@ class ProjectPaperService(
         val paper = associatedPaper ?: paperRepo.getPaperById(paperId).getOrThrow()
         val paperResponse = paper.toPaperResponse(citationTableRepo)
 
-        val reviews = reviewTableRepo.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(id)
+        val reviews = reviewTableRepo.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectId, paperId)
             .map { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) }
 
         return ProjectPaperResponse(
-            id = this.id,
             stage = this.stage,
             decision = this.decision,
+            projectId = this.projectId,
             localPaperId = this.localPaperId,
             paper = paperResponse,
             reviews = reviews,
@@ -228,29 +234,25 @@ class ProjectPaperService(
         projectAccessChecker.isAllowedToReadProject(currentUser, projectId)
 
         var projectPapersWithPapers = repo.getAllProjectPapersWithPapers(projectId)
-        val paperBackwardReferencesMap = mutableMapOf<Paper, List<UUID>>()
-        val projectPaperReviewsMap = mutableMapOf<ProjectPaper, List<ReviewResponse>>()
-
-        for (projectPaper in projectPapersWithPapers) {
-            val paper = projectPaper.paper
-            paperBackwardReferencesMap[paper] = citationTableRepo.getBackwardsReferencedPaperIdsOfPaperById(paper.id)
-            projectPaperReviewsMap[projectPaper.projectPaper] = reviewTableRepo
-                .getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaper.projectPaper.id)
-                .map { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) }
-        }
+        val backwardReferencesByPaperId = citationTableRepo.getBackwardsReferencedPaperIdsOfProjectPapers(projectId)
+        val reviewsByPaperId = reviewTableRepo.getAllReviewsWithSelectedCriteriaIdsForProject(projectId)
+            .groupBy(
+                keySelector = { it.review.paperId },
+                valueTransform = { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) },
+            )
 
         projectPapersWithPapers = predicate?.let { pred ->
-            projectPapersWithPapers.filter { pred(it, projectPaperReviewsMap, currentUser.id) }
+            projectPapersWithPapers.filter { pred(it, reviewsByPaperId, currentUser.id) }
         } ?: projectPapersWithPapers
 
-        projectPapersWithPapers.toProjectPaperResponses(paperBackwardReferencesMap, projectPaperReviewsMap)
+        projectPapersWithPapers.toProjectPaperResponses(backwardReferencesByPaperId, reviewsByPaperId)
     }
 
     /**
-     * Retrieves the following project paper based on the provided project paper ID and the following paper computation
-     * logic.
+     * Retrieves the following project paper based on the project paper and the direction.
      *
-     * @param projectPaperId The unique identifier of the current project paper.
+     * @param projectId The project ID of the project paper.
+     * @param paperId The paper ID of the project paper.
      * @param direction The navigation direction indicating whether to retrieve the next or previous paper.
      * Containing the relative ID of the following paper.
      * @return The gRPC representation of the following project paper, including its associated metadata.
@@ -259,14 +261,14 @@ class ProjectPaperService(
      * @throws UnauthorizedException If the user does not have the required access to the project.
      */
     private suspend fun getAdjacentPaper(
-        projectPaperId: UUID,
+        projectId: UUID,
+        paperId: UUID,
         direction: PaperNavigationDirection,
     ): ProjectPaperResponse = withUser(userRepo) { currentUser ->
-        val projectPaper = repo.getProjectPaperById(projectPaperId).getOrThrow()
+        projectAccessChecker.isAllowedToReadProject(currentUser, projectId)
 
-        projectAccessChecker.isAllowedToReadProject(currentUser, projectPaper.projectId)
+        val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
 
-        val projectId = projectRepo.getProjectById(projectPaper.projectId).getOrThrow().id
         val adjacentPaper = repo.getAdjacentPaper(projectId, projectPaper.localPaperId, direction).getOrThrow()
         val paper = paperRepo.getPaperById(adjacentPaper.paperId).getOrThrow()
 
@@ -287,7 +289,7 @@ class ProjectPaperService(
     private suspend fun getProjectPapersWithReviewsCount(projectPapers: List<ProjectPaper>, currentUserId: UUID) =
         projectPapers
             .map { projectPaper ->
-                val reviews = reviewTableRepo.getAllReviewsForProjectPaper(projectPaper.id)
+                val reviews = reviewTableRepo.getAllReviewsForProjectPaper(projectPaper.projectId, projectPaper.paperId)
 
                 val hasOwnReview = reviews.any { it.userId == currentUserId }
                 if (hasOwnReview) {

@@ -1,29 +1,49 @@
 // Suppress the 'FunctionName' rule because it cannot detect that this is a test file.
 // Suppress the 'ForbiddenMethodCall' rule because we can use println here.
-@file:Suppress("FunctionName", "ForbiddenMethodCall")
+// Suppress the 'KotlinPrintToLogpoint' rule because we can use println here instead of Logpoints.
+@file:Suppress("FunctionName", "ForbiddenMethodCall", "KotlinPrintToLogpoint")
 
 package se.uulm.snowballr.backend.arch
 
 import com.tngtech.archunit.base.DescribedPredicate.not
+import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
+import com.tngtech.archunit.core.domain.JavaMethod
+import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.junit.ArchTests
+import com.tngtech.archunit.lang.ArchCondition
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveNameMatching
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveSimpleName
 import com.tngtech.archunit.lang.conditions.ArchConditions.haveSimpleNameEndingWith
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import com.tngtech.archunit.library.metrics.ArchitectureMetrics
 import com.tngtech.archunit.library.metrics.MetricsComponents
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.dto.paper.Author
+import se.uulm.snowballr.backend.model.dto.paper.ExternalId
+import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 
 private const val BASE_PACKAGE = "se.uulm.snowballr.backend"
+
+/** DTO value types that response models may nest as-is (see wiki/Contributing.md). Enums are always allowed. */
+private val NESTABLE_DTO_VALUE_TYPES: Set<Class<*>> = setOf(
+    Author::class.java,
+    ExternalId::class.java,
+    ReviewDecisionMatrix::class.java,
+)
 
 @AnalyzeClasses(packages = [BASE_PACKAGE], importOptions = [ImportOption.DoNotIncludeTests::class])
 @Suppress("UNUSED")
@@ -52,6 +72,8 @@ private class StructureRules {
         private const val SCHEDULER = "Scheduler"
         private const val FETCHER = "Fetcher"
         private const val MATCHING = "Matching"
+        private const val NORMALIZATION = "Normalization"
+        private const val REST = "REST API"
     }
 
     private fun Architectures.LayeredArchitecture.snowballRLayers() = this
@@ -88,6 +110,12 @@ private class StructureRules {
         // Paper Matching
         .layer(MATCHING)
         .definedBy("$BASE_PACKAGE.matching..")
+        // Paper normalization, shared by the Fetcher and Service layers
+        .layer(NORMALIZATION)
+        .definedBy("$BASE_PACKAGE.normalization..")
+        // REST API
+        .layer(REST)
+        .definedBy("$BASE_PACKAGE.rest..")
 
     @ArchTest
     fun `When the layer architecture is violated, then this test should fail (all deps)`(classes: JavaClasses) {
@@ -95,12 +123,14 @@ private class StructureRules {
             .consideringAllDependencies()
             .snowballRLayers()
             // Checks
+            .whereLayer(MAIN)
+            .mayNotBeAccessedByAnyLayer()
             .whereLayer(VALIDATION)
             .mayOnlyBeAccessedByLayers(GRPC)
             .whereLayer(GRPC)
-            .mayOnlyBeAccessedByLayers(MAIN)
+            .mayOnlyBeAccessedByLayers(REST)
             .whereLayer(SERVICE)
-            .mayOnlyBeAccessedByLayers(GRPC, MAIN)
+            .mayOnlyBeAccessedByLayers(GRPC, MAIN, REST)
             .whereLayer(ACCESS)
             .mayOnlyBeAccessedByLayers(SERVICE, MAIN)
             .whereLayer(REPO)
@@ -110,11 +140,15 @@ private class StructureRules {
             .whereLayer(DB)
             .mayOnlyBeAccessedByLayers(MAIN, REPO)
             .whereLayer(SCHEDULER)
-            .mayOnlyBeAccessedByLayers(GRPC, MAIN)
+            .mayOnlyBeAccessedByLayers(MAIN)
             .whereLayer(FETCHER)
             .mayOnlyBeAccessedByLayers(MAIN, SERVICE)
             .whereLayer(MATCHING)
             .mayOnlyBeAccessedByLayers(FETCHER, MAIN)
+            .whereLayer(NORMALIZATION)
+            .mayOnlyBeAccessedByLayers(FETCHER, SERVICE)
+            .whereLayer(REST)
+            .mayOnlyBeAccessedByLayers(MAIN)
             .check(classes)
     }
 
@@ -125,15 +159,13 @@ private class StructureRules {
             .snowballRLayers()
             // Checks
             .whereLayer(MAIN)
-            .mayNotBeAccessedByAnyLayer()
-            .whereLayer(MAIN)
-            .mayOnlyAccessLayers(GRPC, SERVICE, ACCESS, REPO, DB, SCHEDULER, FETCHER, MATCHING)
+            .mayOnlyAccessLayers(SERVICE, ACCESS, REPO, DB, SCHEDULER, FETCHER, MATCHING, REST)
             .whereLayer(VALIDATION)
             .mayNotAccessAnyLayer()
             .whereLayer(GRPC)
-            .mayOnlyAccessLayers(SERVICE, VALIDATION, SCHEDULER)
+            .mayOnlyAccessLayers(SERVICE, VALIDATION)
             .whereLayer(SERVICE)
-            .mayOnlyAccessLayers(REPO, ACCESS, FETCHER)
+            .mayOnlyAccessLayers(REPO, ACCESS, FETCHER, NORMALIZATION)
             .whereLayer(ACCESS)
             .mayOnlyAccessLayers(REPO)
             .whereLayer(REPO)
@@ -145,9 +177,13 @@ private class StructureRules {
             .whereLayer(SCHEDULER)
             .mayOnlyAccessLayers(REPO)
             .whereLayer(FETCHER)
-            .mayOnlyAccessLayers(REPO, MATCHING)
+            .mayOnlyAccessLayers(REPO, MATCHING, NORMALIZATION)
             .whereLayer(MATCHING)
             .mayNotAccessAnyLayer()
+            .whereLayer(NORMALIZATION)
+            .mayNotAccessAnyLayer()
+            .whereLayer(REST)
+            .mayOnlyAccessLayers(SERVICE, GRPC)
             .check(classes)
     }
 
@@ -188,6 +224,82 @@ private class StructureRules {
             )
             .check(classes)
     }
+
+    @ArchTest
+    fun `When a class is a REST controller, then it should be behind the REST API feature flag`(classes: JavaClasses) {
+        classes()
+            .that()
+            .areAnnotatedWith(RestController::class.java)
+            .should()
+            .beAnnotatedWith(ConditionalOnBooleanProperty::class.java)
+            .because("the REST API must stay disabled unless REST_API_ENABLED is set")
+            .check(classes)
+    }
+
+    @ArchTest
+    fun `When a REST controller method returns a DTO, then this test should fail`(classes: JavaClasses) {
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(RestController::class.java)
+            .and()
+            .arePublic()
+            .should(notReturnTypesFrom("$BASE_PACKAGE.model.dto.."))
+            .because(
+                "DTOs are internal models: every field added to them would be exposed by default. Return a " +
+                    "Response model from the model.outgoing package that maps only the intended fields",
+            )
+            .check(classes)
+    }
+
+    @ArchTest
+    fun `When a response model has a DTO field, then this test should fail`(classes: JavaClasses) {
+        classes()
+            .that()
+            .resideInAPackage("$BASE_PACKAGE.model.outgoing..")
+            .should(notHaveFieldTypesFrom("$BASE_PACKAGE.model.dto..", allowed = NESTABLE_DTO_VALUE_TYPES))
+            .because(
+                "a nested DTO exposes every field added to it later. Map it into a Response model, or add it to " +
+                    "NESTABLE_DTO_VALUE_TYPES if it is a small value type without internal or sensitive data",
+            )
+            .check(classes)
+    }
+
+    /**
+     * Fails for a class with a non-static field whose type, or any of its type arguments (e.g. `List<Paper>`),
+     * resides in [pkg], unless that type is an enum or in [allowed].
+     */
+    private fun notHaveFieldTypesFrom(pkg: String, allowed: Set<Class<*>>) =
+        object : ArchCondition<JavaClass>("not have field types residing in package '$pkg'") {
+            override fun check(javaClass: JavaClass, events: ConditionEvents) {
+                javaClass.fields
+                    .filterNot { JavaModifier.STATIC in it.modifiers }
+                    .forEach { field ->
+                        field.type.allInvolvedRawTypes
+                            .filter { resideInAPackage(pkg).test(it) }
+                            .filterNot { it.isEnum || allowed.any(it::isEquivalentTo) }
+                            .forEach {
+                                val message = "${field.fullName} has type ${it.name} in ${field.sourceCodeLocation}"
+                                events.add(SimpleConditionEvent.violated(field, message))
+                            }
+                    }
+            }
+        }
+
+    /**
+     * Fails for a method whose return type, or any of its type arguments (e.g. `List<User>`), resides in [pkg].
+     */
+    private fun notReturnTypesFrom(pkg: String) =
+        object : ArchCondition<JavaMethod>("not return types residing in package '$pkg'") {
+            override fun check(method: JavaMethod, events: ConditionEvents) {
+                method.returnType.allInvolvedRawTypes
+                    .filter { resideInAPackage(pkg).test(it) }
+                    .forEach {
+                        val message = "${method.fullName} returns ${it.name} in ${method.sourceCodeLocation}"
+                        events.add(SimpleConditionEvent.violated(method, message))
+                    }
+            }
+        }
 }
 
 private class NamingConventions {
@@ -252,6 +364,7 @@ private class NamingConventions {
             .orShould(haveNameMatching(".*RepoHelperKt.*")) // exception
             .orShould(haveNameMatching(".*RepoResultHelperKt.*")) // exception
             .orShould(haveSimpleName("SqlStateHelperKt")) // exception
+            .orShould(haveSimpleName("SqlFunctionsKt")) // exception
             .because("All repositories should have the 'TableRepo' suffix")
             .check(classes)
     }

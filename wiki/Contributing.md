@@ -1,8 +1,5 @@
 First, we recommend you to read the [Architecture page](https://github.com/SE-UUlm/snowballr-backend/wiki/Architecture)
 to understand the overall structure of our project.
-
-<!-- @add-progress -->
-
 On this page, we explain how to contribute to the SnowballR backend project. We cover the following topics:
 
 <!-- markdownlint-disable MD007 -->
@@ -21,7 +18,7 @@ On this page, we explain how to contribute to the SnowballR backend project. We 
     * [Linting](#linting)
     * [Type Checking](#type-checking)
   * [Release procedure](#release-procedure)
-  * [Use another API Version](#use-another-api-version)
+  * [Change the gRPC API](#change-the-grpc-api)
   * [TypeScript API Client](#typescript-api-client)
   * [Fetcher Orchestration Progress](#fetcher-orchestration-progress)
 <!-- TOC -->
@@ -217,7 +214,7 @@ If there isn't already a service for the entity associated with your use case, a
 1. Register the implementation in `serviceLayerDeps()` in
    [Module.kt](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/main/kotlin/se/uulm/snowballr/backend/Module.kt)
    and inject the service interface directly into `SnowballRService` in
-   [SnowballRServer.kt](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/main/kotlin/se/uulm/snowballr/backend/grpc/SnowballRServer.kt).
+   [SnowballRService.kt](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/main/kotlin/se/uulm/snowballr/backend/grpc/SnowballRService.kt).
 
 2. Create an entity-specific `ExampleServiceTest` base class in the service test package, as described on the
    [Testing](https://github.com/SE-UUlm/snowballr-backend/wiki/Testing#service) page.
@@ -352,12 +349,26 @@ We create a new release whenever a set of features, bug fixes, or changes is rea
 frontend. To release a new version of the backend, follow the steps in the
 [SnowballR Wiki](https://github.com/SE-UUlm/snowballr/wiki/Contributing#release-procedure).
 
-## Use another API Version
+## Change the gRPC API
 
-To use another API version than the currently used one, go to the `build.gradle.kts` file and change the
-`apiVersion` variable to the desired version. Make sure that the version exists in the
-[API repository](https://github.com/SE-UUlm/snowballr-api). After changing the version, recompile the code using
-`./gradlew compileKotlin`.
+The gRPC API definitions live in `api/grpc/proto` and are compiled directly by the protobuf Gradle plugin. To change the
+API, edit the proto files there and recompile the code using `./gradlew compileKotlin`, which regenerates the Java and
+Kotlin stubs.
+
+## REST Response Models
+
+REST controllers never return a class from `model/dto` at the top level, not even inside a list. They return a response
+model from `model/outgoing` (e.g. `UserResponse`), which has a `from...` factory that copies only the fields meant for
+the API. DTOs are internal and may leak sensitive or unnecessary information. By adding a separate response layer, all
+fields are exposed on purpose.
+
+Nesting small DTO value types inside a response model (enums, `Author`, `ExternalId`) is fine, as long as they hold no
+internal or sensitive data. Choose this deliberately, since such a type becomes part of the API contract.
+
+`LayerArchitectureTest` enforces both rules. It checks the return type of every public method of a `@RestController`
+class, including type arguments such as `List<User>`. It also checks the field types of every class in `model/outgoing`
+and only lets enums and the DTO value types listed in `NESTABLE_DTO_VALUE_TYPES` through. To nest another DTO, add it to
+that list; otherwise map it into its own response model.
 
 ## TypeScript API Client
 
@@ -377,7 +388,7 @@ The alpha/beta version numbers (e.g. `0.1.1-alpha.a3f9c2e`) are produced by the 
 `build.gradle.kts`: the patch version of the last `vX.Y.Z` tag is bumped by one and suffixed with the channel name and
 the short commit hash.
 
-To build the client locally, use the `buildTsClient` Gradle task.
+To build the client locally, use the `buildTsRestClient` Gradle task.
 
 ## Fetcher Orchestration Progress
 

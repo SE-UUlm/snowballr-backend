@@ -3,13 +3,16 @@ package se.uulm.snowballr.backend.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.access.ICriterionAccessChecker
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.dto.criterion.Criterion
 import se.uulm.snowballr.backend.model.dto.criterion.CriterionField
+import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.incoming.criterion.CreateCriterionRequest
 import se.uulm.snowballr.backend.model.incoming.criterion.UpdateCriterionRequest
 import se.uulm.snowballr.backend.repository.ICriterionTableRepo
 import se.uulm.snowballr.backend.repository.IUserTableRepo
+import se.uulm.snowballr.backend.repository.isForeignKeyConstraintViolation
+import java.sql.SQLException
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
@@ -34,6 +37,11 @@ interface ICriterionService {
      * Service implementation of [SnowballRService.getAllCriteriaForProject].
      */
     suspend fun getAllCriteriaForProject(projectId: UUID): List<Criterion.ProjectCriterion>
+
+    /**
+     * Service implementation of [SnowballRService.deleteCriterion].
+     */
+    suspend fun deleteCriterion(criterionId: UUID)
 }
 
 /**
@@ -58,6 +66,13 @@ class CriterionService(
     private val accessChecker: ICriterionAccessChecker,
     private val projectAccessChecker: IProjectAccessChecker,
 ) : ICriterionService {
+    companion object {
+        /**
+         * The maximum number of user criteria a single user can have. All of them are cloned into every new project.
+         */
+        const val MAX_USER_CRITERIA_COUNT = 50
+    }
+
     override suspend fun getCriterionById(criterionId: UUID): Criterion = withUser(userRepo) { currentUser ->
         val criterion = repo.getCriterionById(criterionId).getOrThrow()
 
@@ -68,8 +83,12 @@ class CriterionService(
 
     override suspend fun createCriterion(request: CreateCriterionRequest): Criterion =
         withUser(userRepo) { currentUser ->
-            if (request.projectId != null) {
-                accessChecker.isAllowedToCreateProjectCriterion(currentUser, request.projectId)
+            accessChecker.isAllowedToCreateCriterion(currentUser, request)
+
+            if (request.projectId == null && repo.countUserCriteria(currentUser.id) >= MAX_USER_CRITERIA_COUNT) {
+                throw FailedPreconditionException(
+                    "A user cannot have more than $MAX_USER_CRITERIA_COUNT user criteria.",
+                )
             }
 
             val criterion = repo.createCriterion(request, currentUser.id)
@@ -77,6 +96,7 @@ class CriterionService(
                 val owner = request.projectId?.let { "project $it" } ?: "the user's defaults"
                 "Criterion ${criterion.id} ('${criterion.tag}') created for $owner"
             }
+
             criterion
         }
 
@@ -97,4 +117,21 @@ class CriterionService(
 
             repo.getAllProjectCriteria(projectId)
         }
+
+    override suspend fun deleteCriterion(criterionId: UUID) = withUser(userRepo) { currentUser ->
+        val criterion = repo.getCriterionById(criterionId).getOrThrow()
+
+        accessChecker.isAllowedToDeleteCriterion(currentUser, criterion)
+
+        try {
+            repo.deleteCriterionById(criterionId)
+        } catch (e: SQLException) {
+            if (!e.isForeignKeyConstraintViolation()) throw e
+            // The criterion is still referenced by a review, which restricts its deletion on DB level
+            throw FailedPreconditionException(
+                "The criterion with the ID '$criterionId' cannot be deleted, because it is selected in a review.",
+            )
+        }
+        logger.info { "Criterion $criterionId deleted" }
+    }
 }

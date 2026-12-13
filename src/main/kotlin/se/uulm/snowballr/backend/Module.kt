@@ -29,16 +29,21 @@ import se.uulm.snowballr.backend.auth.IJwtManager
 import se.uulm.snowballr.backend.auth.JwtManager
 import se.uulm.snowballr.backend.db.Database
 import se.uulm.snowballr.backend.db.IDatabase
+import se.uulm.snowballr.backend.env.Env
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.env.EnvService
 import se.uulm.snowballr.backend.env.IEnvService
+import se.uulm.snowballr.backend.fetcher.DummyFetcherManager
 import se.uulm.snowballr.backend.fetcher.FetcherOrchestrator
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
 import se.uulm.snowballr.backend.fetcher.IFetcherOrchestrator
 import se.uulm.snowballr.backend.fetcher.PythonPluginFetcherManager
+import se.uulm.snowballr.backend.mail.DummyEmailSender
 import se.uulm.snowballr.backend.mail.EmailManager
 import se.uulm.snowballr.backend.mail.EmailTemplateManager
 import se.uulm.snowballr.backend.mail.IEmailManager
+import se.uulm.snowballr.backend.mail.IEmailSender
+import se.uulm.snowballr.backend.mail.SmtpEmailSender
 import se.uulm.snowballr.backend.matching.IPaperMatcher
 import se.uulm.snowballr.backend.matching.PaperMatcher
 import se.uulm.snowballr.backend.repository.CriterionTableRepo
@@ -164,29 +169,29 @@ fun Module.repositoryLayerDeps() {
 /**
  * Module declaration of the mail service dependencies.
  *
- * Consists of the [Mailer] and the [Template]s used for sending mails.
+ * Consists of the [Template]s used for sending mails.
  */
 fun Module.mailServiceDeps() {
-    single<Mailer> { createMailer(get()) }
     single<EmailTemplateManager> { EmailTemplateManager() }
 }
 
 /**
- * Creates the Mailer instance based on the environment configuration.
+ * Creates the SMTP [Mailer] instance based on the SMTP configuration.
+ *
+ * @param config The SMTP configuration.
+ * @param logLevel The application log level, used to enable the mailer's debug logging.
  */
-private fun createMailer(envReader: EnvReader): Mailer {
-    val env = envReader.env
-
+private fun createMailer(config: Env.Mailer.Smtp, logLevel: String): Mailer {
     // Enable debug logging if the log level is DEBUG or TRACE
-    val isDebugLogging = env.miscellaneous.logLevel == "DEBUG" || env.miscellaneous.logLevel == "TRACE"
+    val isDebugLogging = logLevel == "DEBUG" || logLevel == "TRACE"
 
     return MailerBuilder
-        .withSMTPServer(env.smtp.smtpHost, env.smtp.smtpPort)
-        .withTransportModeLoggingOnly(env.smtp.smtpTransportLoggingOnlyEnabled)
+        .withSMTPServer(config.host, config.port)
+        .withTransportModeLoggingOnly(config.transportLoggingOnlyEnabled)
         .withDebugLogging(isDebugLogging)
         .apply {
-            env.smtp.smtpUser?.let { withSMTPServerUsername(it) }
-            env.smtp.smtpPassword?.let { withSMTPServerPassword(it) }
+            config.user?.let { withSMTPServerUsername(it) }
+            config.password?.let { withSMTPServerPassword(it) }
         }
         .async()
         .buildMailer()
@@ -199,8 +204,20 @@ private fun createMailer(envReader: EnvReader): Mailer {
  */
 private fun Module.customServicesDeps() {
     singleOf(::JwtManager) { bind<IJwtManager>() }
-    single<IFetcherManager> { PythonPluginFetcherManager(get()) }
+    single<IFetcherManager> {
+        when (val config = get<EnvReader>().env.plugins.fetcher) {
+            is Env.Plugins.Fetcher.Python -> PythonPluginFetcherManager(config)
+            Env.Plugins.Fetcher.Dummy -> DummyFetcherManager()
+        }
+    }
     singleOf(::CookieManager) { bind<ICookieManager>() }
+    single<IEmailSender> {
+        val env = get<EnvReader>().env
+        when (val config = env.mailer) {
+            is Env.Mailer.Smtp -> SmtpEmailSender(config, createMailer(config, env.miscellaneous.logLevel))
+            Env.Mailer.Dummy -> DummyEmailSender()
+        }
+    }
     singleOf(::EmailManager) { bind<IEmailManager>() }
     singleOf(::AuthenticationManager) { bind<IAuthenticationManager>() }
     single<IPaperMatcher> { PaperMatcher(PaperMatcher.defaultConfig) }
@@ -212,6 +229,8 @@ private fun Module.customServicesDeps() {
             citationRepo = get(),
             projectPaperRepo = get(),
             paperMatcher = get(),
+            fetchRetries = get<EnvReader>().env.plugins.fetcherRetries,
+            fetchRetryDelay = get<EnvReader>().env.plugins.fetcherRetryDelay,
         )
     }
 }

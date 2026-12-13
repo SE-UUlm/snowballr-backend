@@ -1,6 +1,6 @@
-import urllib.parse
 from typing import Any, Optional
 
+from requests import HTTPError
 from snowballr import (
     Author,
     ExternalId,
@@ -40,11 +40,11 @@ fetcher_information = FetcherInformation(
     },
 )
 
-id_metadata_key: str = "SemanticScholarId"
+external_id_type: str = "SEMANTIC_SCHOLAR"
 corpus_id_metadata_key: str = "SemanticScholarCorpusId"
 
 base_url = "https://api.semanticscholar.org/graph/v1"
-fields = "corpusId,title,externalIds,abstract,publicationDate,year,venue,publicationTypes,authors"
+fields = "corpusId,title,externalIds,abstract,publicationDate,year,venue,publicationVenue,authors"
 
 
 def search_papers(search_query: str, options: dict[str, str]) -> list[Paper]:
@@ -56,7 +56,7 @@ def search_papers(search_query: str, options: dict[str, str]) -> list[Paper]:
     """
     url = f"{base_url}/paper/search"
     params = {
-        "query": urllib.parse.quote_plus(search_query),
+        "query": search_query,
         "fields": fields,
         "limit": 25,
     }
@@ -103,24 +103,29 @@ def _get_references(
         return f"{url}?offset={next_offset}" if next_offset is not None else None
 
     paper_objects = []
-    for page in paginate_with_retry(url, next_url, headers, params, timeout_seconds):
-        paper_objects += safe_get(page, "data", [])
+    try:
+        for page in paginate_with_retry(url, next_url, headers, params, timeout_seconds):
+            paper_objects += safe_get(page, "data", [])
+    except HTTPError as e:
+        is_not_found = e.response is not None and e.response.status_code == 404
+        if is_not_found and not paper_objects:
+            return []
+        raise
 
     return list(map(lambda obj: _paper_from_response(safe_get(obj, obj_key, {})), paper_objects))
 
 
 def _construct_paper_id(paper: Paper) -> Optional[str]:
     metadata = paper.fetcher_metadata
+    ext_id_map = {ext.type: ext.value for ext in paper.external_ids}
 
-    if (s2_id := metadata.get(id_metadata_key)) is not None:
+    if (s2_id := ext_id_map.get(external_id_type)) is not None:
         return s2_id
 
     if (s2_corpus_id := metadata.get(corpus_id_metadata_key)) is not None:
         return f"CorpusId:{s2_corpus_id}"
 
-    ext_id_map = {ext.type: ext.value for ext in paper.external_ids}
     key_mapping = {
-        "SEMANTIC_SCHOLAR": "",
         "DOI": "DOI:",
         "ARXIV": "ARXIV:",
         "MAG": "MAG:",
@@ -128,14 +133,17 @@ def _construct_paper_id(paper: Paper) -> Optional[str]:
         "PUB_MED": "PMID:",
         "MEDLINE": "PMID:",
         "PUB_MED_CENTRAL": "PMCID:",
-        "URL": "URL:",
         # DBLP is not available as paper ID
     }
 
     for ex_type, prefix in key_mapping.items():
         if ex_type in ext_id_map:
-            return f"{prefix}{ext_id_map[ex_type]}"
-
+            value = ext_id_map[ex_type]
+            if ex_type == "PUB_MED_CENTRAL":
+                # Our stored value carries the "PMC" prefix, but Semantic Scholar
+                # expects the bare digits.
+                value = value.removeprefix("PMC")
+            return f"{prefix}{value}"
     return None
 
 
@@ -159,13 +167,12 @@ def _paper_from_response(res) -> Paper:
     date_str = safe_get(res, "publicationDate", "") or str(safe_get(res, "year", "0"))
     year = int(str(date_str)[:4] or "0")
 
-    publication_type = next(iter(safe_get(res, "publicationTypes", [])), "")
+    venue = safe_get(res, "publicationVenue", {})
 
     metadata = {}
     paper_id = res["paperId"]
     if paper_id is not None:
-        metadata[id_metadata_key] = paper_id
-        external_ids.append(ExternalId("SEMANTIC_SCHOLAR", paper_id))
+        external_ids.append(ExternalId(external_id_type, paper_id))
     corpus_id = res["corpusId"]
     if corpus_id is not None:
         metadata[corpus_id_metadata_key] = str(corpus_id)
@@ -176,8 +183,8 @@ def _paper_from_response(res) -> Paper:
         abstract=safe_get(res, "abstract", ""),
         year=year,
         publisher="",
-        publication_type=publication_type,
-        publication_name=safe_get(res, "venue", ""),
+        publication_type=safe_get(venue, "type", ""),
+        publication_name=safe_get(venue, "name", safe_get(res, "venue", "")),
         authors=authors,
         fetcher_metadata=metadata,
     )
@@ -192,21 +199,22 @@ def _author_from_response(res) -> Author:
 
 
 def _external_ids_from_response(res) -> list[ExternalId]:
-    # Map the response key to the target ExternalId type string
+    # Map the response key to the target ExternalId type string and the value prefix
+    # matching our validation.
     key_mapping = {
-        "DOI": "DOI",
-        "ArXiv": "ARXIV",
-        "MAG": "MAG",
-        "ACL": "ACL",
-        "PubMed": "PUB_MED",
-        "Medline": "MEDLINE",
-        "PubMedCentral": "PUB_MED_CENTRAL",
-        "DBLP": "DBLP",
+        "DOI": ("DOI", ""),
+        "ArXiv": ("ARXIV", ""),
+        "MAG": ("MAG", ""),
+        "ACL": ("ACL", ""),
+        "PubMed": ("PUB_MED", ""),
+        "Medline": ("MEDLINE", ""),
+        "PubMedCentral": ("PUB_MED_CENTRAL", "PMC"),  # PubMedCentral requires 'PMC' prefix
+        "DBLP": ("DBLP", ""),
     }
 
     return [
-        ExternalId(id_type, res[key])
-        for key, id_type in key_mapping.items()
+        ExternalId(id_type, f"{value_prefix}{res[key]}")
+        for key, (id_type, value_prefix) in key_mapping.items()
         if key in res and res[key] is not None
     ]
 

@@ -12,7 +12,8 @@ cp .env.example .env
 The `PROFILE` variable determines the default behavior of the application.
 
 - `PRODUCTION` (Default): For live deployments. Requires explicit configuration for critical settings like PORT and
-  DATABASE_HOST. Disables all development helpers.
+  DATABASE_HOST. Disables all development helpers and refuses to start with `FETCHER_IMPLEMENTATION=DUMMY` or
+  `MAILER_IMPLEMENTATION=DUMMY`.
 - `DEVELOPMENT`: For local development. Provides convenient defaults for the server and database and automatically
   seeds a dummy user for easy interaction with the API.
 - `TESTING`: For local manual testing. Similar to development, but enables authentication bypass for easier testing of
@@ -24,31 +25,40 @@ The `PROFILE` variable determines the default behavior of the application.
 |----------------------------------------|:------------------------------------:|:-------------------:|------------------------------------------------------------------------------------------------------------|
 | `PROFILE`                              |                 :x:                  |    `PRODUCTION`     | Sets the configuration profile (`PRODUCTION`, `DEVELOPMENT`, `TESTING`).                                   |
 | `PORT`                                 | :white_check_mark: (in `PRODUCTION`) |        8080         | The port where the backend is served.                                                                      |
+| `REST_API_ENABLED`                     |                 :x:                  |       `false`       | Serves the REST API and its OpenAPI/Swagger docs. Off in every profile until the migration is done.        |
 | `DATABASE_HOST`                        | :white_check_mark: (in `PRODUCTION`) |     `localhost`     | Hostname of the database connection.                                                                       |
 | `LOG_LEVEL`                            |                 :x:                  |    Profile-based    | The log level to use. One of `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`, or `OFF`.                          |
 | `AUTH_BYPASS_ENABLED`                  |                 :x:                  |    Profile-based    | Bypasses authentication and uses the dummy user for all whitelisted requests.                              |
+| `REGISTRATION_AUTO_VERIFY_ENABLED`     |                 :x:                  |    Profile-based    | Activates new users on registration; no verification token or email is created.                            |
 | `FRONTEND_BASE_URL`                    | :white_check_mark: (in `PRODUCTION`) |    Profile-based    | Base URL of the frontend application, used for generating URLs in emails.                                  |
 | `DATABASE_SEED_USER_ENABLED`           |                 :x:                  |    Profile-based    | Inserts a dummy user into the database on startup.                                                         |
 | `DATABASE_PASSWORD`                    |          :white_check_mark:          |          -          | Password for the database e.g. `postgres_password`.                                                        |
 | `JWT_PRIVATE_KEY_BASE64`               |          :white_check_mark:          |          -          | Base64 encoded private key for JWT authentication.                                                         |
 | `JWT_PUBLIC_KEY_BASE64`                |          :white_check_mark:          |          -          | Base64 encoded public key for JWT authentication.                                                          |
-| `SMTP_HOST`                            |          :white_check_mark:          |          -          | SMTP host for sending emails.                                                                              |
-| `SMTP_PORT`                            |          :white_check_mark:          |          -          | SMTP port for sending emails.                                                                              |
-| `SMTP_USER`                            |                 :x:                  |          -          | SMTP user for sending emails.                                                                              |
-| `SMTP_PASSWORD`                        |                 :x:                  |          -          | SMTP password for sending emails.                                                                          |
-| `SMTP_TRANSPORT_LOGGING_ONLY_ENABLED`  |                 :x:                  |    Profile-based    | SMTP transport logging to only log emails instead of actually sending them.                                |
-| `SMTP_SENDER_NAME`                     |          :white_check_mark:          |          -          | Name of the sender for emails.                                                                             |
-| `SMTP_SENDER_EMAIL`                    |          :white_check_mark:          |          -          | Email address of the sender for emails.                                                                    |
-| `SENSITIVE_INFORMATION_RETENTION_DAYS` |                 :x:                  |         30          | Number of days sensitive information will be kept after an entity got deleted.                             |
+| `MAILER_IMPLEMENTATION`                |                 :x:                  |       `SMTP`        | Mailer implementation: `SMTP` sends emails via SMTP, `DUMMY` keeps sent emails in memory.                  |
+| `SMTP_HOST`                            |         :white_check_mark:**         |          -          | SMTP host for sending emails.                                                                              |
+| `SMTP_PORT`                            |         :white_check_mark:**         |          -          | SMTP port for sending emails.                                                                              |
+| `SMTP_USER`                            |                :x:**                 |          -          | SMTP user for sending emails.                                                                              |
+| `SMTP_PASSWORD`                        |                :x:**                 |          -          | SMTP password for sending emails.                                                                          |
+| `SMTP_TRANSPORT_LOGGING_ONLY_ENABLED`  |                :x:**                 |    Profile-based    | SMTP transport logging to only log emails instead of actually sending them.                                |
+| `SMTP_SENDER_NAME`                     |         :white_check_mark:**         |          -          | Name of the sender for emails.                                                                             |
+| `SMTP_SENDER_EMAIL`                    |         :white_check_mark:**         |          -          | Email address of the sender for emails.                                                                    |
 | `WEB_PORT`                             |                 :x:*                 |        8081         | The port where the proxy is served (used for gRPC-Web).                                                    |
 | `BACKEND_TAG`                          |                 :x:*                 |    `latest-dev`     | Tag of registry backend image to use for `registry` docker compose profile.                                |
 | `SENSITIVE_INFORMATION_RETENTION_DAYS` |                 :x:                  |    Profile-based    | Number of days sensitive information will be kept after an entity got deleted.                             |
 | `INVITATION_TOKEN_LIFETIME_IN_DAYS`    |                 :x:                  |          7          | Lifetime of invitation tokens in days.                                                                     |
 | `VERIFICATION_TOKEN_LIFETIME_IN_DAYS`  |                 :x:                  |          1          | Lifetime of verification tokens in days.                                                                   |
-| `PLUGIN_DIRECTORY`                     |                 :x:                  |      `plugins`      | The directory in which the plugins reside. The directory is relative to the root directory of the project. |
-| `PYTHON_EXECUTABLE`                    |                 :x:                  | `.venv/bin/python3` | Python executable used to run fetchers.                                                                    |
+| `FETCHER_IMPLEMENTATION`               |                 :x:                  |      `PYTHON`       | Fetcher implementation: `PYTHON` runs the fetcher plugins, `DUMMY` returns generated papers.               |
+| `PLUGIN_DIRECTORY`                     |                :x:***                |      `plugins`      | Directory of the plugins, relative to the root directory of the project.                                   |
+| `PYTHON_EXECUTABLE`                    |                :x:***                | `.venv/bin/python3` | Python executable used to run fetchers.                                                                    |
+| `FETCHER_RETRIES`                      |                 :x:                  |          3          | Number of retries after a fetcher call failed, e.g. because of a timeout. Must not be negative.            |
+| `FETCHER_RETRY_DELAY_IN_MILLIS`        |                 :x:                  |        1000         | Delay before the first retry of a failed fetcher call. It doubles with every further retry.                |
 
 \* only used when using the docker compose profiles.
+
+\*\* only used if `MAILER_IMPLEMENTATION=SMTP`. Variables marked as required are only required then.
+
+\*\*\* only used if `FETCHER_IMPLEMENTATION=PYTHON`.
 
 #### Profile-based Defaults
 
@@ -59,9 +69,10 @@ The `PROFILE` variable determines the default behavior of the application.
 | `LOG_LEVEL`                            | `DEBUG`      | `DEBUG`                 | `TRACE`                 |
 | `SENSITIVE_INFORMATION_RETENTION_DAYS` | `30`         | `30`                    | `30`                    |
 | `AUTH_BYPASS_ENABLED`                  | `false`      | `false`                 | `true`                  |
+| `REGISTRATION_AUTO_VERIFY_ENABLED`     | `false`      | `false`                 | `true`                  |
 | `FRONTEND_BASE_URL`                    | -            | `http://localhost:5173` | `http://localhost:5173` |
 | `DATABASE_SEED_USER_ENABLED`           | `false`      | `true`                  | `true`                  |
-| `SMTP_TRANSPORT_LOGGING_ONLY_ENABLED`  | `false`      | `true`                  | `true`                  |
+| `SMTP_TRANSPORT_LOGGING_ONLY_ENABLED`  |  `false`**   | `true`                  | `true`                  |
 
 ### JWT Private/Public Key
 
@@ -133,7 +144,8 @@ controlled by the `PROFILE` environment variable or the `AUTH_BYPASS_ENABLED` an
 > [!NOTE]: Restricting Allowed Calls
 >
 > The authentication bypass does not grant unrestricted access. The `authenticationInterceptor` maintains a whitelist of
-> gRPC methods that can be called when `AUTH_BYPASS_ENABLED` is active.
+> gRPC methods (`AUTH_BYPASS_METHODS`) and the REST `RequestContextFilter` a whitelist of routes (`AUTH_BYPASS_ROUTES`)
+> that can be called as the dummy user when `AUTH_BYPASS_ENABLED` is active.
 >
-> To modify this list, update the `AUTH_BYPASS_ENABLED` set in the authenticationInterceptor. Ensure that only endpoints
-> required for local development or testing are permitted to avoid inadvertently bypassing critical authorization logic.
+> To modify these lists, update both sets and keep them in sync. Ensure that only endpoints required for local
+> development or testing are permitted to avoid inadvertently bypassing critical authorization logic.

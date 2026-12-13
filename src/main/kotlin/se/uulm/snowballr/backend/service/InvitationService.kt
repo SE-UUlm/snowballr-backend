@@ -6,7 +6,7 @@ import se.uulm.snowballr.backend.access.IInvitationAccessChecker
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.formatting.daysToHumanReadable
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.mail.IEmailManager
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.email.EmailData
@@ -78,6 +78,11 @@ class InvitationService(
 
     override suspend fun getInviteCandidates(projectId: UUID?, query: String): List<User> =
         withUser(userRepo) { currentUser ->
+            if (projectId != null) {
+                val projectResult = projectRepo.getProjectById(projectId)
+                accessChecker.isAllowedToInviteUserToProject(currentUser, projectId, projectResult)
+            }
+
             val searchQuery = query.trim()
 
             // Check whether the search query is too short, i.e., 3 or fewer characters long

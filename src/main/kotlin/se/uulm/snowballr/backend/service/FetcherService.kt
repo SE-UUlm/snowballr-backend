@@ -3,7 +3,7 @@ package se.uulm.snowballr.backend.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.model.dto.paper.Paper
 import se.uulm.snowballr.backend.model.exception.FetcherException
 import se.uulm.snowballr.backend.model.fetcher.FetcherInformationWithId
@@ -79,7 +79,7 @@ class FetcherService(
         val project = projectRepo.getProjectById(projectId).getOrThrow()
 
         val papers = mutableSetOf<FetcherPaper>()
-        for ((fetcher, options) in project.fetchers) {
+        for ((fetcher, options) in project.settings.fetchers) {
             try {
                 papers += fetcherManager.searchPapers(fetcher, query, options)
             } catch (e: FetcherException) {

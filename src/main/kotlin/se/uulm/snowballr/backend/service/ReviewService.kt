@@ -1,10 +1,10 @@
 package se.uulm.snowballr.backend.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.access.IReviewAccessChecker
 import se.uulm.snowballr.backend.fetcher.IFetcherOrchestrator
-import se.uulm.snowballr.backend.grpc.SnowballRServer.SnowballRService
+import se.uulm.snowballr.backend.grpc.SnowballRService
+import se.uulm.snowballr.backend.model.dto.criterion.Criterion
 import se.uulm.snowballr.backend.model.dto.criterion.CriterionCategory
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
@@ -37,11 +37,6 @@ interface IReviewService {
     suspend fun getReviewById(reviewId: UUID): ReviewResponse
 
     /**
-     * Service implementation of [SnowballRService.getAllReviewsForProjectPaper].
-     */
-    suspend fun getAllReviewsForProjectPaper(projectPaperId: UUID): List<ReviewResponse>
-
-    /**
      * Service implementation of [SnowballRService.createReview].
      */
     suspend fun createReview(request: CreateReviewRequest): ReviewResponse
@@ -64,7 +59,6 @@ interface IReviewService {
  * @param criterionRepo Interface for persistence and retrieval operations related to criteria.
  * @param reviewHasCriterionRepo Interface for persistence and retrieval operations related to review-criteria relation.
  * @param accessChecker Interface for checking access permissions for reviews based on defined rules.
- * @param projectAccessChecker Interface for checking access permissions for projects based on defined rules.
  * @param fetcherOrchestrator Interface for enqueuing fetcher jobs for fetching referenced papers.
  */
 @Suppress("LongParameterList")
@@ -76,7 +70,6 @@ class ReviewService(
     private val criterionRepo: ICriterionTableRepo,
     private val reviewHasCriterionRepo: IReviewHasCriterionTableRepo,
     private val accessChecker: IReviewAccessChecker,
-    private val projectAccessChecker: IProjectAccessChecker,
     private val fetcherOrchestrator: IFetcherOrchestrator,
 ) : IReviewService {
     override suspend fun getReviewById(reviewId: UUID): ReviewResponse = withUser(userRepo) { currentUser ->
@@ -89,28 +82,19 @@ class ReviewService(
         ReviewResponse.fromReviewAndIds(review, selectedCriteriaIds)
     }
 
-    override suspend fun getAllReviewsForProjectPaper(projectPaperId: UUID): List<ReviewResponse> =
-        withUser(userRepo) { currentUser ->
-            val projectPaper = projectPaperRepo.getProjectPaperById(projectPaperId).getOrThrow()
-
-            projectAccessChecker.isAllowedToReadProject(currentUser, projectPaper.projectId)
-
-            repo.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaperId)
-                .map { ReviewResponse.fromReviewWithSelectedCriteriaIds(it) }
-        }
-
     override suspend fun createReview(request: CreateReviewRequest): ReviewResponse =
         withUser(userRepo) { currentUser ->
-            val projectPaper = projectPaperRepo.getProjectPaperById(request.projectPaperId).getOrThrow()
-
-            val projectResult = projectRepo.getProjectById(projectPaper.projectId)
-            accessChecker.isAllowedToCreateReview(currentUser, projectPaper.projectId, projectResult)
+            val (projectId, paperId) = request
+            val projectResult = projectRepo.getProjectById(projectId)
+            accessChecker.isAllowedToCreateReview(currentUser, projectId, projectResult)
             val project = projectResult.getOrThrow()
 
-            val reviewsForProjectPaper = repo.getAllReviewsForProjectPaper(request.projectPaperId)
+            val projectPaper = projectPaperRepo.getProjectPaper(projectId, paperId).getOrThrow()
+
+            val reviewsForProjectPaper = repo.getAllReviewsForProjectPaper(projectId, paperId)
             val hasUserAlreadyReviewed = reviewsForProjectPaper.any { review -> review.userId == currentUser.id }
             if (hasUserAlreadyReviewed) {
-                throw DuplicateReviewException(request.projectPaperId, currentUser.id)
+                throw DuplicateReviewException(projectId, paperId, currentUser.id)
             }
 
             if (projectPaper.hasFinalDecision) {
@@ -120,17 +104,18 @@ class ReviewService(
                 )
             }
 
-            val review = repo.createReview(request, currentUser.id)
-            val selectedCriteriaIds = reviewHasCriterionRepo.getSelectedCriteriaIdsForReviewById(review.id)
+            val review = repo.createReview(request, currentUser.id).getOrThrow()
 
-            val hasSelectedExclusionCriterion = hasSelectedHardExclusionCriterion(project.id, selectedCriteriaIds)
+            val projectCriteria = criterionRepo.getAllProjectCriteria(project.id)
+            val hasSelectedExclusionCriterion =
+                hasSelectedHardExclusionCriterion(projectCriteria, request.selectedCriteriaIds)
 
             val decision = if (hasSelectedExclusionCriterion && review.doesDeclinePaper) {
                 PaperDecision.DECLINED
             } else {
-                determinePaperDecision(reviewsForProjectPaper + review, project.reviewDecisionMatrix)
+                determinePaperDecision(reviewsForProjectPaper + review, project.settings.reviewDecisionMatrix)
             }
-            projectPaperRepo.updateProjectPaperDecision(request.projectPaperId, decision)
+            projectPaperRepo.updateProjectPaperDecision(projectId, paperId, decision)
 
             if (project.status != ProjectStatus.ACTIVE_LOCKED) {
                 setProjectStatusActiveLocked(project.id)
@@ -139,18 +124,19 @@ class ReviewService(
                 fetcherOrchestrator.enqueue(FetcherEnqueueJob(projectPaper, currentUser.id))
             }
 
-            logger.info {
-                "Review ${review.id} created for project paper ${request.projectPaperId} (${review.decision})"
-            }
-            ReviewResponse.fromReviewAndIds(review, selectedCriteriaIds)
+            logger.info { "Review ${review.id} created for paper $paperId in project $projectId (${review.decision})" }
+            ReviewResponse.fromReviewAndIds(review, request.selectedCriteriaIds)
         }
 
-    private suspend fun hasSelectedHardExclusionCriterion(projectId: UUID, selectedCriteriaIds: List<UUID>): Boolean {
-        val hardExclusionCriteria = criterionRepo.getAllProjectCriteria(projectId)
+    private fun hasSelectedHardExclusionCriterion(
+        projectCriteria: List<Criterion.ProjectCriterion>,
+        selectedCriteriaIds: List<UUID>,
+    ): Boolean {
+        val hardExclusionCriteriaIds = projectCriteria
             .filter { criterion -> criterion.category == CriterionCategory.HARD_EXCLUSION }
-            .map { criterion -> criterion.id }
+            .mapTo(HashSet()) { criterion -> criterion.id }
 
-        return selectedCriteriaIds.any { id -> hardExclusionCriteria.contains(id) }
+        return selectedCriteriaIds.any { id -> id in hardExclusionCriteriaIds }
     }
 
     /**
@@ -168,24 +154,28 @@ class ReviewService(
      *   paper is then only set to [PaperDecision.ACCEPTED] in case the latest review was [ReviewDecision.ACCEPTED];
      *   otherwise, it is set to [PaperDecision.DECLINED].
      *
-     * @param reviews List of reviews to be considered for the final paper decision. The latest review is assumed to be the last one in the list.
-     * @param decisionMatrix Decision matrix of the project, where the project paper is in, that can be used to define
-     * the final paper decision.
+     * @param reviews List of reviews to be considered for the final paper decision. The latest review is assumed to be
+     * the last one in the list.
+     * @param reviewDecisionMatrix Decision matrix of the project, where the project paper is in, that can be used to
+     * define the final paper decision.
      * @return The computed [PaperDecision] based on the given reviews.
      */
-    private fun determinePaperDecision(reviews: List<Review>, decisionMatrix: ReviewDecisionMatrix): PaperDecision {
-        if (reviews.size < decisionMatrix.numberOfReviewers) {
+    private fun determinePaperDecision(
+        reviews: List<Review>,
+        reviewDecisionMatrix: ReviewDecisionMatrix,
+    ): PaperDecision {
+        if (reviews.size < reviewDecisionMatrix.numberOfReviewers) {
             return PaperDecision.IN_REVIEW
         }
-        if (reviews.size == decisionMatrix.numberOfReviewers) {
+        if (reviews.size == reviewDecisionMatrix.numberOfReviewers) {
             val counts = reviews.groupingBy { it.decision }.eachCount()
 
-            for (pattern in decisionMatrix.patterns) {
-                val doesFoundMatch = pattern.entries.all { entry ->
+            for ((decision, entries) in reviewDecisionMatrix.patterns) {
+                val doesFoundMatch = entries.all { entry ->
                     (counts[entry.decision] ?: 0) >= entry.count
                 }
                 if (doesFoundMatch) {
-                    return pattern.decision
+                    return decision
                 }
             }
 
@@ -210,7 +200,7 @@ class ReviewService(
                 snowballingType = SnowballingType.BOTH,
                 reviewMaybeAllowed = false,
                 fetchers = emptyMap(),
-                decisionMatrix = ReviewDecisionMatrix(
+                reviewDecisionMatrix = ReviewDecisionMatrix(
                     numberOfReviewers = 1,
                     patterns = emptyList(),
                 ),

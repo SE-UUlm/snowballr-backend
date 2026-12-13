@@ -12,24 +12,4 @@ enum class AppProfile {
     TESTING,
     DEVELOPMENT,
     PRODUCTION,
-    ;
-
-    companion object {
-        /**
-         * Parses a string to an [AppProfile], defaulting to an exception for safety.
-         * The matching is case-insensitive.
-         *
-         * @param value The string value to parse.
-         * @return The corresponding [AppProfile].
-         * @throws IllegalStateException If the [value] doesn't match an [AppProfile].
-         */
-        fun fromString(value: String): AppProfile {
-            return when (value.uppercase()) {
-                "TESTING" -> TESTING
-                "DEVELOPMENT" -> DEVELOPMENT
-                "PRODUCTION" -> PRODUCTION
-                else -> error("Unknown profile type: $value")
-            }
-        }
-    }
 }

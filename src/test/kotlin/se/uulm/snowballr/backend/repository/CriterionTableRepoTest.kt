@@ -2,8 +2,11 @@ package se.uulm.snowballr.backend.repository
 
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
@@ -18,19 +21,50 @@ import se.uulm.snowballr.backend.model.dto.criterion.CriterionField
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.incoming.criterion.CreateCriterionRequest
 import se.uulm.snowballr.backend.model.incoming.criterion.UpdateCriterionRequest
+import se.uulm.snowballr.backend.repository.RepositoryHelper.assignCriterionToReview
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertCriterionAndGetId
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertPaperAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectAndGetId
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertProjectPaperAndGetId
+import se.uulm.snowballr.backend.repository.RepositoryHelper.insertReviewAndGetId
 import se.uulm.snowballr.backend.repository.RepositoryHelper.insertUserAndGetId
 import se.uulm.snowballr.backend.table.CriterionTable
+import se.uulm.snowballr.backend.table.PaperTable
 import se.uulm.snowballr.backend.table.ProjectTable
+import se.uulm.snowballr.backend.table.ReviewTable
+import se.uulm.snowballr.backend.table.association.ProjectPaperTable
+import se.uulm.snowballr.backend.table.association.ReviewHasCriterionTable
+import se.uulm.snowballr.backend.table.toCriterion
 import se.uulm.snowballr.backend.utils.GrpcEnumSourceTest
 import se.uulm.snowballr.backend.utils.assertResultFailure
 import se.uulm.snowballr.backend.utils.assertResultSuccess
 import java.sql.SQLException
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
-class CriterionTableRepoTest : RepositoryTest(arrayOf(CriterionTable, ProjectTable), true) {
+class CriterionTableRepoTest : RepositoryTest(
+    arrayOf(
+        ReviewHasCriterionTable,
+        CriterionTable,
+        ProjectTable,
+        PaperTable,
+        ProjectPaperTable,
+        ReviewTable,
+    ),
+    true,
+) {
     private val repo = CriterionTableRepo(db)
+
+    private suspend fun insertReviewForProjectAndGetId(projectId: UUID): UUID {
+        val paperId = insertPaperAndGetId()
+        val projectPaperId = insertProjectPaperAndGetId(
+            paperId = paperId,
+            projectId = projectId,
+            createdBy = testUserId,
+        )
+        return insertReviewAndGetId(projectPaperId, userId = testUserId)
+    }
 
     @Nested
     inner class GetCriterionById {
@@ -180,80 +214,52 @@ class CriterionTableRepoTest : RepositoryTest(arrayOf(CriterionTable, ProjectTab
                 assertThat(userCriteria).doesNotContain(userCriterion2)
                 assertThat(userCriteria).doesNotContain(projectCriterion)
             }
+
+        @Test
+        fun `When all criteria are requested, then they are ordered by their creation date in descending order`() =
+            runTest {
+                suspend fun createCriterionWithDate(criterionName: String, year: Int) = db.query {
+                    CriterionTable.insertAndGet(ResultRow::toCriterion) {
+                        it[tag] = criterionName
+                        it[name] = criterionName
+                        it[description] = criterionName
+                        it[category] = CriterionCategory.EXCLUSION
+                        it[projectId] = null
+                        it[createdBy] = testUserId
+                        it[createdAt] = OffsetDateTime.of(year, 1, 1, 1, 1, 1, 0, ZoneOffset.UTC)
+                    }
+                }
+
+                val second = createCriterionWithDate("Second", 2021)
+                val third = createCriterionWithDate("Third", 2020)
+                val first = createCriterionWithDate("First", 2022)
+
+                val userCriteria = repo.getAllUserCriteria(testUserId) as List<Criterion>
+                assertThat(userCriteria).containsExactly(first, second, third)
+            }
     }
 
     @Nested
-    inner class GetCriteriaByIds {
+    inner class CountUserCriteria {
         @Test
-        fun `When all criteria of the given ids are requested and exist, then all those criteria are returned`() =
+        fun `When a user has no user criteria, then zero is returned`() = runTest {
+            assertEquals(0L, repo.countUserCriteria(testUserId))
+        }
+
+        @Test
+        fun `When user criteria are counted, then only the user criteria of the according user are counted`() =
             runTest {
+                val otherUserId = insertUserAndGetId("other@email.com")
                 val projectId = insertProjectAndGetId(createdBy = testUserId)
-                val baseRequest = CreateCriterionRequest(
-                    tag = "Test Tag",
-                    name = "Test Criterion",
-                    description = "Test Description",
-                    category = CriterionCategory.EXCLUSION,
-                    projectId = null,
-                )
-                val projectCriterionRequest = baseRequest.copy(projectId = projectId)
 
-                val userCriterion = repo.createCriterion(baseRequest, testUserId)
-                val projectCriterion = repo.createCriterion(projectCriterionRequest, testUserId)
+                insertCriterionAndGetId(createdBy = testUserId)
+                insertCriterionAndGetId(createdBy = testUserId)
+                insertCriterionAndGetId(createdBy = otherUserId)
+                insertCriterionAndGetId(projectId = projectId, createdBy = testUserId)
 
-                val userCriteria = repo.getCriteriaByIds(listOf(userCriterion.id, projectCriterion.id))
-
-                assertThat(userCriteria).hasSize(2)
-                assertThat(userCriteria).containsExactlyInAnyOrder(userCriterion, projectCriterion)
+                assertEquals(2L, repo.countUserCriteria(testUserId))
+                assertEquals(1L, repo.countUserCriteria(otherUserId))
             }
-
-        @Test
-        fun `When all criteria of the given ids are requested but not all criteria exist, then only the existent criteria are returned`() =
-            runTest {
-                val request = CreateCriterionRequest(
-                    tag = "Test Tag",
-                    name = "Test Criterion",
-                    description = "Test Description",
-                    category = CriterionCategory.EXCLUSION,
-                    projectId = null,
-                )
-
-                val userCriterion = repo.createCriterion(request, testUserId)
-
-                val userCriteria = repo.getCriteriaByIds(listOf(userCriterion.id, UUID.randomUUID()))
-
-                assertThat(userCriteria).hasSize(1)
-                assertThat(userCriteria).containsExactlyInAnyOrder(userCriterion)
-            }
-
-        @Test
-        fun `When all the input list is empty, then an empty list is returned`() = runTest {
-            val userCriteria = repo.getCriteriaByIds(emptyList())
-            assertThat(userCriteria).isEmpty()
-        }
-
-        @Test
-        fun `When no criteria of the input list exist, then an empty list is returned`() = runTest {
-            val userCriteria = repo.getCriteriaByIds(listOf(UUID.randomUUID()))
-            assertThat(userCriteria).isEmpty()
-        }
-
-        @Test
-        fun `When the input list contains duplicated ids, then every criterion is returned only once`() = runTest {
-            val request = CreateCriterionRequest(
-                tag = "Test Tag",
-                name = "Test Criterion",
-                description = "Test Description",
-                category = CriterionCategory.EXCLUSION,
-                projectId = null,
-            )
-
-            val userCriterion = repo.createCriterion(request, testUserId)
-
-            val userCriteria = repo.getCriteriaByIds(listOf(userCriterion.id, userCriterion.id))
-
-            assertThat(userCriteria).hasSize(1)
-            assertThat(userCriteria).containsExactlyInAnyOrder(userCriterion)
-        }
     }
 
     @Nested
@@ -308,35 +314,6 @@ class CriterionTableRepoTest : RepositoryTest(arrayOf(CriterionTable, ProjectTab
     }
 
     @Nested
-    inner class DeleteCriteriaByIds {
-        @Test
-        fun `When a list of criteria IDs is given, then all matching criteria should be deleted`() = runTest {
-            val criterionId1 = insertCriterionAndGetId(createdBy = testUserId)
-            val criterionId2 = insertCriterionAndGetId(createdBy = testUserId)
-            val criterionId3 = insertCriterionAndGetId(createdBy = testUserId)
-
-            val idsToDelete = listOf(criterionId1, criterionId3)
-
-            repo.deleteCriteriaByIds(idsToDelete)
-
-            assertResultFailure<NotFoundException>(repo.getCriterionById(criterionId1))
-            assertResultFailure<NotFoundException>(repo.getCriterionById(criterionId3))
-            assertResultSuccess(repo.getCriterionById(criterionId2))
-        }
-
-        @Test
-        fun `When an empty list of criteria IDs is given, then no criteria should be deleted`() = runTest {
-            val criterionId1 = insertCriterionAndGetId(createdBy = testUserId)
-
-            val idsToDelete = emptyList<UUID>()
-
-            repo.deleteCriteriaByIds(idsToDelete)
-
-            assertResultSuccess(repo.getCriterionById(criterionId1))
-        }
-    }
-
-    @Nested
     inner class DeleteUserCriteriaByUserId {
         @Test
         fun `When a user ID is given, then all user criteria associated with this user should be deleted`() = runTest {
@@ -345,6 +322,40 @@ class CriterionTableRepoTest : RepositoryTest(arrayOf(CriterionTable, ProjectTab
             repo.deleteUserCriteriaByUserId(testUserId)
 
             assertResultFailure<NotFoundException>(repo.getCriterionById(criterionId))
+        }
+    }
+
+    @Nested
+    inner class DeleteCriterionById {
+        @Test
+        fun `When a criterion ID is given, then only the matching criterion is deleted`() = runTest {
+            val criterionId1 = insertCriterionAndGetId(createdBy = testUserId)
+            val criterionId2 = insertCriterionAndGetId(createdBy = testUserId)
+
+            repo.deleteCriterionById(criterionId1)
+
+            assertResultFailure<NotFoundException>(repo.getCriterionById(criterionId1))
+            assertResultSuccess(repo.getCriterionById(criterionId2))
+        }
+
+        @Test
+        fun `When a non-existing criterion ID is given, then no criterion is deleted`() = runTest {
+            val criterionId = insertCriterionAndGetId(createdBy = testUserId)
+
+            repo.deleteCriterionById(UUID.randomUUID())
+
+            assertResultSuccess(repo.getCriterionById(criterionId))
+        }
+
+        @Test
+        fun `When a criterion is associated with a review, then it cannot be deleted`() = runTest {
+            val projectId = insertProjectAndGetId(createdBy = testUserId)
+            val reviewId = insertReviewForProjectAndGetId(projectId)
+            val criterionId = insertCriterionAndGetId(projectId = projectId, createdBy = testUserId)
+            assignCriterionToReview(reviewId, criterionId)
+
+            val exception = assertThrows<ExposedSQLException> { repo.deleteCriterionById(criterionId) }
+            assertTrue(exception.isForeignKeyConstraintViolation())
         }
     }
 

@@ -22,19 +22,23 @@ class GetAllProjectPapersForProjectTest : ProjectPaperServiceTest() {
             val criterion1 = DataBuilder.createExampleProjectCriterion()
             val criterion2 = DataBuilder.createExampleProjectCriterion()
             val projectPaper0 = DataBuilder.createExampleProjectPaperWithPaper()
+            val projectPaper1 = DataBuilder.createExampleProjectPaperWithPaper()
             val projectPaper0Refs = listOf(UUID.randomUUID(), UUID.randomUUID())
+            val projectPaper1Refs = listOf(UUID.randomUUID(), UUID.randomUUID())
             val projectPaper0Review0 = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+                review = DataBuilder.createExampleReview(paperId = projectPaper0.projectPaper.paperId),
                 selectedCriteriaIds = listOf(criterion0.id, criterion1.id),
             )
             val projectPaper0Review1 = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+                review = DataBuilder.createExampleReview(paperId = projectPaper0.projectPaper.paperId),
                 selectedCriteriaIds = listOf(criterion2.id, criterion1.id),
             )
-            val projectPaper1 = DataBuilder.createExampleProjectPaperWithPaper()
-            val projectPaper1Refs = listOf(UUID.randomUUID(), UUID.randomUUID())
             val projectPaper1Review0 = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+                review = DataBuilder.createExampleReview(paperId = projectPaper1.projectPaper.paperId),
                 selectedCriteriaIds = listOf(criterion2.id, criterion0.id),
             )
             val projectPaper1Review1 = DataBuilder.createExampleReviewWithSelectedCriteriaIds(
+                review = DataBuilder.createExampleReview(paperId = projectPaper1.projectPaper.paperId),
                 selectedCriteriaIds = listOf(criterion0.id, criterion2.id),
             )
             val projectPapersWithPapers = listOf(projectPaper0, projectPaper1)
@@ -42,24 +46,22 @@ class GetAllProjectPapersForProjectTest : ProjectPaperServiceTest() {
             mockCurrentUser(user)
             coJustRun { projectAccessCheckerMock.isAllowedToReadProject(user, project.id) }
             coEvery { projectPaperRepoMock.getAllProjectPapersWithPapers(project.id) } returns projectPapersWithPapers
-            coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(projectPaper0.paper.id)
-            } returns projectPaper0Refs
-            coEvery {
-                citationRepoMock.getBackwardsReferencedPaperIdsOfPaperById(projectPaper1.paper.id)
-            } returns projectPaper1Refs
-            coEvery {
-                reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaper0.projectPaper.id)
-            } returns listOf(projectPaper0Review0, projectPaper0Review1)
-            coEvery {
-                reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProjectPaper(projectPaper1.projectPaper.id)
-            } returns listOf(projectPaper1Review0, projectPaper1Review1)
+            coEvery { citationRepoMock.getBackwardsReferencedPaperIdsOfProjectPapers(project.id) } returns mapOf(
+                projectPaper0.paper.id to projectPaper0Refs,
+                projectPaper1.paper.id to projectPaper1Refs,
+            )
+            coEvery { reviewRepoMock.getAllReviewsWithSelectedCriteriaIdsForProject(project.id) } returns listOf(
+                projectPaper0Review0,
+                projectPaper1Review0,
+                projectPaper0Review1,
+                projectPaper1Review1,
+            )
 
             val projectPapers = service.getAllProjectPapersForProject(project.id)
 
             assertEquals(2, projectPapers.size)
-            assertEquals(projectPaper0.projectPaper.id, projectPapers[0].id)
-            assertEquals(projectPaper1.projectPaper.id, projectPapers[1].id)
+            assertEquals(projectPaper0.paper.id, projectPapers[0].paper.id)
+            assertEquals(projectPaper1.paper.id, projectPapers[1].paper.id)
             val projectPaper0Result = projectPapers[0]
             val projectPaper1Result = projectPapers[1]
             val backwardRefs0 = projectPaper0Result.paper.backwardReferencedIds

@@ -9,11 +9,11 @@ services:
         ports:
             - "5432:5432"
         volumes:
-            - ./db-data:/var/lib/postgresql/data
+            - db-data:/var/lib/postgresql/data
         healthcheck:
             test: "pg_isready -U postgres"
             start_period: 4s # wait 4s to let db get ready for accepting connections
-            start_interval: 2s # start first healthcheck after 2s
+            start_interval: 2s # start first health check after 2s
 
     # Local Backend + Proxy (profile: default)
     backend-local:
@@ -23,14 +23,17 @@ services:
         environment:
             PROFILE: ${PROFILE:-}
             PORT: ${PORT:-8080}
+            REST_API_ENABLED: ${REST_API_ENABLED:-}
             DATABASE_HOST: db # use db service as db host
             LOG_LEVEL: ${LOG_LEVEL:-}
             AUTH_BYPASS_ENABLED: ${AUTH_BYPASS_ENABLED:-}
+            REGISTRATION_AUTO_VERIFY_ENABLED: ${REGISTRATION_AUTO_VERIFY_ENABLED:-}
             FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-}
             DATABASE_SEED_USER_ENABLED: ${DATABASE_SEED_USER_ENABLED:-}
             DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
             JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
             JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+            MAILER_IMPLEMENTATION: ${MAILER_IMPLEMENTATION:-}
             SMTP_HOST: ${SMTP_HOST:-}
             SMTP_PORT: ${SMTP_PORT:-}
             SMTP_USER: ${SMTP_USER:-}
@@ -39,18 +42,25 @@ services:
             SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-}
             SMTP_SENDER_EMAIL: ${SMTP_SENDER_EMAIL:-}
             SENSITIVE_INFORMATION_RETENTION_DAYS: ${SENSITIVE_INFORMATION_RETENTION_DAYS:-}
+            INVITATION_TOKEN_LIFETIME_IN_DAYS: ${INVITATION_TOKEN_LIFETIME_IN_DAYS:-}
+            VERIFICATION_TOKEN_LIFETIME_IN_DAYS: ${VERIFICATION_TOKEN_LIFETIME_IN_DAYS:-}
+            FETCHER_IMPLEMENTATION: ${FETCHER_IMPLEMENTATION:-}
             PLUGIN_DIRECTORY: /app/plugins/
             PYTHON_EXECUTABLE: ${PYTHON_EXECUTABLE:-.venv/bin/python3}
+            FETCHER_RETRIES: ${FETCHER_RETRIES:-}
+            FETCHER_RETRY_DELAY_IN_MILLIS: ${FETCHER_RETRY_DELAY_IN_MILLIS:-}
         volumes:
-            - ./plugins:/app/plugins
+            - ./plugins:/app/plugins:Z
         ports:
             - ${PORT:-8080}:${PORT:-8080}
+            - "8090:8090"
         depends_on:
             db:
                 condition: service_healthy
         healthcheck:
+            test: wget --no-verbose --tries=1 --spider http://localhost:8090/actuator/health || exit 1
             start_period: 4s # wait 4s to let backend get ready for accepting connections
-            start_interval: 2s # start first healthcheck after 2s
+            start_interval: 2s # start first health check after 2s
 
     proxy-local:
         profiles: [ "" ]
@@ -77,14 +87,17 @@ services:
         environment:
             PROFILE: ${PROFILE:-}
             PORT: ${PORT:-8080}
+            REST_API_ENABLED: ${REST_API_ENABLED:-}
             DATABASE_HOST: db # use db service as db host
             LOG_LEVEL: ${LOG_LEVEL:-}
             AUTH_BYPASS_ENABLED: ${AUTH_BYPASS_ENABLED:-}
+            REGISTRATION_AUTO_VERIFY_ENABLED: ${REGISTRATION_AUTO_VERIFY_ENABLED:-}
             FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-}
             DATABASE_SEED_USER_ENABLED: ${DATABASE_SEED_USER_ENABLED:-}
             DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
             JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
             JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+            MAILER_IMPLEMENTATION: ${MAILER_IMPLEMENTATION:-}
             SMTP_HOST: ${SMTP_HOST:-}
             SMTP_PORT: ${SMTP_PORT:-}
             SMTP_USER: ${SMTP_USER:-}
@@ -93,18 +106,25 @@ services:
             SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-}
             SMTP_SENDER_EMAIL: ${SMTP_SENDER_EMAIL:-}
             SENSITIVE_INFORMATION_RETENTION_DAYS: ${SENSITIVE_INFORMATION_RETENTION_DAYS:-}
+            INVITATION_TOKEN_LIFETIME_IN_DAYS: ${INVITATION_TOKEN_LIFETIME_IN_DAYS:-}
+            VERIFICATION_TOKEN_LIFETIME_IN_DAYS: ${VERIFICATION_TOKEN_LIFETIME_IN_DAYS:-}
+            FETCHER_IMPLEMENTATION: ${FETCHER_IMPLEMENTATION:-}
             PLUGIN_DIRECTORY: /app/plugins/
             PYTHON_EXECUTABLE: ${PYTHON_EXECUTABLE:-.venv/bin/python3}
+            FETCHER_RETRIES: ${FETCHER_RETRIES:-}
+            FETCHER_RETRY_DELAY_IN_MILLIS: ${FETCHER_RETRY_DELAY_IN_MILLIS:-}
         volumes:
-            - ./plugins:/app/plugins
+            - ./plugins:/app/plugins:Z
         ports:
             - ${PORT:-8080}:${PORT:-8080}
+            - "8090:8090"
         depends_on:
             db:
                 condition: service_healthy
         healthcheck:
+            test: wget --no-verbose --tries=1 --spider http://localhost:8090/actuator/health || exit 1
             start_period: 4s # wait 4s to let backend get ready for accepting connections
-            start_interval: 2s # start first healthcheck after 2s
+            start_interval: 2s # start first health check after 2s
 
     proxy-registry:
         profiles: [ "registry" ]
@@ -132,14 +152,17 @@ services:
         environment:
             PROFILE: ${PROFILE:-}
             PORT: ${PORT:-8080}
+            REST_API_ENABLED: ${REST_API_ENABLED:-}
             DATABASE_HOST: ${DATABASE_HOST:-db}
             LOG_LEVEL: ${LOG_LEVEL:-}
             AUTH_BYPASS_ENABLED: ${AUTH_BYPASS_ENABLED:-}
+            REGISTRATION_AUTO_VERIFY_ENABLED: ${REGISTRATION_AUTO_VERIFY_ENABLED:-}
             FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-}
             DATABASE_SEED_USER_ENABLED: ${DATABASE_SEED_USER_ENABLED:-}
             DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
             JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
             JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+            MAILER_IMPLEMENTATION: ${MAILER_IMPLEMENTATION:-}
             SMTP_HOST: ${SMTP_HOST:-}
             SMTP_PORT: ${SMTP_PORT:-}
             SMTP_USER: ${SMTP_USER:-}
@@ -148,13 +171,20 @@ services:
             SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-}
             SMTP_SENDER_EMAIL: ${SMTP_SENDER_EMAIL:-}
             SENSITIVE_INFORMATION_RETENTION_DAYS: ${SENSITIVE_INFORMATION_RETENTION_DAYS:-}
+            INVITATION_TOKEN_LIFETIME_IN_DAYS: ${INVITATION_TOKEN_LIFETIME_IN_DAYS:-}
+            VERIFICATION_TOKEN_LIFETIME_IN_DAYS: ${VERIFICATION_TOKEN_LIFETIME_IN_DAYS:-}
+            FETCHER_IMPLEMENTATION: ${FETCHER_IMPLEMENTATION:-}
             PLUGIN_DIRECTORY: /app/plugins/
             PYTHON_EXECUTABLE: ${PYTHON_EXECUTABLE:-.venv/bin/python3}
+            FETCHER_RETRIES: ${FETCHER_RETRIES:-}
+            FETCHER_RETRY_DELAY_IN_MILLIS: ${FETCHER_RETRY_DELAY_IN_MILLIS:-}
         ports:
             - ${PORT:-8080}:${PORT:-8080}
+            - "8090:8090"
         healthcheck:
+            test: wget --no-verbose --tries=1 --spider http://localhost:8090/actuator/health || exit 1
             start_period: 4s # wait 4s to let backend get ready for accepting connections
-            start_interval: 2s # start first healthcheck after 2s
+            start_interval: 2s # start first health check after 2s
 
     # Proxy only (profile: proxy-only)
     proxy:
@@ -173,3 +203,7 @@ services:
             - --run_tls_server=false # Don't require TLS
             - --server_http_debug_port=${WEB_PORT:-8081} # Proxy listens on this port inside the container
             - --backend_max_call_recv_msg_size=10485760 # Increase max message size to 10MB
+
+volumes:
+    # PostgreSQL data, managed by Docker (remove with `docker compose down -v`)
+    db-data:

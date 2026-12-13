@@ -19,9 +19,27 @@ import java.time.OffsetDateTime
 private const val DELTA = 1e-9
 
 class PaperMatcherTest {
-    private val defaultConfig = PaperMatchingConfig(1, 0.6, 0.3, 0.1)
+    private val defaultConfig = PaperMatchingConfig(
+        yearTolerance = 1,
+        titleWeight = 0.6,
+        authorsWeight = 0.3,
+        abstractWeight = 0.1,
+        titleMinSimilarity = 0.5,
+        abstractMinSimilarity = 0.5,
+        authorsMinSimilarity = 0.5,
+    )
     private val matcher = PaperMatcher(defaultConfig)
-    private val titleOnlyMatcher = PaperMatcher(PaperMatchingConfig(1, 1.0, 0.0, 0.0))
+    private val titleOnlyMatcher = PaperMatcher(
+        PaperMatchingConfig(
+            yearTolerance = 1,
+            titleWeight = 1.0,
+            authorsWeight = 0.0,
+            abstractWeight = 0.0,
+            titleMinSimilarity = 0.0,
+            abstractMinSimilarity = 0.0,
+            authorsMinSimilarity = 0.0,
+        ),
+    )
 
     /**
      * Creates two strings with a target similarity in [0, 100].
@@ -53,6 +71,32 @@ class PaperMatcherTest {
             val a = DataBuilder.createExampleFetcherPaper(externalIds = listOf(sameExternalId, externalId1))
             val b = DataBuilder.createExampleFetcherPaper(externalIds = listOf(externalId2, sameExternalId))
             assertEquals(1.0, matcher.similarity(a, b), DELTA)
+        }
+
+        @Test
+        fun `When both papers share a DOI that only differs in casing, then similarity is 1`() {
+            val a = DataBuilder.createExampleFetcherPaper(
+                title = "Some paper title",
+                externalIds = listOf(ExternalId(ExternalIdType.DOI, "10.1007/s12555-016-0541-5")),
+            )
+            val b = DataBuilder.createExampleFetcherPaper(
+                title = "A completely different title",
+                externalIds = listOf(ExternalId(ExternalIdType.DOI, "10.1007/S12555-016-0541-5")),
+            )
+            assertEquals(1.0, matcher.similarity(a, b), DELTA)
+        }
+
+        @Test
+        fun `When both papers have a DBLP key that only differs in casing, then they are not matched by it`() {
+            val a = DataBuilder.createExampleFetcherPaper(
+                title = "Some paper title",
+                externalIds = listOf(ExternalId(ExternalIdType.DBLP, "journals/informs/Glover89")),
+            )
+            val b = DataBuilder.createExampleFetcherPaper(
+                title = "A completely different title",
+                externalIds = listOf(ExternalId(ExternalIdType.DBLP, "journals/informs/glover89")),
+            )
+            assertEquals(0.0, matcher.similarity(a, b), DELTA)
         }
 
         @Test
@@ -128,13 +172,13 @@ class PaperMatcherTest {
         @Test
         fun `When both abstracts are blank, then only title and authors contribute`() {
             val authors1 = listOf(Author("John", "Doe"), Author("Jane", "Doe"))
-            val authors2 = authors1.map { Author(it.lastName.reversed(), it.firstName.reversed()) }
+            val authors2 = listOf(Author("Johnny", "Doe"), Author("Jane", "Doe"))
             val a1 = DataBuilder.createExampleFetcherPaper(
                 title = "Some random title",
                 authors = authors1,
                 abstract = "",
             )
-            val b1 = a1.copy(title = a1.title.reversed(), authors = authors2)
+            val b1 = a1.copy(title = "Some random paper title", authors = authors2)
             val emptyResult = matcher.similarity(a1, b1)
 
             val altMatcher = PaperMatcher(defaultConfig.copy(abstractWeight = 0.0))
@@ -202,22 +246,6 @@ class PaperMatcherTest {
             )
 
             assertEquals(emptyResult, blankResult, DELTA)
-        }
-
-        @Test
-        fun `When both papers have a conflicting external ID, then the similarity is 0`() {
-            val externalIdsA = listOf(
-                ExternalId(ExternalIdType.MAG, "123456"),
-                ExternalId(ExternalIdType.DOI, "10.1234/abcd"),
-            )
-            val externalIdsB = listOf(
-                ExternalId(ExternalIdType.SEMANTIC_SCHOLAR, "123456"),
-                ExternalId(ExternalIdType.DOI, "10.4321/dcba"),
-            )
-            val a = DataBuilder.createExampleFetcherPaper(externalIds = externalIdsA)
-            val b = DataBuilder.createExampleFetcherPaper(externalIds = externalIdsB)
-
-            assertEquals(0.0, matcher.similarity(a, b), DELTA)
         }
 
         @ParameterizedTest

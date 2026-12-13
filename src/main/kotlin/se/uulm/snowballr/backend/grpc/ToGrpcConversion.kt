@@ -35,6 +35,7 @@ import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionCount
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionStatistics
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectInformation
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
+import se.uulm.snowballr.backend.model.outgoing.project.ProjectSettingsResponse
 import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
 import se.uulm.snowballr.backend.model.outgoing.review.ReviewResponse
 import snowballr.Authentication
@@ -71,34 +72,31 @@ fun Author.toGrpc(): PaperOuterClass.Author = PaperOuterClass.Author.newBuilder(
 
 fun List<Author>.toGrpc(): List<PaperOuterClass.Author> = this.map(Author::toGrpc)
 
-fun ProjectResponse.toGrpc(): ProjectOuterClass.Project {
-    val settings =
-        ProjectOuterClass.Project.Settings
-            .newBuilder()
-            .setSimilarityThreshold(this.similarityThreshold)
-            .setDecisionMatrix(this.reviewDecisionMatrix.toGrpc())
-            .setSnowballingType(this.snowballingType.toGrpc())
-            .setReviewMaybeAllowed(this.reviewMaybeAllowed)
-            .putAllFetchers(
-                this.fetchers.mapValues {
-                    Fetcher.FetcherOptions
-                        .newBuilder()
-                        .putAllOptions(it.value)
-                        .build()
-                },
-            )
-            .build()
+fun ProjectSettingsResponse.toGrpc(): ProjectOuterClass.Project.Settings = ProjectOuterClass.Project.Settings
+    .newBuilder()
+    .setSimilarityThreshold(this.similarityThreshold)
+    .setDecisionMatrix(this.reviewDecisionMatrix.toGrpc())
+    .setSnowballingType(this.snowballingType.toGrpc())
+    .setReviewMaybeAllowed(this.reviewMaybeAllowed)
+    .putAllFetchers(
+        this.fetchers.mapValues {
+            Fetcher.FetcherOptions
+                .newBuilder()
+                .putAllOptions(it.value)
+                .build()
+        },
+    )
+    .build()
 
-    return ProjectOuterClass.Project
-        .newBuilder()
-        .setId(this.id.toString())
-        .setName(this.name)
-        .setStatus(this.status.toGrpc())
-        .setCurrentStage(this.currentStage.toLong())
-        .setMaxStage(this.maxStage.toLong())
-        .setSettings(settings)
-        .build()
-}
+fun ProjectResponse.toGrpc(): ProjectOuterClass.Project = ProjectOuterClass.Project
+    .newBuilder()
+    .setId(this.id.toString())
+    .setName(this.name)
+    .setStatus(this.status.toGrpc())
+    .setCurrentStage(this.currentStage.toLong())
+    .setMaxStage(this.maxStage.toLong())
+    .setSettings(this.settings.toGrpc())
+    .build()
 
 @JvmName("toGrpcProjectList")
 fun List<ProjectResponse>.toGrpc(): ProjectOuterClass.Project.List {
@@ -142,20 +140,7 @@ fun UserSettingsWithCriteria.toGrpc(): UserSettingsOuterClass.UserSettings =
         .setReviewMode(settings.isReviewModeEnabled)
         .setDefaultCriteria(criteria.toGrpc())
         .setDefaultProjectSettings(
-            ProjectOuterClass.Project.Settings.newBuilder()
-                .setSimilarityThreshold(settings.similarityThreshold)
-                .setDecisionMatrix(settings.decisionMatrix.toGrpc())
-                .putAllFetchers(
-                    settings.fetchers.mapValues {
-                        Fetcher.FetcherOptions
-                            .newBuilder()
-                            .putAllOptions(it.value)
-                            .build()
-                    },
-                )
-                .setSnowballingType(settings.snowballingType.toGrpc())
-                .setReviewMaybeAllowed(settings.reviewMaybeAllowed)
-                .build(),
+            ProjectSettingsResponse.fromProjectSettings(settings.defaultProjectSettings).toGrpc(),
         )
         .build()
 
@@ -208,7 +193,6 @@ fun PaperResponse.toGrpc(): PaperOuterClass.Paper = PaperOuterClass.Paper.newBui
     .setPublicationName(publicationName)
     .setPublicationType(publicationType)
     .addAllAuthors(authors.toGrpc())
-    .putAllFetcherMetadata(fetcherMetadata)
     .addAllBackwardReferencedIds(backwardReferencedIds.map { it.toString() })
     .build()
 
@@ -230,7 +214,6 @@ fun ProjectInformation.toGrpc(): ProjectOuterClass.Project.Information =
         .build()
 
 fun ProjectPaperResponse.toGrpc(): ProjectOuterClass.Project.Paper = ProjectOuterClass.Project.Paper.newBuilder()
-    .setId(this.id.toString())
     .setPaper(this.paper.toGrpc())
     .setStage(this.stage.toLong())
     .setDecision(this.decision.toGrpc())
@@ -252,12 +235,6 @@ fun ReviewResponse.toGrpc(): ReviewOuterClass.Review = ReviewOuterClass.Review
     .addAllSelectedCriteriaIds(selectedCriteriaIds.map { it.toString() })
     .build()
 
-@JvmName("toGrpcReviewList")
-fun List<ReviewResponse>.toGrpc(): ReviewOuterClass.Review.List = ReviewOuterClass.Review.List
-    .newBuilder()
-    .addAllReviews(this.map { it.toGrpc() })
-    .build()
-
 fun FileExport.toGrpc(): Export.ExportResponse = Export.ExportResponse.newBuilder()
     .setData(data.toByteString())
     .setFileName(filename)
@@ -272,6 +249,7 @@ fun FetcherInformation.toGrpc(fetcherId: String): Fetcher.FetcherInformation = F
     .build()
 
 fun FetcherInformationWithId.toGrpc(): Fetcher.FetcherInformation = information.toGrpc(id)
+
 fun FetcherOptionsSchema.toGrpc(): Fetcher.FetcherOptionSchema = Fetcher.FetcherOptionSchema.newBuilder()
     .setName(name)
     .setDescription(description)

@@ -5,33 +5,39 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateStatement
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.andWhere
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.model.EntityType
+import se.uulm.snowballr.backend.model.dto.criterion.Criterion
 import se.uulm.snowballr.backend.model.dto.project.Project
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
+import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
+import se.uulm.snowballr.backend.model.dto.projectmember.MemberRole
 import se.uulm.snowballr.backend.model.dto.projectpaper.ProjectPaper
 import se.uulm.snowballr.backend.model.dto.review.Review
-import se.uulm.snowballr.backend.model.dto.user.UserSettings
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectSettingRequest
+import se.uulm.snowballr.backend.table.CriterionTable
 import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.ReviewTable
 import se.uulm.snowballr.backend.table.association.ProjectMemberTable
 import se.uulm.snowballr.backend.table.association.ProjectPaperTable
+import se.uulm.snowballr.backend.table.association.ReviewHasCriterionTable
 import se.uulm.snowballr.backend.table.toProject
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -61,13 +67,22 @@ interface IProjectTableRepo {
     /**
      * Creates a new project in the database with the provided project creation request and user ID.
      *
+     * In the same transaction, the passed [criteriaToClone] are copied into the project as project criteria and the
+     * creating user is added as project member with role [MemberRole.ADMIN]. Hence, either all of these changes are
+     * persisted or none.
+     *
      * @param request The project creation request containing project details
      * @param userId The ID of the user creating the project.
-     * @param userSettings The user's current settings, such as default criteria IDs, similarity threshold, and other
-     * relevant preferences.
+     * @param projectSettings The settings that the project should have.
+     * @param criteriaToClone The criteria that are copied into the new project as project criteria.
      * @return The created [Project] object representing the newly created project.
      */
-    suspend fun createProject(request: CreateProjectRequest, userId: UUID, userSettings: UserSettings): Project
+    suspend fun createProject(
+        request: CreateProjectRequest,
+        userId: UUID,
+        projectSettings: ProjectSettings,
+        criteriaToClone: List<Criterion> = emptyList(),
+    ): Project
 
     /**
      * Returns all active projects stored in the database.
@@ -139,14 +154,6 @@ interface IProjectTableRepo {
      * entity.
      */
     suspend fun hardDeleteClearedProjects()
-
-    /**
-     * Ensures that the max stage of the project is greater than or equal to the passed [stage].
-     *
-     * If the max stage of the project is lower than [stage] then the project value is updated; otherwise nothing
-     * happens.
-     */
-    suspend fun updateMaxStageIfExceeded(projectId: UUID, stage: Int)
 }
 
 /**
@@ -175,20 +182,38 @@ class ProjectTableRepo(
     override suspend fun createProject(
         request: CreateProjectRequest,
         userId: UUID,
-        userSettings: UserSettings,
+        projectSettings: ProjectSettings,
+        criteriaToClone: List<Criterion>,
     ): Project = db.query {
-        ProjectTable.insertAndGet(ResultRow::toProject) {
+        val project = ProjectTable.insertAndGet(ResultRow::toProject) {
             it[name] = request.name
             it[status] = ProjectStatus.ACTIVE
             it[currentStage] = 0
             it[maxStage] = 0
-            it[similarityThreshold] = userSettings.similarityThreshold
-            it[snowballingType] = userSettings.snowballingType
-            it[reviewMaybeAllowed] = userSettings.reviewMaybeAllowed
-            it[reviewDecisionMatrixBinary] = userSettings.decisionMatrix.toByteArray()
-            it[fetchers] = emptyMap()
+            it[similarityThreshold] = projectSettings.similarityThreshold
+            it[snowballingType] = projectSettings.snowballingType
+            it[reviewMaybeAllowed] = projectSettings.reviewMaybeAllowed
+            it[reviewDecisionMatrixBinary] = projectSettings.reviewDecisionMatrix.toByteArray()
+            it[fetchers] = projectSettings.fetchers
             it[createdBy] = userId
         }
+
+        CriterionTable.batchInsert(criteriaToClone, shouldReturnGeneratedValues = false) { criterion ->
+            this[CriterionTable.tag] = criterion.tag
+            this[CriterionTable.name] = criterion.name
+            this[CriterionTable.description] = criterion.description
+            this[CriterionTable.category] = criterion.category
+            this[CriterionTable.projectId] = project.id
+            this[CriterionTable.createdBy] = userId
+        }
+
+        ProjectMemberTable.insert {
+            it[ProjectMemberTable.userId] = userId
+            it[ProjectMemberTable.projectId] = project.id
+            it[ProjectMemberTable.role] = MemberRole.ADMIN
+        }
+
+        project
     }
 
     override suspend fun getAllProjects(): List<Project> = db.query {
@@ -242,7 +267,7 @@ class ProjectTableRepo(
             }
 
             if (isUpdatingDecisionMatrix && project != null) {
-                it.applyDecisionMatrixUpdate(project, request.settings, fields)
+                it.applyDecisionMatrixUpdate(project.settings, request.settings, fields)
             }
 
             it[modifiedAt] = OffsetDateTime.now()
@@ -305,14 +330,6 @@ class ProjectTableRepo(
         }
     }
 
-    override suspend fun updateMaxStageIfExceeded(projectId: UUID, stage: Int) {
-        db.query {
-            ProjectTable.update({ (ProjectTable.id eq projectId) and (ProjectTable.maxStage less stage) }) {
-                it[ProjectTable.maxStage] = stage
-            }
-        }
-    }
-
     /**
      * Retrieves a list of project IDs that are eligible for hard deletion.
      *
@@ -330,33 +347,44 @@ class ProjectTableRepo(
     /**
      * Attempts to delete a single project by its ID.
      *
+     * The review-criterion associations of the project are deleted first in the same transaction, because they
+     * restrict the deletion of the project's criteria, which would otherwise be deleted via the project cascade
+     * before the reviews are. The exception is caught outside the transaction, so that the transaction is rolled back
+     * and the associations are kept if the project cannot be deleted.
+     *
      * @param projectId The ID of the project to be deleted.
      * @return `true` if the project was successfully deleted, `false` otherwise.
      */
-    private suspend fun attemptToDeleteProject(projectId: UUID): Boolean = db.query {
-        try {
+    private suspend fun attemptToDeleteProject(projectId: UUID): Boolean = try {
+        db.query {
+            ReviewHasCriterionTable.deleteWhere {
+                ReviewHasCriterionTable.criterionId inSubQuery
+                    CriterionTable.select(CriterionTable.id).where { CriterionTable.projectId eq projectId }
+            }
             val deletedRows = ProjectTable.deleteWhere { ProjectTable.id eq projectId }
             deletedRows > 0
-        } catch (e: ExposedSQLException) {
-            logger.debug(e) { "Failed to hard-delete project $projectId, likely due to existing references." }
-            false
         }
+    } catch (e: ExposedSQLException) {
+        logger.debug(e) { "Failed to hard-delete project $projectId, likely due to existing references." }
+        false
     }
 
-    private fun isUpdatingDecisionMatrix(fields: Set<ProjectField>) = fields.any { it.isDecisionMatrixField() }
+    private fun isUpdatingDecisionMatrix(fields: Set<ProjectField>) = fields.any { it.isDecisionMatrixField }
 
     private fun UpdateStatement.applyDecisionMatrixUpdate(
-        project: Project,
+        projectSettings: ProjectSettings,
         settings: UpdateProjectSettingRequest,
         fields: Set<ProjectField>,
     ) {
-        var decisionMatrix = project.reviewDecisionMatrix
+        var reviewDecisionMatrix = projectSettings.reviewDecisionMatrix
         if (ProjectField.NUMBER_OF_REVIEWERS in fields) {
-            decisionMatrix = decisionMatrix.copy(numberOfReviewers = settings.decisionMatrix.numberOfReviewers)
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(
+                numberOfReviewers = settings.reviewDecisionMatrix.numberOfReviewers,
+            )
         }
         if (ProjectField.DECISION_MATRIX_PATTERNS in fields) {
-            decisionMatrix = decisionMatrix.copy(patterns = settings.decisionMatrix.patterns)
+            reviewDecisionMatrix = reviewDecisionMatrix.copy(patterns = settings.reviewDecisionMatrix.patterns)
         }
-        this[ProjectTable.reviewDecisionMatrixBinary] = decisionMatrix.toByteArray()
+        this[ProjectTable.reviewDecisionMatrixBinary] = reviewDecisionMatrix.toByteArray()
     }
 }
