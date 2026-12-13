@@ -15,7 +15,6 @@ import se.uulm.snowballr.backend.model.dto.projectpaper.toProjectPaperResponses
 import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.exception.UnauthorizedException
-import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateProjectPaperException
 import se.uulm.snowballr.backend.model.exception.invalidargument.InvalidUUIDException
 import se.uulm.snowballr.backend.model.exception.invalidargument.StageOutOfRangeException
 import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
@@ -140,22 +139,28 @@ class ProjectPaperService(
             val projectResult = projectRepo.getProjectById(projectId)
             accessChecker.isAllowedToAddPaperToProject(currentUser, projectId, projectResult)
             val project = projectResult.getOrThrow()
-
             val paper = paperRepo.getPaperById(paperId).getOrThrow()
-            if (repo.doesProjectPaperExist(projectId, paperId)) {
-                throw DuplicateProjectPaperException(projectId, paperId)
-            }
 
             if (stage !in 0..project.maxStage) {
                 throw StageOutOfRangeException(stage, project.maxStage)
             }
 
-            val projectPaper = repo.addPaperToProject(projectId, paperId, stage, currentUser.id)
-            logger.info {
-                "Paper $paperId added to project $projectId as local paper ${projectPaper.localPaperId} in stage $stage"
+            val added = repo.addPapersToProject(projectId, setOf(paperId), stage, currentUser.id).firstOrNull()
+            val result = if (added == null) {
+                val projectPaper = repo.getProjectPaper(projectId, paperId).getOrThrow()
+                logger.debug {
+                    "Paper $paperId already exists in project $projectId as local paper ${projectPaper.localPaperId} " +
+                        "in stage ${projectPaper.stage}"
+                }
+                projectPaper
+            } else {
+                logger.info {
+                    "Paper $paperId added to project $projectId as local paper ${added.localPaperId} in stage $stage"
+                }
+                added
             }
 
-            projectPaper.toProjectPaperResponse(paper)
+            result.toProjectPaperResponse(paper)
         }
 
     override suspend fun getNextPaper(projectId: UUID, paperId: UUID): ProjectPaperResponse =

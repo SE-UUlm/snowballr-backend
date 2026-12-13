@@ -7,7 +7,6 @@ import se.uulm.snowballr.backend.model.dto.paper.ExternalId
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
 import se.uulm.snowballr.backend.model.exception.alreadyexists.DuplicateReviewException
 import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicatePaperException
-import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateProjectPaperException
 import se.uulm.snowballr.backend.model.exception.alreadyexists.entity.DuplicateUserException
 import java.util.UUID
 
@@ -34,15 +33,6 @@ class AlreadyExistsExceptionTest {
                 "Paper with external ID 'DOI:foo/bar' and 'PubMed:12345' already exists.",
                 exception.message,
             )
-        }
-
-        @Test
-        fun `When creating a DuplicateProjectPaperException, then the message is correctly formatted`() {
-            val projectId = UUID.randomUUID()
-            val paperId = UUID.randomUUID()
-            val exception = DuplicateProjectPaperException(projectId, paperId)
-
-            assertEquals("Project paper with ID '$projectId' and '$paperId' already exists.", exception.message)
         }
 
         @Test

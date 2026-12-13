@@ -863,12 +863,14 @@ service SnowballR {
   // The stage must be non-negative and less than or equal to the project's `max_stage`.
   // The calling user is **required to be a project admin**.
   //
+  // This call is idempotent, meaning that if the paper was already added to the project, no error is thrown and the
+  // existing project paper is returned. For consistency reasons, an existing paper stays in the stage it was added to.
+  //
   // ## Errors
   // | Error Code | Description |
   // | :--- | :--- |
   // | `INVALID_ARGUMENT` | The project ID or paper ID is not a valid UUID, or the provided stage either is not a valid number or does not exist in the project, i.e., the stage was less than zero or greater than `max_stage`. |
   // | `NOT_FOUND` | No project with the provided project ID or paper with the provided paper ID was found. |
-  // | `ALREADY_EXISTS` | The provided paper already exists within the project. |
   // | `PERMISSION_DENIED` | The calling user is neither a server admin nor a project admin of the project. |
   // | `FAILED_PRECONDITION` | The project is not active (i.e., archived or deleted). |
   // | `UNAUTHENTICATED` | The user is not signed in. |
