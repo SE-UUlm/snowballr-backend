@@ -1,28 +1,18 @@
 package se.uulm.snowballr.backend.rest.controllers
 
-import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
@@ -30,8 +20,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
 import se.uulm.snowballr.backend.auth.ICookieManager
-import se.uulm.snowballr.backend.env.AppProfile
-import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPatternEntry
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
@@ -43,42 +31,20 @@ import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectSettingRequest
 import se.uulm.snowballr.backend.model.jwt.ParsedJwtAuthClaims
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
-import se.uulm.snowballr.backend.rest.REST_API_ENABLED_PROPERTY
-import se.uulm.snowballr.backend.rest.SnowballRApplication
-import se.uulm.snowballr.backend.service.IAuthenticationService
-import se.uulm.snowballr.backend.service.ICriterionService
-import se.uulm.snowballr.backend.service.IExportService
-import se.uulm.snowballr.backend.service.IFetcherService
-import se.uulm.snowballr.backend.service.IInvitationService
-import se.uulm.snowballr.backend.service.IPaperService
-import se.uulm.snowballr.backend.service.IProjectMemberService
-import se.uulm.snowballr.backend.service.IProjectPaperService
+import se.uulm.snowballr.backend.rest.RestApplicationTest
 import se.uulm.snowballr.backend.service.IProjectService
-import se.uulm.snowballr.backend.service.IReadingListService
-import se.uulm.snowballr.backend.service.IReviewService
-import se.uulm.snowballr.backend.service.IUserService
 import java.util.UUID
 
 /**
  * Checks [ProjectsController] over HTTP, with a mocked [IProjectService].
- *
- * See [se.uulm.snowballr.backend.openapi.OpenApiContractTest] for why Koin is started with mocks.
  */
-@SpringBootTest(
-    classes = [SnowballRApplication::class],
-    properties = [
-        // Bind the gRPC server to a free port, so the test doesn't depend on 9090 being available
-        "spring.grpc.server.port=0",
-        "$REST_API_ENABLED_PROPERTY=true",
-    ],
-)
-@AutoConfigureMockMvc
 class ProjectsControllerTest(
-    @Autowired private val mvc: MockMvc,
     @Autowired private val projectService: IProjectService,
     @Autowired private val authenticationManager: IAuthenticationManager,
     @Autowired private val cookieManager: ICookieManager,
-) {
+) : RestApplicationTest() {
+    override val authBypassEnabled = false
+
     private val project = DataBuilder.createExampleProject(
         similarityThreshold = 0.5F,
         reviewDecisionMatrix = DataBuilder.createExampleReviewDecisionMatrix(numberOfReviewers = 2),
@@ -103,9 +69,6 @@ class ProjectsControllerTest(
         coEvery { projectService.getProjectById(project.id) } returns response
         coEvery { projectService.updateProject(capture(request), capture(fields)) } returns response
     }
-
-    @AfterEach
-    fun resetMocks() = clearMocks(projectService, authenticationManager, cookieManager)
 
     @Nested
     inner class PatchProjectSettings {
@@ -238,40 +201,4 @@ class ProjectsControllerTest(
             .contentType(MediaType.APPLICATION_JSON)
             .content(body),
     )
-
-    private companion object {
-        @JvmStatic
-        @BeforeAll
-        fun startTestKoin() {
-            val envReader = mockk<EnvReader>()
-            every { envReader.env.miscellaneous.authBypassEnabled } returns false
-            every { envReader.env.miscellaneous.profile } returns AppProfile.TESTING
-
-            startKoin {
-                modules(
-                    module {
-                        single<IProjectService> { mockk() }
-                        single<IAuthenticationService> { mockk() }
-                        single<IAuthenticationManager> { mockk() }
-                        single<ICookieManager> { mockk() }
-                        single<EnvReader> { envReader }
-                        single<IUserService> { mockk() }
-                        single<IInvitationService> { mockk() }
-                        single<IExportService> { mockk() }
-                        single<IProjectMemberService> { mockk() }
-                        single<IReadingListService> { mockk() }
-                        single<IProjectPaperService> { mockk() }
-                        single<IReviewService> { mockk() }
-                        single<ICriterionService> { mockk() }
-                        single<IPaperService> { mockk() }
-                        single<IFetcherService> { mockk() }
-                    },
-                )
-            }
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun stopTestKoin() = stopKoin()
-    }
 }
