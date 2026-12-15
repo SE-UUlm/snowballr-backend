@@ -9,11 +9,12 @@ existing docs over restating them here. If you must summarize, keep it short and
 
 - Organization: https://github.com/SE-UUlm
 - SnowballR (umbrella repo): https://github.com/SE-UUlm/snowballr
-- SnowballR API: https://github.com/SE-UUlm/snowballr-api
+- SnowballR API (archived, now part of the backend under `api/grpc`): https://github.com/SE-UUlm/snowballr-api
 - SnowballR Backend: https://github.com/SE-UUlm/snowballr-backend
 - SnowballR Frontend: https://github.com/SE-UUlm/snowballr-frontend
 - SnowballR CI: https://github.com/SE-UUlm/snowballr-ci
-- SnowballR Mock Backend: https://github.com/SE-UUlm/snowballr-mock-backend
+- SnowballR Mock Backend (archived, replaced by the real backend for development and E2E tests):
+  https://github.com/SE-UUlm/snowballr-mock-backend
 - SnowballR Backend (legacy): https://github.com/SE-UUlm/snowballr-backend-old
 
 ### Canonical documentation and what each covers
@@ -195,14 +196,6 @@ fun `When input is invalid, then validation fails`() {
 }
 ```
 
-## Issues
-
-- Use .github/ISSUE_TEMPLATE to pick the right template.
-
-## PRs
-
-- Use .github/pull_request_template.md for required sections.
-
 ## Git and CI conventions
 
 - PRs to develop must keep a linear history (see .github/workflows/git_conventions.yml).
@@ -210,18 +203,6 @@ fun `When input is invalid, then validation fails`() {
 - Python code quality (ruff format/check + ty type-check) runs in CI on changes to Python files or pyproject.toml (.github/workflows/code_quality_checks.yml).
 - Wiki linting and publish are handled in .github/workflows/wiki.yml.
 
-## Conventional commits
+## Issues, PRs and commits
 
-Recent commit messages follow Conventional Commits with a short type prefix and optional scope. Common types in this
-repo
-include: feat, fix, refactor, test, docs, chore, ci. Use lowercase types and keep the subject imperative and concise.
-
-Examples from recent history:
-
-- feat: add repo calls for adding forward and backward references
-- fix: normalize plugin directory path resolution and defaults
-- refactor: move custom ColumnType implementations to separate directory
-- test: check for specific SQL exception
-- docs: add comments in Dockerfile
-- ci: only upload coverage if tests were successful
-- chore(deps): bump idna in the pip group across 1 directory
+Follow the [contribution workflow and conventions](https://github.com/SE-UUlm/snowballr/wiki/Contributing#contribution-workflow--conventions).
