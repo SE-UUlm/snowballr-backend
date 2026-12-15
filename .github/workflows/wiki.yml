@@ -37,3 +37,5 @@ jobs:
 
             - name: Publish Wiki
               uses: SE-UUlm/snowballr-ci/src/wiki-publish@v1
+              with:
+                  footer-repository: SE-UUlm/snowballr
