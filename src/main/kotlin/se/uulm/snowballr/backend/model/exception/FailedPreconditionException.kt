@@ -9,4 +9,4 @@ import se.uulm.snowballr.backend.model.Status
  */
 open class FailedPreconditionException(
     description: String,
-) : SnowballRException(Status.FORBIDDEN, description)
+) : SnowballRException(Status.CONFLICT, description)

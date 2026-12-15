@@ -8,6 +8,6 @@ import se.uulm.snowballr.backend.model.Status
 open class AlreadyExistsException protected constructor(
     message: String,
 ) : SnowballRException(
-    Status.BAD_REQUEST,
+    Status.CONFLICT,
     message,
 )

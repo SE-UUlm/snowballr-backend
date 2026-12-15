@@ -30,6 +30,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -69,6 +79,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -110,6 +130,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -130,6 +160,16 @@
                 ],
                 "operationId": "getUserSettings",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -158,6 +198,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -189,6 +239,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -218,6 +278,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -240,6 +310,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -264,6 +344,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -303,6 +393,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -332,6 +432,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -366,6 +476,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -416,6 +536,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -440,6 +570,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -479,6 +619,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -520,6 +670,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -549,6 +709,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -572,6 +742,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created"
                     }
@@ -585,6 +765,16 @@
                 ],
                 "operationId": "getAllProjects",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -616,6 +806,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "content": {
@@ -647,6 +847,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -689,6 +899,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "content": {
@@ -739,6 +959,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "content": {
@@ -770,6 +1000,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -812,6 +1052,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "204": {
                         "description": "No Content"
                     }
@@ -835,6 +1085,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "content": {
@@ -865,6 +1125,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -888,6 +1158,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Created",
                         "content": {
@@ -918,6 +1198,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -931,6 +1221,16 @@
                 ],
                 "operationId": "renewSession",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -944,6 +1244,16 @@
                 ],
                 "operationId": "logout",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -967,6 +1277,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -990,6 +1310,39 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/fail": {
+            "get": {
+                "tags": [
+                    "throwing-controller"
+                ],
+                "operationId": "fail",
+                "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -1003,6 +1356,16 @@
                 ],
                 "operationId": "getCurrentUser",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1023,6 +1386,16 @@
                 ],
                 "operationId": "getReadingList",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1056,6 +1429,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1099,6 +1482,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1139,6 +1532,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1179,6 +1582,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1219,6 +1632,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1259,6 +1682,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1290,6 +1723,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1332,6 +1775,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1374,6 +1827,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1408,6 +1871,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1450,6 +1923,16 @@
                     "required": true
                 },
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK"
                     }
@@ -1482,6 +1965,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1516,6 +2009,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1547,6 +2050,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1581,6 +2094,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1615,6 +2138,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1638,6 +2171,16 @@
                 ],
                 "operationId": "getAvailableFetchers",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1684,6 +2227,16 @@
                     }
                 ],
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1705,6 +2258,16 @@
                 ],
                 "operationId": "getAvailableExportFormats",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1732,6 +2295,16 @@
                 ],
                 "operationId": "getAuthStatus",
                 "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "OK",
                         "content": {
@@ -1753,6 +2326,47 @@
     },
     "components": {
         "schemas": {
+            "ErrorCode": {
+                "type": "string",
+                "enum": [
+                    "unauthenticated",
+                    "permission-denied",
+                    "not-found",
+                    "already-exists",
+                    "failed-precondition",
+                    "invalid-argument",
+                    "unknown"
+                ]
+            },
+            "ProblemResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "errorCode": {
+                        "$ref": "#/components/schemas/ErrorCode"
+                    },
+                    "type": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "instance": {
+                        "type": "string",
+                        "format": "uri"
+                    }
+                },
+                "required": [
+                    "errorCode"
+                ]
+            },
             "UpdateUserProfileRequest": {
                 "type": "object",
                 "properties": {
