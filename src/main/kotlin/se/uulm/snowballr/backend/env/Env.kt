@@ -30,6 +30,7 @@ data class Env(
     )
 
     data class Miscellaneous(
+        val profile: AppProfile,
         val logLevel: String,
         val authBypassEnabled: Boolean,
         // Guaranteed to not contain a trailing slash
