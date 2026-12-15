@@ -1747,11 +1747,11 @@
             }
         },
         "/api/v1/projects/{projectId}/settings": {
-            "put": {
+            "patch": {
                 "tags": [
                     "projects-controller"
                 ],
-                "operationId": "updateProjectSettings",
+                "operationId": "patchProjectSettings",
                 "parameters": [
                     {
                         "name": "projectId",
@@ -1767,7 +1767,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateProjectSettingRequest"
+                                "$ref": "#/components/schemas/PatchProjectSettingsRequest"
                             }
                         }
                     },
@@ -2684,45 +2684,6 @@
                     "status"
                 ]
             },
-            "UpdateProjectSettingRequest": {
-                "type": "object",
-                "properties": {
-                    "similarityThreshold": {
-                        "type": "number",
-                        "format": "float"
-                    },
-                    "snowballingType": {
-                        "type": "string",
-                        "enum": [
-                            "FORWARD",
-                            "BACKWARD",
-                            "BOTH"
-                        ]
-                    },
-                    "reviewMaybeAllowed": {
-                        "type": "boolean"
-                    },
-                    "fetchers": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "reviewDecisionMatrix": {
-                        "$ref": "#/components/schemas/ReviewDecisionMatrix"
-                    }
-                },
-                "required": [
-                    "fetchers",
-                    "reviewDecisionMatrix",
-                    "reviewMaybeAllowed",
-                    "similarityThreshold",
-                    "snowballingType"
-                ]
-            },
             "UpdateMemberRoleRequest": {
                 "type": "object",
                 "properties": {
@@ -3221,6 +3182,53 @@
                     "newPassword",
                     "oldPassword"
                 ]
+            },
+            "PatchProjectSettingsRequest": {
+                "type": "object",
+                "properties": {
+                    "similarityThreshold": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "snowballingType": {
+                        "type": "string",
+                        "enum": [
+                            "FORWARD",
+                            "BACKWARD",
+                            "BOTH"
+                        ]
+                    },
+                    "reviewMaybeAllowed": {
+                        "type": "boolean"
+                    },
+                    "fetchers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "reviewDecisionMatrix": {
+                        "$ref": "#/components/schemas/PatchReviewDecisionMatrixRequest"
+                    }
+                }
+            },
+            "PatchReviewDecisionMatrixRequest": {
+                "type": "object",
+                "properties": {
+                    "numberOfReviewers": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "patterns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DecisionMatrixPattern"
+                        }
+                    }
+                }
             },
             "ReadingListStatusResponse": {
                 "type": "object",
