@@ -25,6 +25,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
@@ -145,6 +146,20 @@ class ProjectsControllerTest(
             coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
         }
 
+        @ParameterizedTest
+        @ValueSource(
+            strings = [
+                """{"decisionMatrix": {"numberOfReviewers": 3}}""",
+                """{"similarityThreshold": 0.8, "unknown": true}""",
+                """{"reviewDecisionMatrix": {"numberOfReviewer": 3}}""",
+            ],
+        )
+        fun `When an unknown key is sent, then the request is rejected and nothing is updated`(body: String) {
+            patchSettings(body).andExpect(status().isBadRequest)
+
+            coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
+        }
+
         @Test
         fun `When every setting is sent, then every setting is updated`() {
             patchSettings(
@@ -193,6 +208,30 @@ class ProjectsControllerTest(
             )
         }
     }
+
+    @Nested
+    inner class UpdateProject {
+        @Test
+        fun `When the name is sent, then only the name is updated`() {
+            putProject("""{"name": "Renamed"}""").andExpect(status().isOk)
+
+            assertEquals(setOf(ProjectField.NAME), fields.captured)
+            assertEquals("Renamed", request.captured.name)
+        }
+
+        @Test
+        fun `When an unknown key is sent, then the request is rejected and nothing is updated`() {
+            putProject("""{"name": "Renamed", "unknown": true}""").andExpect(status().isBadRequest)
+
+            coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
+        }
+    }
+
+    private fun putProject(body: String): ResultActions = mvc.perform(
+        put("${Routes.PROJECTS_ROUTE}/${project.id}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body),
+    )
 
     private fun patchSettings(body: String): ResultActions = mvc.perform(
         patch("${Routes.PROJECTS_ROUTE}/${project.id}/settings")
