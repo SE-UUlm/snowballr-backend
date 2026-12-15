@@ -32,7 +32,8 @@ class RestExceptionHandler {
     @ExceptionHandler(SnowballRException::class)
     @ApiResponse(
         responseCode = "default",
-        description = "The request failed. `errorCode` names the kind of error.",
+        description = "The request failed in the application. `errorCode` names the kind of error. Errors raised by " +
+            "the framework, such as Spring Security's 401, have no problem body.",
         content = [
             Content(
                 mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

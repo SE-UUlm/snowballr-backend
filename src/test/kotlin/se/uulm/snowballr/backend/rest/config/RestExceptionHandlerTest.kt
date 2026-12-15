@@ -55,26 +55,6 @@ class RestExceptionHandlerTest {
         }
 
         @Test
-        fun `When an AlreadyExistsException is thrown, then the response has status 409 with the exception message as detail`() {
-            val exception = DuplicateUserException("jane.doe@example.com")
-
-            val problemDetail = handler.handleSnowballRException(exception)
-
-            assertEquals(HttpStatus.CONFLICT.value(), problemDetail.status)
-            assertEquals(exception.message, problemDetail.detail)
-        }
-
-        @Test
-        fun `When a FailedPreconditionException is thrown, then the response has status 409 with the exception message as detail`() {
-            val exception = EntityNotActiveException(EntityType.PROJECT, UUID.randomUUID())
-
-            val problemDetail = handler.handleSnowballRException(exception)
-
-            assertEquals(HttpStatus.CONFLICT.value(), problemDetail.status)
-            assertEquals(exception.message, problemDetail.detail)
-        }
-
-        @Test
         fun `When an UnauthenticatedException is thrown, then the response has status 401 with the exception message as detail`() {
             val exception = UnauthenticatedException()
 
@@ -118,6 +98,7 @@ class RestExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(expectedStatus))
                 .andExpect(jsonPath("$.detail").value(exception.message))
                 .andExpect(jsonPath("$.errorCode").value(expectedErrorCode))
+                .andExpect(jsonPath("$.properties").doesNotExist())
         }
     }
 
