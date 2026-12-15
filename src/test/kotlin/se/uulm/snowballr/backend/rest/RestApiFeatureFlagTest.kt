@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
 import se.uulm.snowballr.backend.auth.ICookieManager
+import se.uulm.snowballr.backend.env.AppProfile
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.rest.controllers.Routes
 import se.uulm.snowballr.backend.service.IAuthenticationService
@@ -75,6 +76,7 @@ class RestApiFeatureFlagTest(@Autowired private val mvc: MockMvc) {
         fun startTestKoin() {
             val envReader = mockk<EnvReader>()
             every { envReader.env.miscellaneous.authBypassEnabled } returns true
+            every { envReader.env.miscellaneous.profile } returns AppProfile.TESTING
 
             startKoin {
                 modules(

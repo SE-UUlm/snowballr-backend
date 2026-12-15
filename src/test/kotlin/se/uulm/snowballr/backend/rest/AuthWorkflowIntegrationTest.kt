@@ -35,6 +35,7 @@ import se.uulm.snowballr.backend.auth.ICookieManager
 import se.uulm.snowballr.backend.auth.IJwtManager
 import se.uulm.snowballr.backend.auth.JwtManager
 import se.uulm.snowballr.backend.db.IDatabase
+import se.uulm.snowballr.backend.env.AppProfile
 import se.uulm.snowballr.backend.env.Env
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.fetcher.IFetcherManager
@@ -176,6 +177,7 @@ class AuthWorkflowIntegrationTest(@Autowired private val mvc: MockMvc) {
             every { envReaderMock.env.encryption } returns Env.Encryption(privateKeyBase64, publicKeyBase64)
             every { envReaderMock.env.lifetime } returns Env.Lifetime(30, 7, 1)
             every { envReaderMock.env.miscellaneous } returns Env.Miscellaneous(
+                profile = AppProfile.TESTING,
                 logLevel = "INFO",
                 authBypassEnabled = false,
                 frontendBaseUrl = "http://localhost:3000",

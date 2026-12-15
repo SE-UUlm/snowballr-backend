@@ -143,6 +143,7 @@ class EnvReader(
         }
 
         return Env.Miscellaneous(
+            profile = profile,
             logLevel = envService.getStringOrDefault(LOG_LEVEL, defaults.logLevel),
             authBypassEnabled = envService.getBooleanOrDefault(AUTH_BYPASS_ENABLED, defaults.authBypassEnabled),
             frontendBaseUrl = frontendBaseUrl,
