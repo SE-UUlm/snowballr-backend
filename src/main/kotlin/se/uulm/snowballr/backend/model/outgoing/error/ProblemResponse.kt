@@ -20,10 +20,6 @@ class ProblemResponse(
         this.detail = detail
     }
 
-    /**
-     * Hidden from the OpenAPI schema: Spring writes these properties as top-level fields, never as a `properties`
-     * object.
-     */
     @Schema(hidden = true)
     override fun getProperties(): Map<String, Any>? = super.getProperties()
 }

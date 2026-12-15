@@ -131,11 +131,6 @@ class RestExceptionHandlerTest {
         )
     }
 
-    /**
-     * Throws [exception] on every request. Deliberately an `inner` class: the test classes are on the classpath when
-     * `OpenApiContractTest` starts the application, whose component scan covers this package. The scan skips inner
-     * classes, so the route stays out of the application context and the OpenAPI spec.
-     */
     @RestController
     inner class ThrowingController {
         var exception: SnowballRException? = null

@@ -17,8 +17,6 @@ enum class ErrorCode(@get:JsonValue val value: String) {
     ALREADY_EXISTS("already-exists"),
     FAILED_PRECONDITION("failed-precondition"),
     INVALID_ARGUMENT("invalid-argument"),
-
-    /** Not sent by any exception yet. Kept, so the generated client knows every kind the frontend handles. */
     UNAVAILABLE("unavailable"),
     UNKNOWN("unknown"),
 }

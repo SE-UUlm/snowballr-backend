@@ -132,12 +132,11 @@ In progress (#600): every domain has a controller and its endpoints are in `api/
 `GRPC_TO_REST_MAPPING.md`. Controllers return response models from `model/outgoing/`, never DTOs (enforced by
 `LayerArchitectureTest`). The request/response models under `model/incoming/` and `model/outgoing/` have no Bean
 Validation yet, and there are no `@WebMvcTest` slices yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and
-the MockMvc-based `RestApiFeatureFlagTest`). Open follow-ups for the REST contract: #743 (required
-properties in the spec) and #744 (project settings as `PATCH`, `PUT` as full replace). Follow-ups from
-the review of #738: #745 (hide fetcher secrets from project members), #746 (move the response models out of the service
-layer once gRPC is removed), #747 (load the entity once in the update endpoints) and #763 (errors must not reveal
-whether an entity exists). Follow-up from the review of #739: #764 (Spring-level errors are answered with an empty
-401).
+the MockMvc-based `RestApiFeatureFlagTest`). Open follow-up for the REST contract: #744 (project settings as `PATCH`,
+`PUT` as full replace). Follow-ups from the review of #738: #745 (hide fetcher secrets from project members), #746 (move
+the response models out of the service layer once gRPC is removed), #747 (load the entity once in the update endpoints)
+and #763 (errors must not reveal whether an entity exists). Follow-up from the review of #739: #764 (Spring-level errors
+are answered with an empty 401).
 
 ### 1.4 Special cases
 
