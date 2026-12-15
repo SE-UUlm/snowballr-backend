@@ -92,7 +92,7 @@ class RestExceptionHandlerTest {
         ) {
             controller.exception = exception
 
-            mvc.perform(get(ThrowingController.PATH))
+            mvc.perform(get(THROWING_PATH))
                 .andExpect(status().`is`(expectedStatus))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(expectedStatus))
@@ -103,6 +103,8 @@ class RestExceptionHandlerTest {
     }
 
     companion object {
+        private const val THROWING_PATH = "/fail"
+
         /**
          * One exception of each kind with the status and error code a REST client must receive for it. No two kinds
          * the frontend distinguishes share both.
@@ -129,15 +131,16 @@ class RestExceptionHandlerTest {
         )
     }
 
+    /**
+     * Throws [exception] on every request. Deliberately an `inner` class: the test classes are on the classpath when
+     * `OpenApiContractTest` starts the application, whose component scan covers this package. The scan skips inner
+     * classes, so the route stays out of the application context and the OpenAPI spec.
+     */
     @RestController
-    class ThrowingController {
+    inner class ThrowingController {
         var exception: SnowballRException? = null
 
-        @GetMapping(PATH)
+        @GetMapping(THROWING_PATH)
         fun fail(): Unit = throw checkNotNull(exception)
-
-        companion object {
-            const val PATH = "/fail"
-        }
     }
 }

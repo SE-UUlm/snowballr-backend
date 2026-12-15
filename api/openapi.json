@@ -1326,29 +1326,6 @@
                 }
             }
         },
-        "/fail": {
-            "get": {
-                "tags": [
-                    "throwing-controller"
-                ],
-                "operationId": "fail",
-                "responses": {
-                    "default": {
-                        "description": "The request failed in the application. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401, have no problem body.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        }
-                    },
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/api/v1/users/me": {
             "get": {
                 "tags": [
