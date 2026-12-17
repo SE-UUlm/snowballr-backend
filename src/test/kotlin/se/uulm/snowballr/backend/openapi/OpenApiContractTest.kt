@@ -4,6 +4,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -89,11 +91,18 @@ class OpenApiContractTest(@Autowired private val mvc: MockMvc) {
         .getContentAsString(Charsets.UTF_8)
 
     /**
-     * Normalizes the specification into a stable, diff-friendly form: the result is pretty-printed with a fixed
-     * indentation.
+     * Normalizes the specification into a stable, diff-friendly form: the paths are sorted by key and the result is
+     * pretty-printed with a fixed indentation.
+     *
+     * springdoc groups the paths by HTTP method, so changing an endpoint's method would otherwise move its whole
+     * path block. Everything else keeps springdoc's order.
      */
-    private fun canonicalize(raw: String): String =
-        JSON.encodeToString(JsonElement.serializer(), JSON.parseToJsonElement(raw)) + "\n"
+    private fun canonicalize(raw: String): String {
+        val spec = JSON.parseToJsonElement(raw).jsonObject
+        val paths = spec["paths"]?.jsonObject
+        val canonicalSpec = if (paths == null) spec else JsonObject(spec + ("paths" to JsonObject(paths.toSortedMap())))
+        return JSON.encodeToString(JsonElement.serializer(), canonicalSpec) + "\n"
+    }
 
     private companion object {
         /** Path the springdoc api-docs endpoint is served at (see `application.properties`). */
