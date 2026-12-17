@@ -94,7 +94,8 @@ not just the REST layer.
 1. **Project status transitions need a state machine** (blocks `PUT /projects/{projectId}/status`).
    `ProjectService.validateProjectUpdate` only checks which transitions are allowed out of
    `ARCHIVED`. From `ACTIVE` or `ACTIVE_LOCKED`, a requested `CLEARED` passes the check and is
-   saved, and the project then disappears from every list for good. gRPC can't send `CLEARED`,
+   saved. The project then only shows up under `GET /projects?status=CLEARED` and can never be
+   updated again. gRPC can't send `CLEARED`,
    but the REST body takes the native `ProjectStatus` enum, so it can. Invalid transitions are
    also rejected with `require(...)`/`error(...)`, which `RestExceptionHandler` does not map, so
    REST answers 500 instead of 400. The state machine should define the allowed transitions and
