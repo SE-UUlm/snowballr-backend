@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.grpc.server)
+    implementation(libs.spring.boot.starter.validation)
 
     testImplementation(libs.koin.test)
     testImplementation(libs.testcontainers)
