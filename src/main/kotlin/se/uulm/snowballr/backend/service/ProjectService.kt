@@ -155,6 +155,11 @@ class ProjectService(
             validateProjectUpdate(currentStatus, request.status, fields)
 
             val finalStatus = determineEffectiveProjectStatus(request.projectId, request.status)
+            if (fields == setOf(ProjectField.STATUS) && finalStatus == currentStatus) {
+                // A status-only update to the status the project already has is a no-op, so it can be repeated safely.
+                return@withUser ProjectResponse.fromProject(project)
+            }
+
             var finalRequest = request.copy(status = finalStatus)
 
             if (fields.contains(ProjectField.FETCHERS)) {
@@ -241,62 +246,79 @@ class ProjectService(
     /**
      * Validates the update of a project based on the current status and the requested status.
      *
-     * If the project status is `DELETED`, nothing can be updated.
-     * If the project status is `ARCHIVED`, only the status can be updated (back to an active project).
+     * If the project status is `DELETED` or `CLEARED`, nothing can be updated.
+     * If the project status is `ARCHIVED`, only the status can be updated.
      * If the project status is `ACTIVE`, then everything can be updated.
-     * If the project status is `ACTIVE_LOCKED`, then everything except the slr settings can be updated.
+     * If the project status is `ACTIVE_LOCKED`, then everything except the SLR settings can be updated.
      *
-     * In addition, the status can never be set to `DELETED` via the update method.
+     * If the status is updated, it must be one a client may request, see [validateRequestedStatus].
      *
      * @throws FailedPreconditionException if the update fails for any reason.
      */
-    @Suppress("ThrowsCount")
     private fun validateProjectUpdate(
         currentStatus: ProjectStatus,
         requestedStatus: ProjectStatus,
         fields: Set<ProjectField>,
     ) {
-        val isStatusUpdate = fields.contains(ProjectField.STATUS)
-        require(!(isStatusUpdate && requestedStatus == ProjectStatus.DELETED)) {
-            "The project status cannot be set to DELETED via the update method. Use SoftDeleteProject instead."
-        }
-
         when (currentStatus) {
-            ProjectStatus.DELETED ->
+            ProjectStatus.DELETED, ProjectStatus.CLEARED ->
                 throw FailedPreconditionException(
                     "The project has been deleted and can therefore not be updated anymore.",
                 )
 
-            ProjectStatus.ARCHIVED -> {
-                val isOnlyStatusUpdate = fields.size == 1 && isStatusUpdate
-                if (!isOnlyStatusUpdate) {
+            ProjectStatus.ARCHIVED ->
+                if (fields != setOf(ProjectField.STATUS)) {
                     throw FailedPreconditionException(
                         "The project is archived and therefore only the 'status' field can be updated.",
                     )
                 }
 
-                if (
-                    requestedStatus != ProjectStatus.ACTIVE &&
-                    requestedStatus != ProjectStatus.ACTIVE_LOCKED &&
-                    requestedStatus != ProjectStatus.ARCHIVED
-                ) {
-                    throw FailedPreconditionException(
-                        "An archived project can only be unarchived by setting its status to ACTIVE or ACTIVE_LOCKED.",
-                    )
-                }
-            }
-
-            ProjectStatus.ACTIVE_LOCKED -> {
+            ProjectStatus.ACTIVE_LOCKED ->
                 // all project settings are SLR settings
-                val isChangingSettings = fields.any { it.isSettingsField }
-                if (isChangingSettings) {
+                if (fields.any { it.isSettingsField }) {
                     throw FailedPreconditionException(
                         "The project is locked and therefore no SLR settings can be modified.",
                     )
                 }
-            }
+
             ProjectStatus.ACTIVE -> { /* no restrictions */ }
-            ProjectStatus.CLEARED -> error("Project is an unspecified status: $currentStatus")
+        }
+
+        if (ProjectField.STATUS in fields) {
+            validateRequestedStatus(requestedStatus)
+        }
+    }
+
+    /**
+     * The state machine for the status changes a client can request with an update.
+     * [validateProjectUpdate] has already rejected deleted and cleared projects, so the project is active, locked or
+     * archived:
+     *
+     * | Requested                  | Effect                                                                 |
+     * |----------------------------|------------------------------------------------------------------------|
+     * | `ARCHIVED`                 | archives an active project, no-op for an archived one                  |
+     * | `ACTIVE` / `ACTIVE_LOCKED` | unarchives an archived project, no-op for an active one                |
+     * | `DELETED`                  | rejected, only the soft delete sets it                                 |
+     * | `CLEARED`                  | rejected, only the cleanup job sets it                                 |
+     *
+     * `ACTIVE_LOCKED` is derived from whether reviews exist, so both active statuses are treated alike and
+     * [determineEffectiveProjectStatus] picks the one that is stored.
+     *
+     * @throws FailedPreconditionException if the [requestedStatus] cannot be requested.
+     */
+    private fun validateRequestedStatus(requestedStatus: ProjectStatus) {
+        when (requestedStatus) {
+            ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED, ProjectStatus.ARCHIVED -> { /* allowed */ }
+
+            ProjectStatus.DELETED ->
+                throw FailedPreconditionException(
+                    "The project status cannot be set to DELETED by an update. Delete the project instead.",
+                )
+
+            ProjectStatus.CLEARED ->
+                throw FailedPreconditionException(
+                    "The project status cannot be set to CLEARED. Only the cleanup of deleted projects sets it.",
+                )
         }
     }
 
