@@ -7,16 +7,14 @@ import arrow.core.raise.ensure
 import arrow.core.raise.zipOrAccumulate
 import se.uulm.snowballr.backend.model.BlankField
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.AuthorConstraints
 import snowballr.PaperOuterClass.Author
 
 object AuthorValidator {
-    const val FIRST_NAME_MAX_LENGTH = 100
-    const val LAST_NAME_MAX_LENGTH = 100
-
     fun validateAuthor(author: Author): EitherNel<ValidationIssue, Unit> = either {
         zipOrAccumulate(
-            { ensureFieldLength("first_name", author.firstName, FIRST_NAME_MAX_LENGTH) },
-            { ensureFieldLength("last_name", author.lastName, LAST_NAME_MAX_LENGTH) },
+            { ensureFieldLength("first_name", author.firstName, AuthorConstraints.FIRST_NAME_MAX_LENGTH) },
+            { ensureFieldLength("last_name", author.lastName, AuthorConstraints.LAST_NAME_MAX_LENGTH) },
             { ensureOnlyOneBlankField(author) },
         ) { _, _, _ -> }
     }

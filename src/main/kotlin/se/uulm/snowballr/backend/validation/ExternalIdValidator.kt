@@ -7,12 +7,11 @@ import arrow.core.raise.ensure
 import arrow.core.raise.zipOrAccumulate
 import se.uulm.snowballr.backend.model.InvalidExternalIdFormat
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.ExternalIdConstraints
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
 import snowballr.PaperOuterClass.Paper.ExternalId
 
 object ExternalIdValidator {
-    const val EXTERNAL_ID_MAX_LENGTH = 100
-
     /**
      * Matches a [DOI](https://www.doi.org/) of the form `10.<registrant code of 4 or more digits>/<suffix>`, e.g.
      * `10.1000/xyz123` or `10.48550/arXiv.2202.01037`.
@@ -89,7 +88,7 @@ object ExternalIdValidator {
         zipOrAccumulate(
             { ensureValidEnumValue<ExternalIdType>(externalId.type, "External ID Type") },
             {
-                ensureTextFieldValidity("value", externalId.value, EXTERNAL_ID_MAX_LENGTH)
+                ensureTextFieldValidity("value", externalId.value, ExternalIdConstraints.EXTERNAL_ID_MAX_LENGTH)
                 ensureExternalIdFormatValidity(externalId.type, externalId.value.trim())
             },
         ) { _, _ -> }

@@ -7,6 +7,7 @@ import arrow.core.raise.ensure
 import arrow.core.raise.zipOrAccumulate
 import se.uulm.snowballr.backend.model.InvalidId
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.ProjectPaperConstraints
 import snowballr.ProjectOuterClass
 import snowballr.ProjectOuterClass.Project.Paper as GrpcProjectPaper
 
@@ -16,7 +17,6 @@ import snowballr.ProjectOuterClass.Project.Paper as GrpcProjectPaper
 object ProjectPaperValidator {
     private const val PROJECT_ID_KEY = "project_id"
     private const val PAPER_ID_KEY = "project_id"
-    const val QUERY_MAX_LENGTH = 50
 
     fun validateGetRequest(request: GrpcProjectPaper.Get): EitherNel<ValidationIssue, Unit> = either {
         zipOrAccumulate(
@@ -38,7 +38,7 @@ object ProjectPaperValidator {
     fun validateSearchQueryRequest(request: GrpcProjectPaper.SearchQuery): EitherNel<ValidationIssue, Unit> = either {
         zipOrAccumulate(
             { ensureIdValidity(PROJECT_ID_KEY, request.projectId) },
-            { ensureTextFieldValidity("query", request.query, QUERY_MAX_LENGTH) },
+            { ensureTextFieldValidity("query", request.query, ProjectPaperConstraints.QUERY_MAX_LENGTH) },
         ) { _, _ -> }
     }
 

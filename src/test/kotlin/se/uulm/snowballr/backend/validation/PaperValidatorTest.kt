@@ -21,14 +21,8 @@ import se.uulm.snowballr.backend.model.OutOfRangeValue
 import se.uulm.snowballr.backend.model.TooLongField
 import se.uulm.snowballr.backend.model.TooLongList
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.PaperConstraints
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
-import se.uulm.snowballr.backend.validation.PaperValidator.ABSTRACT_MAX_LENGTH
-import se.uulm.snowballr.backend.validation.PaperValidator.MAX_AUTHOR_COUNT
-import se.uulm.snowballr.backend.validation.PaperValidator.PUBLICATION_NAME_MAX_LENGTH
-import se.uulm.snowballr.backend.validation.PaperValidator.PUBLICATION_TYPE_MAX_LENGTH
-import se.uulm.snowballr.backend.validation.PaperValidator.PUBLISHER_MAX_LENGTH
-import se.uulm.snowballr.backend.validation.PaperValidator.TITLE_MAX_LENGTH
-import se.uulm.snowballr.backend.validation.PaperValidator.YEAR_MIN_VALUE
 import snowballr.PaperKt.externalId
 import snowballr.PaperOuterClass
 import snowballr.PaperOuterClass.Paper
@@ -40,15 +34,15 @@ class PaperValidatorTest {
     companion object {
         private val blankableTextFields =
             listOf(
-                Pair("abstrakt", ABSTRACT_MAX_LENGTH),
-                Pair("publisher", PUBLISHER_MAX_LENGTH),
-                Pair("publication_name", PUBLICATION_NAME_MAX_LENGTH),
-                Pair("publication_type", PUBLICATION_TYPE_MAX_LENGTH),
+                Pair("abstrakt", PaperConstraints.ABSTRACT_MAX_LENGTH),
+                Pair("publisher", PaperConstraints.PUBLISHER_MAX_LENGTH),
+                Pair("publication_name", PaperConstraints.PUBLICATION_NAME_MAX_LENGTH),
+                Pair("publication_type", PaperConstraints.PUBLICATION_TYPE_MAX_LENGTH),
             )
 
         private val nonBlankableTextFields =
             listOf(
-                Pair("title", TITLE_MAX_LENGTH),
+                Pair("title", PaperConstraints.TITLE_MAX_LENGTH),
             )
 
         private val allTextFields = blankableTextFields + nonBlankableTextFields
@@ -216,7 +210,7 @@ class PaperValidatorTest {
         @Test
         fun `When the authors list is too long, then a 'TooLongList' issue is returned`() {
             val authors = mutableListOf<PaperOuterClass.Author>()
-            (1..MAX_AUTHOR_COUNT + 1).forEach { i ->
+            (1..PaperConstraints.MAX_AUTHOR_COUNT + 1).forEach { i ->
                 authors.add(
                     author {
                         firstName = "John$i"
@@ -415,7 +409,7 @@ class PaperValidatorTest {
 
         @Test
         fun `When a too low year field is validated, then an 'OutOfRangeValue' issue is returned`() {
-            val paper = validPaperBuilder.setYear(YEAR_MIN_VALUE - 1).build()
+            val paper = validPaperBuilder.setYear(PaperConstraints.YEAR_MIN_VALUE.toInt() - 1).build()
             val request = getExampleRequest(paper, listOf("paper.year"))
             val result = validateRequest(request)
 
@@ -435,7 +429,7 @@ class PaperValidatorTest {
         @Test
         fun `When the authors list is too long, then a 'TooLongList' issue is returned`() {
             val authors = mutableListOf<PaperOuterClass.Author>()
-            (1..MAX_AUTHOR_COUNT + 1).forEach { i ->
+            (1..PaperConstraints.MAX_AUTHOR_COUNT + 1).forEach { i ->
                 authors.add(
                     author {
                         firstName = "John$i"

@@ -8,6 +8,7 @@ import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.formatting.daysToHumanReadable
 import se.uulm.snowballr.backend.grpc.SnowballRService
 import se.uulm.snowballr.backend.mail.IEmailManager
+import se.uulm.snowballr.backend.model.constraint.UserConstraints
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.email.EmailData
 import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
@@ -73,7 +74,6 @@ class InvitationService(
 ) : IInvitationService {
     companion object {
         private const val INVITATION_TOKEN_LENGTH = 48
-        private const val MINIMUM_LENGTH_OF_SEARCH_QUERY = 3
     }
 
     override suspend fun getInviteCandidates(projectId: UUID?, query: String): List<User> =
@@ -85,8 +85,8 @@ class InvitationService(
 
             val searchQuery = query.trim()
 
-            // Check whether the search query is too short, i.e., 3 or fewer characters long
-            if (searchQuery.length < MINIMUM_LENGTH_OF_SEARCH_QUERY) {
+            // Check whether the search query is too short
+            if (searchQuery.length < UserConstraints.INVITATION_QUERY_MIN_LENGTH) {
                 return@withUser emptyList()
             }
 

@@ -11,11 +11,7 @@ import se.uulm.snowballr.backend.model.InvalidFieldMask
 import se.uulm.snowballr.backend.model.InvalidId
 import se.uulm.snowballr.backend.model.OutOfRangeValue
 import se.uulm.snowballr.backend.model.TooLongField
-import se.uulm.snowballr.backend.validation.ProjectSettingsValidator.NUMBER_OF_REVIEWERS_MAX_VALUE
-import se.uulm.snowballr.backend.validation.ProjectSettingsValidator.NUMBER_OF_REVIEWERS_MIN_VALUE
-import se.uulm.snowballr.backend.validation.ProjectSettingsValidator.SIMILARITY_THRESHOLD_MAX_VALUE
-import se.uulm.snowballr.backend.validation.ProjectSettingsValidator.SIMILARITY_THRESHOLD_MIN_VALUE
-import se.uulm.snowballr.backend.validation.ProjectValidator.NAME_MAX_LENGTH
+import se.uulm.snowballr.backend.model.constraint.ProjectConstraints
 import snowballr.ProjectOuterClass
 import snowballr.ProjectOuterClass.Project
 import snowballr.ProjectOuterClass.Project.Create
@@ -56,7 +52,7 @@ class ProjectValidatorTest {
         fun `When a too long name is validated, then the 'TooLongField' issue is returned`() {
             val request =
                 validCreateRequestBuilder
-                    .setName("a".repeat(NAME_MAX_LENGTH + 1))
+                    .setName("a".repeat(ProjectConstraints.NAME_MAX_LENGTH + 1))
                     .build()
             val result = validateRequest(request)
 
@@ -238,7 +234,7 @@ class ProjectValidatorTest {
         fun `When a too low similarity threshold is provided and specified in the field mask, then the 'OutOfRangeValue' issue is returned`() {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings
-                    .setSimilarityThreshold(SIMILARITY_THRESHOLD_MIN_VALUE - 1f)
+                    .setSimilarityThreshold(ProjectConstraints.SIMILARITY_THRESHOLD_MIN_VALUE - 1f)
                     .build(),
             ).build()
             val request = validUpdateRequestBuilder
@@ -253,7 +249,7 @@ class ProjectValidatorTest {
         fun `When a too high similarity threshold is provided and specified in the field mask, then the 'OutOfRangeValue' issue is returned`() {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings
-                    .setSimilarityThreshold(SIMILARITY_THRESHOLD_MAX_VALUE + 1f)
+                    .setSimilarityThreshold(ProjectConstraints.SIMILARITY_THRESHOLD_MAX_VALUE + 1f)
                     .build(),
             ).build()
             val request = validUpdateRequestBuilder
@@ -268,7 +264,7 @@ class ProjectValidatorTest {
         fun `When an invalid similarity threshold is provided but not specified in the field mask, then no issue is returned`() {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings
-                    .setSimilarityThreshold(SIMILARITY_THRESHOLD_MAX_VALUE + 1f)
+                    .setSimilarityThreshold(ProjectConstraints.SIMILARITY_THRESHOLD_MAX_VALUE + 1f)
                     .build(),
             ).build()
             val fieldMask = FieldMaskUtil.fromStringList(listOf("project.name"))
@@ -286,7 +282,7 @@ class ProjectValidatorTest {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings.setDecisionMatrix(
                     validUpdatedDecisionMatrix
-                        .setNumberOfReviewers(NUMBER_OF_REVIEWERS_MIN_VALUE - 1)
+                        .setNumberOfReviewers(ProjectConstraints.NUMBER_OF_REVIEWERS_MIN_VALUE.toInt() - 1)
                         .build(),
                 ).build(),
             ).build()
@@ -303,7 +299,7 @@ class ProjectValidatorTest {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings.setDecisionMatrix(
                     validUpdatedDecisionMatrix
-                        .setNumberOfReviewers(NUMBER_OF_REVIEWERS_MAX_VALUE + 1)
+                        .setNumberOfReviewers(ProjectConstraints.NUMBER_OF_REVIEWERS_MAX_VALUE.toInt() + 1)
                         .build(),
                 ).build(),
             ).build()
@@ -320,7 +316,7 @@ class ProjectValidatorTest {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings.setDecisionMatrix(
                     validUpdatedDecisionMatrix
-                        .setNumberOfReviewers(NUMBER_OF_REVIEWERS_MAX_VALUE + 1)
+                        .setNumberOfReviewers(ProjectConstraints.NUMBER_OF_REVIEWERS_MAX_VALUE.toInt() + 1)
                         .build(),
                 ).build(),
             ).build()
@@ -339,7 +335,7 @@ class ProjectValidatorTest {
             val project = validUpdatedProject.setSettings(
                 validUpdatedProjectSettings.setDecisionMatrix(
                     validUpdatedDecisionMatrix
-                        .setNumberOfReviewers(NUMBER_OF_REVIEWERS_MAX_VALUE + 1)
+                        .setNumberOfReviewers(ProjectConstraints.NUMBER_OF_REVIEWERS_MAX_VALUE.toInt() + 1)
                         .build(),
                 ).build(),
             ).build()

@@ -2,15 +2,11 @@ package se.uulm.snowballr.backend.validation
 
 import arrow.core.raise.Raise
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.ProjectConstraints
 import snowballr.ProjectOuterClass.Project
 import snowballr.ProjectOuterClass.ReviewDecisionMatrix
 
 object ProjectSettingsValidator {
-    const val SIMILARITY_THRESHOLD_MIN_VALUE = 0.2f
-    const val SIMILARITY_THRESHOLD_MAX_VALUE = 1.0f
-    const val NUMBER_OF_REVIEWERS_MIN_VALUE = 1
-    const val NUMBER_OF_REVIEWERS_MAX_VALUE = 10
-
     fun Raise<ValidationIssue>.validateSnowballingType(
         projectSettings: Project.Settings,
         selectedFields: Set<String>,
@@ -30,8 +26,8 @@ object ProjectSettingsValidator {
             ensureNumberFieldInRange(
                 fieldName,
                 projectSettings.similarityThreshold,
-                SIMILARITY_THRESHOLD_MIN_VALUE,
-                SIMILARITY_THRESHOLD_MAX_VALUE,
+                ProjectConstraints.SIMILARITY_THRESHOLD_MIN_VALUE,
+                ProjectConstraints.SIMILARITY_THRESHOLD_MAX_VALUE,
             )
         }
     }
@@ -57,9 +53,9 @@ object ProjectSettingsValidator {
         if ("number_of_reviewers" in decisionMatrixFields) {
             ensureNumberFieldInRange(
                 "$fieldName.number_of_reviewers",
-                reviewDecisionMatrix.numberOfReviewers,
-                NUMBER_OF_REVIEWERS_MIN_VALUE,
-                NUMBER_OF_REVIEWERS_MAX_VALUE,
+                reviewDecisionMatrix.numberOfReviewers.toLong(),
+                ProjectConstraints.NUMBER_OF_REVIEWERS_MIN_VALUE,
+                ProjectConstraints.NUMBER_OF_REVIEWERS_MAX_VALUE,
             )
         }
 
