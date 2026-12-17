@@ -19,6 +19,7 @@ import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.PatchProjectSettingsRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectDataRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectStatusRequest
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionStatistics
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectInformation
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
@@ -54,6 +55,12 @@ class ProjectsController(private val projectService: IProjectService) {
     @PutMapping("/{projectId}")
     fun updateProject(@PathVariable projectId: UUID, @RequestBody request: UpdateProjectDataRequest): ProjectResponse =
         updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
+
+    @PutMapping("/{projectId}/status")
+    fun updateProjectStatus(
+        @PathVariable projectId: UUID,
+        @RequestBody request: UpdateProjectStatusRequest,
+    ): ProjectResponse = updateProjectFields(projectId, setOf(ProjectField.STATUS)) { it.copy(status = request.status) }
 
     @PatchMapping("/{projectId}/settings")
     fun patchProjectSettings(
