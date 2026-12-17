@@ -18,19 +18,19 @@ Frontend counterpart:
 
 ## Locked decisions
 
-| Area                | Decision                                                                                                                                                            |
-|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Transport/framework | Spring **MVC** (not WebFlux — persistence is blocking JDBC via Exposed); keep `suspend` services                                                                    |
-| Contract            | **Code-first**: springdoc emits `openapi.json` (CI drift-check) → openapi-generator TS npm client published from backend CI; retire `snowballr-api` repo            |
-| DTOs                | Kotlin data classes + Jackson; `XDto` / `CreateXRequest` / `UpdateXRequest`                                                                                         |
-| Updates             | **Full-replace** for simple resources, **intent endpoints** for special cases (status, settings); field masks removed                                               |
-| Coexistence         | Koin keeps owning services; Spring owns only the web layer; controllers get services by constructor injection via `KoinBridge`; **Koin→Spring DI is the LAST step** |
-| Enums               | Native Kotlin enums replacing proto enums (no prod data → free swap; currently persisted by ordinal)                                                                |
-| Identity            | Neutral `RequestContext` coroutine-context element replacing `io.grpc.Context`; Spring Security only at the edge filter                                             |
-| Validation          | Existing Arrow validators stay for gRPC; REST DTOs, path and query parameters get Bean Validation additively                                                        |
-| Exceptions          | Keep `SnowballRException` hierarchy; add `@RestControllerAdvice` + `ProblemDetail`                                                                                  |
-| Tests               | Per-domain lockstep migration of the proto-coupled tests; thin `@WebMvcTest` slices, small and later                                                                |
-| Cutover             | Continuous frontend integration against staging; single production switch; `/api/v1` + semver from endpoint one                                                     |
+| Area                | Decision                                                                                                                                                                                                                             |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Transport/framework | Spring **MVC** (not WebFlux — persistence is blocking JDBC via Exposed); keep `suspend` services                                                                                                                                     |
+| Contract            | **Code-first**: springdoc emits `openapi.json` (CI drift-check) → openapi-generator TS npm client published from backend CI; retire `snowballr-api` repo                                                                             |
+| DTOs                | Kotlin data classes + Jackson; `XDto` / `CreateXRequest` / `UpdateXRequest`                                                                                                                                                          |
+| Updates             | **Full-replace** (`PUT`, every field required) for simple resources, **intent endpoints** for special cases (status, settings); project settings are a partial update (`PATCH`, omitted fields unchanged, #744); field masks removed |
+| Coexistence         | Koin keeps owning services; Spring owns only the web layer; controllers get services by constructor injection via `KoinBridge`; **Koin→Spring DI is the LAST step**                                                                  |
+| Enums               | Native Kotlin enums replacing proto enums (no prod data → free swap; currently persisted by ordinal)                                                                                                                                 |
+| Identity            | Neutral `RequestContext` coroutine-context element replacing `io.grpc.Context`; Spring Security only at the edge filter                                                                                                              |
+| Validation          | Existing Arrow validators stay for gRPC; REST DTOs, path and query parameters get Bean Validation additively                                                                                                                         |
+| Exceptions          | Keep `SnowballRException` hierarchy; add `@RestControllerAdvice` + `ProblemDetail`                                                                                                                                                   |
+| Tests               | Per-domain lockstep migration of the proto-coupled tests; thin `@WebMvcTest` slices, small and later                                                                                                                                 |
+| Cutover             | Continuous frontend integration against staging; single production switch; `/api/v1` + semver from endpoint one                                                                                                                      |
 
 Domains (the 12 services, used as the per-domain unit of work below):
 `User`, `Project`, `Paper`, `Review`, `Criterion`, `ProjectPaper`, `ProjectMember`,
@@ -132,11 +132,10 @@ In progress (#600): every domain has a controller and its endpoints are in `api/
 `GRPC_TO_REST_MAPPING.md`. Controllers return response models from `model/outgoing/`, never DTOs (enforced by
 `LayerArchitectureTest`). The request/response models under `model/incoming/` and `model/outgoing/` have no Bean
 Validation yet, and there are no `@WebMvcTest` slices yet (only `AuthWorkflowIntegrationTest`, `OpenApiContractTest` and
-the MockMvc-based `RestApiFeatureFlagTest`). Open follow-up for the REST contract: #744 (project settings as `PATCH`,
-`PUT` as full replace). Follow-ups from the review of #738: #745 (hide fetcher secrets from project members), #746 (move
-the response models out of the service layer once gRPC is removed), #747 (load the entity once in the update endpoints)
-and #763 (errors must not reveal whether an entity exists). Follow-up from the review of #739: #764 (Spring-level errors
-are answered with an empty 401).
+the MockMvc-based `RestApiFeatureFlagTest` and `ProjectsControllerTest`). Follow-ups from the review of #738: #745
+(hide fetcher secrets from project members), #746 (move the response models out of the service layer once gRPC is
+removed), #747 (load the entity once in the update endpoints) and #763 (errors must not reveal whether an entity
+exists). Follow-up from the review of #739: #764 (Spring-level errors are answered with an empty 401).
 
 ### 1.4 Special cases
 

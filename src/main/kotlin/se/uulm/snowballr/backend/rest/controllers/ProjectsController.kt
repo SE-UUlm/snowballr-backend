@@ -4,6 +4,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -13,9 +14,9 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
+import se.uulm.snowballr.backend.model.incoming.project.PatchProjectSettingsRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectDataRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
-import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectSettingRequest
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectDecisionStatistics
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectInformation
 import se.uulm.snowballr.backend.model.outgoing.project.ProjectResponse
@@ -46,12 +47,12 @@ class ProjectsController(private val projectService: IProjectService) {
     fun updateProject(@PathVariable projectId: UUID, @RequestBody request: UpdateProjectDataRequest): ProjectResponse =
         updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
 
-    @PutMapping("/{projectId}/settings")
-    fun updateProjectSettings(
+    @PatchMapping("/{projectId}/settings")
+    fun patchProjectSettings(
         @PathVariable projectId: UUID,
-        @RequestBody request: UpdateProjectSettingRequest,
-    ): ProjectResponse = updateProjectFields(projectId, ProjectField.entries.filter { it.isSettingsField }.toSet()) {
-        it.copy(settings = request)
+        @RequestBody request: PatchProjectSettingsRequest,
+    ): ProjectResponse = updateProjectFields(projectId, request.toProjectFields()) {
+        it.copy(settings = request.toUpdateProjectSettingRequest(it.settings))
     }
 
     @DeleteMapping("/{projectId}")
@@ -75,7 +76,9 @@ class ProjectsController(private val projectService: IProjectService) {
 
     /**
      * The service takes a whole [UpdateProjectRequest] but only writes the given [fields], so the request is built
-     * from the stored project and only the [fields] are replaced by [update].
+     * from the stored project and only the [fields] are replaced by [update]. With no [fields] nothing changes, so the
+     * stored project is returned without calling the update: that would reject an archived project and log an update
+     * that did not happen.
      */
     private fun updateProjectFields(
         projectId: UUID,
@@ -83,6 +86,10 @@ class ProjectsController(private val projectService: IProjectService) {
         update: (UpdateProjectRequest) -> UpdateProjectRequest,
     ): ProjectResponse = onRequest {
         val project = projectService.getProjectById(projectId)
-        projectService.updateProject(update(UpdateProjectRequest.fromProjectResponse(project)), fields)
+        if (fields.isEmpty()) {
+            project
+        } else {
+            projectService.updateProject(update(UpdateProjectRequest.fromProjectResponse(project)), fields)
+        }
     }
 }

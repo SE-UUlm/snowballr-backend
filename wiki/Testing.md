@@ -202,6 +202,39 @@ See
 [CriterionValidatorTest](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/test/kotlin/se/uulm/snowballr/backend/validation/CriterionValidatorTest.kt)
 for an example.
 
+### REST Controller
+
+REST controllers are tested over HTTP with MockMvc. The base class of each such test class is
+[RestApplicationTest](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/test/kotlin/se/uulm/snowballr/backend/rest/RestApplicationTest.kt),
+which starts the REST application with every service mocked and provides `mvc` to send requests:
+
+```kotlin
+class ExamplesControllerTest(
+    @Autowired private val exampleService: IExampleService,
+) : RestApplicationTest() {
+    @BeforeEach
+    fun stubExampleService() {
+        coEvery { exampleService.getExampleById(any()) } returns exampleResponse
+    }
+
+    @Nested
+    inner class GetExample {
+        @Test
+        fun `When an example is requested, then it is returned`() {
+            mvc.perform(get("${Routes.EXAMPLES_ROUTE}/${example.id}")).andExpect(status().isOk)
+        }
+    }
+}
+```
+
+Get a mocked service with `@Autowired` and stub it in a `@BeforeEach`, since every mock is cleared after each test.
+Don't get it from Koin: Spring reuses one application context across test classes with the same configuration, and
+that context keeps the mocks of the first one. The auth bypass is on by default, so only its routes are authenticated.
+To test a route that needs a session, override `authBypassEnabled` with `false` and stub `IAuthenticationManager` and
+`ICookieManager`, as
+[ProjectsControllerTest](https://github.com/SE-UUlm/snowballr-backend/blob/develop/src/test/kotlin/se/uulm/snowballr/backend/rest/controllers/ProjectsControllerTest.kt)
+does.
+
 > [!TIP] Local Development and Manual Testing
 >
 > For details on helpers for local development and manual testing, such as user seeding and authentication bypass, see
