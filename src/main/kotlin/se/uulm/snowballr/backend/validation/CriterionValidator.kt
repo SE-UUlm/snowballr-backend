@@ -6,7 +6,6 @@ import arrow.core.raise.either
 import arrow.core.raise.zipOrAccumulate
 import se.uulm.snowballr.backend.model.ValidationIssue
 import se.uulm.snowballr.backend.model.constraint.CriterionConstraints
-import se.uulm.snowballr.backend.model.constraint.CriterionConstraints.TAG_MAX_LENGTH
 import se.uulm.snowballr.backend.model.dto.criterion.CriterionField
 import snowballr.CriterionOuterClass.Criterion
 
@@ -35,7 +34,7 @@ object CriterionValidator {
                     ensureIdValidity(FIELD_PROJECT_ID, request.projectId)
                 }
             },
-            { ensureTextFieldValidity(FIELD_TAG, request.tag, TAG_MAX_LENGTH) },
+            { ensureTextFieldValidity(FIELD_TAG, request.tag, CriterionConstraints.TAG_MAX_LENGTH) },
             { ensureTextFieldValidity(FIELD_NAME, request.name, CriterionConstraints.NAME_MAX_LENGTH) },
             {
                 ensureTextFieldValidity(
@@ -66,7 +65,7 @@ object CriterionValidator {
             { ensureIdValidity(FIELD_ID, criterion.id) },
             {
                 if (MASK_TAG in selectedFields) {
-                    ensureTextFieldValidity(FIELD_TAG, criterion.tag, TAG_MAX_LENGTH)
+                    ensureTextFieldValidity(FIELD_TAG, criterion.tag, CriterionConstraints.TAG_MAX_LENGTH)
                 }
             },
             {

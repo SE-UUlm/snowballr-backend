@@ -2955,13 +2955,19 @@
                 "type": "object",
                 "properties": {
                     "tag": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 10,
+                        "minLength": 0
                     },
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50,
+                        "minLength": 0
                     },
                     "description": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "category": {
                         "type": "string",
@@ -3210,13 +3216,19 @@
                 "type": "object",
                 "properties": {
                     "tag": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 10,
+                        "minLength": 0
                     },
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50,
+                        "minLength": 0
                     },
                     "description": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "category": {
                         "type": "string",
