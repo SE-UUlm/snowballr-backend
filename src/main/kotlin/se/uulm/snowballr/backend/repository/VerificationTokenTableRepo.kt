@@ -6,25 +6,15 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import se.uulm.snowballr.backend.db.IDatabase
-import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.dto.user.VerificationToken
 import se.uulm.snowballr.backend.model.exception.notfound.VerificationTokenNotFoundException
 import se.uulm.snowballr.backend.table.VerificationTokenTable
 import se.uulm.snowballr.backend.table.toVerificationToken
 import java.time.OffsetDateTime
-import java.util.UUID
 
 private val logger = KotlinLogging.logger { }
 
 interface IVerificationTokenTableRepo {
-    /**
-     * Saves a verification token for the given email.
-     *
-     * @param userId The ID of the user associated with the verification token.
-     * @param token The verification token.
-     */
-    suspend fun saveVerificationToken(userId: UUID, token: String)
-
     /**
      * Retrieves a verification token by its value.
      *
@@ -49,21 +39,7 @@ interface IVerificationTokenTableRepo {
 
 class VerificationTokenTableRepo(
     private val db: IDatabase,
-    private val envReader: EnvReader,
 ) : IVerificationTokenTableRepo {
-    override suspend fun saveVerificationToken(userId: UUID, token: String) {
-        val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
-        val expirationDate = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays)
-
-        db.query {
-            VerificationTokenTable.insertAndGet(ResultRow::toVerificationToken) {
-                it[VerificationTokenTable.userId] = userId
-                it[VerificationTokenTable.token] = token
-                it[VerificationTokenTable.expiresAt] = expirationDate
-            }
-        }
-    }
-
     override suspend fun getVerificationTokenByValue(token: String): Result<VerificationToken> = db.query {
         val result = VerificationTokenTable.getEntityOrNull(ResultRow::toVerificationToken) {
             VerificationTokenTable.token eq token
