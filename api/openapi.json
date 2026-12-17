@@ -1849,7 +1849,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer",
-                            "format": "int32"
+                            "format": "int32",
+                            "minimum": 0
                         }
                     }
                 ],
@@ -2525,7 +2526,8 @@
                     },
                     "count": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 1
                     }
                 },
                 "required": [
@@ -2712,7 +2714,9 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -3012,7 +3016,9 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -3299,7 +3305,9 @@
                 "properties": {
                     "similarityThreshold": {
                         "type": "number",
-                        "format": "float"
+                        "format": "float",
+                        "maximum": 1.0,
+                        "minimum": 0.2
                     },
                     "snowballingType": {
                         "type": "string",
@@ -3331,7 +3339,9 @@
                 "properties": {
                     "numberOfReviewers": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "maximum": 10,
+                        "minimum": 1
                     },
                     "patterns": {
                         "type": "array",
