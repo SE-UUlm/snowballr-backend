@@ -41,24 +41,14 @@ interface IProjectService {
     suspend fun createProject(request: CreateProjectRequest): ProjectResponse
 
     /**
-     * Service implementation of [SnowballRService.getAllProjects].
+     * Lists projects, optionally only those of one user and only those with given statuses.
+     *
+     * @param userId If given, only the projects the user with this ID is a member of. Otherwise, all projects, which
+     * only server admins may list.
+     * @param statuses If given and not empty, only the projects with one of these statuses. Otherwise,
+     * [ProjectStatus.ACTIVE_STATUSES].
      */
-    suspend fun getAllProjects(): List<ProjectResponse>
-
-    /**
-     * Service implementation of [SnowballRService.getAllProjectsForUser].
-     */
-    suspend fun getAllProjectsForUser(userId: UUID): List<ProjectResponse>
-
-    /**
-     * Service implementation of [SnowballRService.getAllArchivedProjectsForUser].
-     */
-    suspend fun getAllArchivedProjectsForUser(userId: UUID): List<ProjectResponse>
-
-    /**
-     * Service implementation of [SnowballRService.getAllDeletedProjectsForUser].
-     */
-    suspend fun getAllDeletedProjectsForUser(userId: UUID): List<ProjectResponse>
+    suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>?): List<ProjectResponse>
 
     /**
      * Service implementation of [SnowballRService.updateProject].
@@ -128,22 +118,20 @@ class ProjectService(
             ProjectResponse.fromProject(project)
         }
 
-    override suspend fun getAllProjects(): List<ProjectResponse> = withUser(userRepo) { currentUser ->
-        accessChecker.isAllowedToReadAllProjects(currentUser)
+    override suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>?): List<ProjectResponse> =
+        withUser(userRepo) { currentUser ->
+            val statusFilters = statuses.orEmpty().ifEmpty { ProjectStatus.ACTIVE_STATUSES }
+            val projects = if (userId == null) {
+                accessChecker.isAllowedToReadAllProjects(currentUser)
+                repo.getAllProjects(statusFilters)
+            } else {
+                userRepo.getUserById(userId).getOrThrow()
+                accessChecker.isAllowedToReadUserProjects(currentUser, userId)
+                repo.getUserProjects(userId, statusFilters)
+            }
 
-        repo.getAllProjects().map { ProjectResponse.fromProject(it) }
-    }
-
-    override suspend fun getAllProjectsForUser(userId: UUID): List<ProjectResponse> = getAllProjectsForUserAndStatus(
-        userId,
-        setOf(ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED),
-    )
-
-    override suspend fun getAllArchivedProjectsForUser(userId: UUID): List<ProjectResponse> =
-        getAllProjectsForUserAndStatus(userId, setOf(ProjectStatus.ARCHIVED))
-
-    override suspend fun getAllDeletedProjectsForUser(userId: UUID): List<ProjectResponse> =
-        getAllProjectsForUserAndStatus(userId, setOf(ProjectStatus.DELETED))
+            projects.map { ProjectResponse.fromProject(it) }
+        }
 
     override suspend fun updateProject(request: UpdateProjectRequest, fields: Set<ProjectField>): ProjectResponse =
         withUser(userRepo) { currentUser ->
@@ -225,17 +213,6 @@ class ProjectService(
         repo.softDeleteProject(projectId)
         invitationTokenRepo.deleteInvitationTokensForProject(projectId)
         logger.info { "Project $projectId soft-deleted" }
-    }
-
-    private suspend fun getAllProjectsForUserAndStatus(
-        userId: UUID,
-        statuses: Set<ProjectStatus>,
-    ): List<ProjectResponse> = withUser(userRepo) { currentUser ->
-        userRepo.getUserById(userId).getOrThrow()
-
-        accessChecker.isAllowedToReadUserProjects(currentUser, userId)
-
-        repo.getUserProjects(userId, statuses).map { ProjectResponse.fromProject(it) }
     }
 
     /**

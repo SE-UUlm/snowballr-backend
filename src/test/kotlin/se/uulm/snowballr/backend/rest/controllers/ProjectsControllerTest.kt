@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -24,6 +25,7 @@ import se.uulm.snowballr.backend.auth.ICookieManager
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPatternEntry
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
+import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
@@ -180,6 +182,43 @@ class ProjectsControllerTest(
                 ),
                 request.captured.settings,
             )
+        }
+    }
+
+    @Nested
+    inner class GetProjects {
+        @Test
+        fun `When a user and repeated statuses are sent, then the user's projects with these statuses are listed`() {
+            val userId = UUID.randomUUID()
+            coEvery {
+                projectService.getProjects(userId, setOf(ProjectStatus.ARCHIVED, ProjectStatus.DELETED))
+            } returns listOf(ProjectResponse.fromProject(project))
+
+            mvc.perform(get("${Routes.PROJECTS_ROUTE}?userId=$userId&status=ARCHIVED&status=DELETED"))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$[0].id").value(project.id.toString()))
+        }
+
+        @Test
+        fun `When no parameter is sent, then the service gets neither a user nor statuses`() {
+            coEvery { projectService.getProjects(null, null) } returns emptyList()
+
+            mvc.perform(get(Routes.PROJECTS_ROUTE)).andExpect(status().isOk)
+        }
+
+        @Test
+        fun `When an empty status is sent, then the service gets no statuses`() {
+            coEvery { projectService.getProjects(null, match { it.isNullOrEmpty() }) } returns emptyList()
+
+            mvc.perform(get("${Routes.PROJECTS_ROUTE}?status=")).andExpect(status().isOk)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["status=UNKNOWN", "status=ACTIVE&status=UNKNOWN", "userId=not-a-uuid"])
+        fun `When a parameter has an invalid value, then the request is rejected`(query: String) {
+            mvc.perform(get("${Routes.PROJECTS_ROUTE}?$query")).andExpect(status().isBadRequest)
+
+            coVerify(exactly = 0) { projectService.getProjects(any(), any()) }
         }
     }
 

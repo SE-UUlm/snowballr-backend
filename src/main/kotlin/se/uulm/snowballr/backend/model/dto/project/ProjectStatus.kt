@@ -29,4 +29,13 @@ enum class ProjectStatus {
      * Project data has been cleared after the project has been soft-deleted.
      */
     CLEARED,
+    ;
+
+    companion object {
+        /**
+         * The statuses of a project that is in use, whether or not its SLR settings are locked. Project lists default
+         * to these.
+         */
+        val ACTIVE_STATUSES: Set<ProjectStatus> = setOf(ACTIVE, ACTIVE_LOCKED)
+    }
 }

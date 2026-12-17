@@ -10,9 +10,11 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
+import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.PatchProjectSettingsRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectDataRequest
@@ -29,8 +31,14 @@ import java.util.UUID
 @ConditionalOnBooleanProperty(REST_API_ENABLED_PROPERTY)
 @RequestMapping(Routes.PROJECTS_ROUTE)
 class ProjectsController(private val projectService: IProjectService) {
+    /**
+     * Lists the projects of the user with the ID [userId], or all projects if it is omitted (server admins only).
+     * [status] may be repeated and lists only the projects with one of these statuses; without it, the active and
+     * active-locked projects are listed.
+     */
     @GetMapping
-    fun getAllProjects(): List<ProjectResponse> = onRequest { projectService.getAllProjects() }
+    fun getProjects(@RequestParam userId: UUID?, @RequestParam status: Set<ProjectStatus>?): List<ProjectResponse> =
+        onRequest { projectService.getProjects(userId, status) }
 
     @GetMapping("/{projectId}")
     fun getProject(@PathVariable projectId: UUID): ProjectResponse = onRequest {
