@@ -1,5 +1,7 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Min
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -39,18 +41,20 @@ class ProjectsController(private val projectService: IProjectService) {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun createProject(@RequestBody request: CreateProjectRequest): ProjectResponse = onRequest {
+    fun createProject(@Valid @RequestBody request: CreateProjectRequest): ProjectResponse = onRequest {
         projectService.createProject(request)
     }
 
     @PutMapping("/{projectId}")
-    fun updateProject(@PathVariable projectId: UUID, @RequestBody request: UpdateProjectDataRequest): ProjectResponse =
-        updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
+    fun updateProject(
+        @PathVariable projectId: UUID,
+        @Valid @RequestBody request: UpdateProjectDataRequest,
+    ): ProjectResponse = updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
 
     @PatchMapping("/{projectId}/settings")
     fun patchProjectSettings(
         @PathVariable projectId: UUID,
-        @RequestBody request: PatchProjectSettingsRequest,
+        @Valid @RequestBody request: PatchProjectSettingsRequest,
     ): ProjectResponse = updateProjectFields(projectId, request.toProjectFields()) {
         it.copy(settings = request.toUpdateProjectSettingRequest(it.settings))
     }
@@ -71,7 +75,7 @@ class ProjectsController(private val projectService: IProjectService) {
     @GetMapping("/{projectId}/stages/{stage}/decision-statistics")
     fun getDecisionStatisticsForStage(
         @PathVariable projectId: UUID,
-        @PathVariable stage: Int,
+        @PathVariable @Min(0) stage: Int,
     ): ProjectDecisionStatistics = onRequest { projectService.getDecisionStatisticsForStage(projectId, stage) }
 
     /**

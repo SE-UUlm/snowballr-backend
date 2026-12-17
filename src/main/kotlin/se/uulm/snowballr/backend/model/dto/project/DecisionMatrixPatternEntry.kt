@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.model.dto.project
 
+import jakarta.validation.constraints.Min
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import se.uulm.snowballr.backend.model.dto.review.ReviewDecision
@@ -12,5 +13,6 @@ data class DecisionMatrixPatternEntry(
     @SerialName("decision")
     val decision: ReviewDecision,
     @SerialName("count")
+    @field:Min(1)
     val count: Int,
 )
