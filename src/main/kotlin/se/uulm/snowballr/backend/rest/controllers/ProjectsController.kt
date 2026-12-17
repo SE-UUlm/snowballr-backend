@@ -76,7 +76,9 @@ class ProjectsController(private val projectService: IProjectService) {
 
     /**
      * The service takes a whole [UpdateProjectRequest] but only writes the given [fields], so the request is built
-     * from the stored project and only the [fields] are replaced by [update].
+     * from the stored project and only the [fields] are replaced by [update]. With no [fields] nothing changes, so the
+     * stored project is returned without calling the update: that would reject an archived project and log an update
+     * that did not happen.
      */
     private fun updateProjectFields(
         projectId: UUID,
@@ -84,6 +86,10 @@ class ProjectsController(private val projectService: IProjectService) {
         update: (UpdateProjectRequest) -> UpdateProjectRequest,
     ): ProjectResponse = onRequest {
         val project = projectService.getProjectById(projectId)
-        projectService.updateProject(update(UpdateProjectRequest.fromProjectResponse(project)), fields)
+        if (fields.isEmpty()) {
+            project
+        } else {
+            projectService.updateProject(update(UpdateProjectRequest.fromProjectResponse(project)), fields)
+        }
     }
 }

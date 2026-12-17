@@ -16,6 +16,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
@@ -119,6 +120,16 @@ class ProjectsControllerTest(
         )
         fun `When an unknown key is sent, then the request is rejected and nothing is updated`(body: String) {
             patchSettings(body).andExpect(status().isBadRequest)
+
+            coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["{}", """{"reviewDecisionMatrix": {}}"""])
+        fun `When no setting is sent, then the stored project is returned and nothing is updated`(body: String) {
+            patchSettings(body)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.id").value(project.id.toString()))
 
             coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
         }
