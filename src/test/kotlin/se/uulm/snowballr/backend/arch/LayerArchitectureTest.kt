@@ -74,6 +74,7 @@ private class StructureRules {
         private const val MATCHING = "Matching"
         private const val NORMALIZATION = "Normalization"
         private const val REST = "REST API"
+        private const val RESOLUTION = "Resolution"
     }
 
     private fun Architectures.LayeredArchitecture.snowballRLayers() = this
@@ -116,6 +117,9 @@ private class StructureRules {
         // REST API
         .layer(REST)
         .definedBy("$BASE_PACKAGE.rest..")
+        // Resolution
+        .layer(RESOLUTION)
+        .definedBy("$BASE_PACKAGE.resolution..")
 
     @ArchTest
     fun `When the layer architecture is violated, then this test should fail (all deps)`(classes: JavaClasses) {
@@ -134,7 +138,7 @@ private class StructureRules {
             .whereLayer(ACCESS)
             .mayOnlyBeAccessedByLayers(SERVICE, MAIN)
             .whereLayer(REPO)
-            .mayOnlyBeAccessedByLayers(SERVICE, ACCESS, SCHEDULER, MAIN, FETCHER)
+            .mayOnlyBeAccessedByLayers(SERVICE, ACCESS, SCHEDULER, MAIN, FETCHER, RESOLUTION)
             .whereLayer(TABLE)
             .mayOnlyBeAccessedByLayers(REPO, DB)
             .whereLayer(DB)
@@ -144,11 +148,13 @@ private class StructureRules {
             .whereLayer(FETCHER)
             .mayOnlyBeAccessedByLayers(MAIN, SERVICE)
             .whereLayer(MATCHING)
-            .mayOnlyBeAccessedByLayers(FETCHER, MAIN)
+            .mayOnlyBeAccessedByLayers(FETCHER, MAIN, RESOLUTION)
             .whereLayer(NORMALIZATION)
             .mayOnlyBeAccessedByLayers(FETCHER, SERVICE)
             .whereLayer(REST)
             .mayOnlyBeAccessedByLayers(MAIN)
+            .whereLayer(RESOLUTION)
+            .mayOnlyBeAccessedByLayers(FETCHER, MAIN)
             .check(classes)
     }
 
@@ -159,7 +165,7 @@ private class StructureRules {
             .snowballRLayers()
             // Checks
             .whereLayer(MAIN)
-            .mayOnlyAccessLayers(SERVICE, ACCESS, REPO, DB, SCHEDULER, FETCHER, MATCHING, REST)
+            .mayOnlyAccessLayers(SERVICE, ACCESS, REPO, DB, SCHEDULER, FETCHER, MATCHING, REST, RESOLUTION)
             .whereLayer(VALIDATION)
             .mayNotAccessAnyLayer()
             .whereLayer(GRPC)
@@ -177,13 +183,15 @@ private class StructureRules {
             .whereLayer(SCHEDULER)
             .mayOnlyAccessLayers(REPO)
             .whereLayer(FETCHER)
-            .mayOnlyAccessLayers(REPO, MATCHING, NORMALIZATION)
+            .mayOnlyAccessLayers(REPO, MATCHING, NORMALIZATION, RESOLUTION)
             .whereLayer(MATCHING)
             .mayNotAccessAnyLayer()
             .whereLayer(NORMALIZATION)
             .mayNotAccessAnyLayer()
             .whereLayer(REST)
             .mayOnlyAccessLayers(SERVICE, GRPC)
+            .whereLayer(RESOLUTION)
+            .mayOnlyAccessLayers(REPO, MATCHING)
             .check(classes)
     }
 

@@ -4,9 +4,9 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
 import se.uulm.snowballr.backend.model.dto.paper.Paper
+import se.uulm.snowballr.backend.model.dto.paper.PaperData
 import se.uulm.snowballr.backend.model.dto.paper.isNotBlank
 import se.uulm.snowballr.backend.model.dto.paper.normalized
-import se.uulm.snowballr.backend.model.dto.paper.toFetcherPaper
 import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
 import kotlin.math.abs
 
@@ -19,7 +19,7 @@ interface IPaperMatcher {
     val config: PaperMatchingConfig
 
     /**
-     * Returns a similarity score in [0.0, 1.0] between two [FetcherPaper]s.
+     * Returns a similarity score in [0.0, 1.0] between two [PaperData] instances.
      *
      * Scoring rules:
      * - If both papers share at least one [ExternalId], returns 1.0 immediately.
@@ -32,7 +32,7 @@ interface IPaperMatcher {
      *   - **Abstract**: normalized Levenshtein similarity. Omitted when either abstract is blank.
      *   Weights are renormalized to sum to 1 after any components are dropped.
      */
-    fun similarity(a: FetcherPaper, b: FetcherPaper): Double
+    fun <T : PaperData> similarity(a: T, b: T): Double
 
     /**
      * Deduplicates a set of [FetcherPaper]s using greedy grouping.
@@ -43,25 +43,26 @@ interface IPaperMatcher {
      * where the first member's field values take precedence and metadata is union-merged with the
      * first member winning on key conflicts.
      *
-     * @param papers the input papers, possibly containing duplicates.
-     * @param threshold minimum [similarity] score for two papers to be considered duplicates.
-     * @return a deduplicated set with one merged representative per group.
+     * @param papers The input papers, possibly containing duplicates.
+     * @param threshold Minimum [similarity] score for two papers to be considered duplicates.
+     * @return A deduplicated set with one merged representative per group.
      */
     fun deduplicatePapers(papers: Set<FetcherPaper>, threshold: Float): Set<FetcherPaper>
 
     /**
-     * Finds the best matching [Paper] in [candidates] for the given [fetched] paper.
+     * Finds the best matching [Paper] in [candidates] for the given [paper].
      *
-     * All candidates whose [similarity] score with [fetched] is >= [threshold] are considered;
+     * All candidates whose [similarity] score with [paper] is >= [threshold] are considered;
      * the one with the highest score is returned. Returns `null` if [candidates] is empty or no
      * candidate meets the threshold.
      *
-     * @param fetched the paper to match against the candidates.
-     * @param candidates existing DB papers to search, typically pre-filtered by year.
-     * @param threshold minimum [similarity] score required for a candidate to qualify.
-     * @return the highest-scoring candidate above [threshold], or `null` if none qualifies.
+     * @param T The type of [PaperData].
+     * @param paper The paper to match against the candidates.
+     * @param candidates Existing DB papers to search, typically pre-filtered by year.
+     * @param threshold Minimum [similarity] score required for a candidate to qualify.
+     * @return The highest-scoring candidate above [threshold], or `null` if none qualifies.
      */
-    fun findMatch(fetched: FetcherPaper, candidates: List<Paper>, threshold: Float): Paper?
+    fun <T : PaperData> findMatch(paper: T, candidates: List<Paper>, threshold: Float): Paper?
 }
 
 /**
@@ -91,7 +92,7 @@ class PaperMatcher(override val config: PaperMatchingConfig) : IPaperMatcher {
     }
 
     @Suppress("ReturnCount")
-    override fun similarity(a: FetcherPaper, b: FetcherPaper): Double {
+    override fun <T : PaperData> similarity(a: T, b: T): Double {
         if (haveSameExternalId(a, b)) return 1.0
         if (abs(a.year - b.year) > config.yearTolerance) return 0.0
 
@@ -148,28 +149,28 @@ class PaperMatcher(override val config: PaperMatchingConfig) : IPaperMatcher {
         return groups.map { mergeFetcherPapers(it) }.toSet()
     }
 
-    override fun findMatch(fetched: FetcherPaper, candidates: List<Paper>, threshold: Float): Paper? = candidates
+    override fun <T : PaperData> findMatch(paper: T, candidates: List<Paper>, threshold: Float): Paper? = candidates
         .asSequence()
-        .map { candidate -> candidate to similarity(fetched, candidate.toFetcherPaper()) }
+        .map { candidate -> candidate to similarity(paper, candidate) }
         .filter { (_, score) -> isSimilarityAboveThreshold(score, threshold) }
-        .sortedBy { (paper, _) -> paper.createdAt }
+        .sortedBy { (matchedPaper, _) -> matchedPaper.createdAt }
         .maxByOrNull { (_, score) -> score }
         ?.first
 
     /**
-     * Returns true if both [FetcherPaper]s have at least one equal external ID.
+     * Returns true if both [PaperData] instances have at least one equal external ID.
      *
      * External IDs are compared after [normalization][ExternalId.normalized], so that, e.g., DOIs only differing in
      * casing are equal. This also covers papers persisted before their external IDs were normalized. External IDs with
      * a blank value are filtered out.
      */
-    private fun haveSameExternalId(a: FetcherPaper, b: FetcherPaper): Boolean {
+    private fun <T : PaperData> haveSameExternalId(a: T, b: T): Boolean {
         val (externalIdsA, externalIdsB) = normalizeExternalIds(a, b)
 
         return externalIdsA.any { externalIdsB.contains(it) }
     }
 
-    private fun normalizeExternalIds(a: FetcherPaper, b: FetcherPaper): Pair<Set<ExternalId>, Set<ExternalId>> {
+    private fun <T : PaperData> normalizeExternalIds(a: T, b: T): Pair<Set<ExternalId>, Set<ExternalId>> {
         val externalIdsA = a.externalIds.map { it.normalized() }.filter { it.value.isNotBlank() }.toSet()
         val externalIdsB = b.externalIds.map { it.normalized() }.filter { it.value.isNotBlank() }.toSet()
 
