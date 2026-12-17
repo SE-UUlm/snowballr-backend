@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import se.uulm.snowballr.backend.model.BlankField
 import se.uulm.snowballr.backend.model.TooLongField
+import se.uulm.snowballr.backend.model.constraint.AuthorConstraints
 import se.uulm.snowballr.backend.validation.AuthorValidator.validateAuthor
 import snowballr.author
 import snowballr.PaperOuterClass.Author as GrpcAuthor
@@ -35,7 +36,7 @@ class AuthorValidatorTest {
         fun invalidAuthorsTooLongName() = listOf(
             Pair(
                 author {
-                    firstName = "a".repeat(AuthorValidator.FIRST_NAME_MAX_LENGTH + 1)
+                    firstName = "a".repeat(AuthorConstraints.FIRST_NAME_MAX_LENGTH + 1)
                     lastName = "Doe"
                 },
                 1,
@@ -43,14 +44,14 @@ class AuthorValidatorTest {
             Pair(
                 author {
                     firstName = "John"
-                    lastName = "a".repeat(AuthorValidator.LAST_NAME_MAX_LENGTH + 1)
+                    lastName = "a".repeat(AuthorConstraints.LAST_NAME_MAX_LENGTH + 1)
                 },
                 1,
             ),
             Pair(
                 author {
-                    firstName = "a".repeat(AuthorValidator.FIRST_NAME_MAX_LENGTH + 1)
-                    lastName = "a".repeat(AuthorValidator.LAST_NAME_MAX_LENGTH + 1)
+                    firstName = "a".repeat(AuthorConstraints.FIRST_NAME_MAX_LENGTH + 1)
+                    lastName = "a".repeat(AuthorConstraints.LAST_NAME_MAX_LENGTH + 1)
                 },
                 2,
             ),

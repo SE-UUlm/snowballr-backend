@@ -11,7 +11,9 @@ import se.uulm.snowballr.backend.model.BlankField
 import se.uulm.snowballr.backend.model.InvalidEnumValue
 import se.uulm.snowballr.backend.model.InvalidExternalIdFormat
 import se.uulm.snowballr.backend.model.TooLongField
+import se.uulm.snowballr.backend.model.constraint.ExternalIdConstraints
 import se.uulm.snowballr.backend.model.dto.paper.ExternalIdType
+import se.uulm.snowballr.backend.validation.ExternalIdTest.Companion.INVALID_FORMAT_VALUES
 import se.uulm.snowballr.backend.validation.ExternalIdValidator.validateExternalId
 import snowballr.PaperKt.externalId
 import snowballr.PaperOuterClass.Paper.ExternalId
@@ -82,7 +84,7 @@ class ExternalIdTest {
         fun invalidExternalIdsTooLongValue() = ExternalIdType.entries.map {
             externalId {
                 type = it.name
-                value = "a".repeat(ExternalIdValidator.EXTERNAL_ID_MAX_LENGTH + 1)
+                value = "a".repeat(ExternalIdConstraints.EXTERNAL_ID_MAX_LENGTH + 1)
             }
         }
 

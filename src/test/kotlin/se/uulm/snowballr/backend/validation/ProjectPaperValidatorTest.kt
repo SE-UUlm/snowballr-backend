@@ -9,7 +9,7 @@ import se.uulm.snowballr.backend.model.BlankField
 import se.uulm.snowballr.backend.model.InvalidId
 import se.uulm.snowballr.backend.model.OutOfRangeValue
 import se.uulm.snowballr.backend.model.TooLongField
-import se.uulm.snowballr.backend.validation.ProjectPaperValidator.QUERY_MAX_LENGTH
+import se.uulm.snowballr.backend.model.constraint.ProjectPaperConstraints
 import snowballr.ProjectOuterClass
 import snowballr.ProjectOuterClass.Project
 import java.util.UUID
@@ -153,7 +153,9 @@ class ProjectPaperValidatorTest {
 
         @Test
         fun `When a too long query validated, then the 'TooLongField' issue is returned`() {
-            val request = validSearchQueryRequestBuilder.setQuery("a".repeat(QUERY_MAX_LENGTH + 1)).build()
+            val request = validSearchQueryRequestBuilder.setQuery(
+                "a".repeat(ProjectPaperConstraints.QUERY_MAX_LENGTH + 1),
+            ).build()
 
             val result = validateRequest(request)
 

@@ -5,6 +5,8 @@ import arrow.core.EitherNel
 import arrow.core.raise.either
 import arrow.core.raise.zipOrAccumulate
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.CriterionConstraints
+import se.uulm.snowballr.backend.model.constraint.CriterionConstraints.TAG_MAX_LENGTH
 import se.uulm.snowballr.backend.model.dto.criterion.CriterionField
 import snowballr.CriterionOuterClass.Criterion
 
@@ -12,10 +14,6 @@ import snowballr.CriterionOuterClass.Criterion
  * A validator for [Criterion] related requests.
  */
 object CriterionValidator {
-    const val TAG_MAX_LENGTH = 10
-    const val NAME_MAX_LENGTH = 50
-    const val DESCRIPTION_MAX_LENGTH = 200
-
     private const val FIELD_TAG = "tag"
     private const val FIELD_NAME = "name"
     private const val FIELD_DESCRIPTION = "description"
@@ -38,8 +36,14 @@ object CriterionValidator {
                 }
             },
             { ensureTextFieldValidity(FIELD_TAG, request.tag, TAG_MAX_LENGTH) },
-            { ensureTextFieldValidity(FIELD_NAME, request.name, NAME_MAX_LENGTH) },
-            { ensureTextFieldValidity(FIELD_DESCRIPTION, request.description, DESCRIPTION_MAX_LENGTH) },
+            { ensureTextFieldValidity(FIELD_NAME, request.name, CriterionConstraints.NAME_MAX_LENGTH) },
+            {
+                ensureTextFieldValidity(
+                    FIELD_DESCRIPTION,
+                    request.description,
+                    CriterionConstraints.DESCRIPTION_MAX_LENGTH,
+                )
+            },
             { ensureEnumNotUnspecified(FIELD_CATEGORY, request.category) },
         ) { _, _, _, _, _ -> }
     }
@@ -67,12 +71,16 @@ object CriterionValidator {
             },
             {
                 if (MASK_NAME in selectedFields) {
-                    ensureTextFieldValidity(FIELD_NAME, criterion.name, NAME_MAX_LENGTH)
+                    ensureTextFieldValidity(FIELD_NAME, criterion.name, CriterionConstraints.NAME_MAX_LENGTH)
                 }
             },
             {
                 if (MASK_DESCRIPTION in selectedFields) {
-                    ensureTextFieldValidity(FIELD_DESCRIPTION, criterion.description, DESCRIPTION_MAX_LENGTH)
+                    ensureTextFieldValidity(
+                        FIELD_DESCRIPTION,
+                        criterion.description,
+                        CriterionConstraints.DESCRIPTION_MAX_LENGTH,
+                    )
                 }
             },
             {

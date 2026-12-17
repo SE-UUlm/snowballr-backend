@@ -1,10 +1,6 @@
 package se.uulm.snowballr.backend.model
 
-import se.uulm.snowballr.backend.validation.AuthenticationValidator.PASSWORD_MIN_LENGTH
-import se.uulm.snowballr.backend.validation.AuthenticationValidator.PASSWORD_MIN_NUMBER_DIGITS
-import se.uulm.snowballr.backend.validation.AuthenticationValidator.PASSWORD_MIN_NUMBER_LOWERCASE_LETTERS
-import se.uulm.snowballr.backend.validation.AuthenticationValidator.PASSWORD_MIN_NUMBER_SPECIAL_CHARS
-import se.uulm.snowballr.backend.validation.AuthenticationValidator.PASSWORD_MIN_NUMBER_UPPERCASE_LETTERS
+import se.uulm.snowballr.backend.model.constraint.PasswordConstraints
 
 /**
  * Represents a validation issue that can occur during the validation process.
@@ -117,15 +113,17 @@ data class InvalidPassword(
      * Lists possible reasons for password invalidity.
      */
     enum class Reason(val message: String) {
-        TOO_SHORT("Password contains less than $PASSWORD_MIN_LENGTH characters"),
+        TOO_SHORT("Password contains less than ${PasswordConstraints.PASSWORD_MIN_LENGTH} characters"),
         NOT_ENOUGH_LOWERCASE_CHARS(
-            "Password contains less than $PASSWORD_MIN_NUMBER_LOWERCASE_LETTERS lowercase letters",
+            "Password contains less than ${PasswordConstraints.PASSWORD_MIN_NUMBER_LOWERCASE_LETTERS} lowercase letters",
         ),
         NOT_ENOUGH_UPPERCASE_CHARS(
-            "Password contains less than $PASSWORD_MIN_NUMBER_UPPERCASE_LETTERS uppercase letters",
+            "Password contains less than ${PasswordConstraints.PASSWORD_MIN_NUMBER_UPPERCASE_LETTERS} uppercase letters",
         ),
-        NOT_ENOUGH_DIGITS("Password contains less than $PASSWORD_MIN_NUMBER_DIGITS digits"),
-        NOT_ENOUGH_SPECIAL_CHARS("Password contains less than $PASSWORD_MIN_NUMBER_SPECIAL_CHARS special characters"),
+        NOT_ENOUGH_DIGITS("Password contains less than ${PasswordConstraints.PASSWORD_MIN_NUMBER_DIGITS} digits"),
+        NOT_ENOUGH_SPECIAL_CHARS(
+            "Password contains less than ${PasswordConstraints.PASSWORD_MIN_NUMBER_SPECIAL_CHARS} special characters",
+        ),
     }
 }
 
