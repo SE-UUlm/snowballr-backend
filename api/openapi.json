@@ -695,7 +695,37 @@
                 "tags": [
                     "projects-controller"
                 ],
-                "operationId": "getAllProjects",
+                "operationId": "getProjects",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "ACTIVE",
+                                    "ACTIVE_LOCKED",
+                                    "ARCHIVED",
+                                    "DELETED",
+                                    "CLEARED"
+                                ]
+                            },
+                            "uniqueItems": true
+                        }
+                    }
+                ],
                 "responses": {
                     "default": {
                         "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",

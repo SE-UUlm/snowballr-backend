@@ -293,16 +293,16 @@ class SnowballRService :
     }
 
     override suspend fun getAllProjects(request: Base.Nothing): ProjectOuterClass.Project.List =
-        projectService.getAllProjects().toGrpc()
+        projectService.getProjects(userId = null, statuses = ProjectStatus.ACTIVE_STATUSES).toGrpc()
 
     override suspend fun getAllDeletedProjectsForUser(request: Base.Id): ProjectOuterClass.Project.List =
-        projectService.getAllDeletedProjectsForUser(parseUserId(request)).toGrpc()
+        projectService.getProjects(parseUserId(request), setOf(ProjectStatus.DELETED)).toGrpc()
 
     override suspend fun getAllProjectsForUser(request: Base.Id): ProjectOuterClass.Project.List =
-        projectService.getAllProjectsForUser(parseUserId(request)).toGrpc()
+        projectService.getProjects(parseUserId(request), ProjectStatus.ACTIVE_STATUSES).toGrpc()
 
     override suspend fun getAllArchivedProjectsForUser(request: Base.Id): ProjectOuterClass.Project.List =
-        projectService.getAllArchivedProjectsForUser(parseUserId(request)).toGrpc()
+        projectService.getProjects(parseUserId(request), setOf(ProjectStatus.ARCHIVED)).toGrpc()
 
     override suspend fun createProject(request: ProjectOuterClass.Project.Create): ProjectOuterClass.Project =
         projectService.createProject(CreateProjectRequest(name = request.name)).toGrpc()
