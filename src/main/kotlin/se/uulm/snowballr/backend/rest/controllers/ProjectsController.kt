@@ -33,12 +33,12 @@ import java.util.UUID
 class ProjectsController(private val projectService: IProjectService) {
     /**
      * Lists the projects of the user with the ID [userId], or all projects if it is omitted (server admins only).
-     * [status] may be repeated and lists only the projects with one of these statuses; without it, the active and
-     * active-locked projects are listed.
+     * [status] may be repeated and lists only the projects with one of these statuses; without it (or with an empty
+     * one), [ProjectStatus.ACTIVE_STATUSES] are listed.
      */
     @GetMapping
     fun getProjects(@RequestParam userId: UUID?, @RequestParam status: Set<ProjectStatus>?): List<ProjectResponse> =
-        onRequest { projectService.getProjects(userId, status) }
+        onRequest { projectService.getProjects(userId, status.orEmpty().ifEmpty { ProjectStatus.ACTIVE_STATUSES }) }
 
     @GetMapping("/{projectId}")
     fun getProject(@PathVariable projectId: UUID): ProjectResponse = onRequest {

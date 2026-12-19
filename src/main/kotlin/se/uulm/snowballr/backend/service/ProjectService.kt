@@ -45,10 +45,9 @@ interface IProjectService {
      *
      * @param userId If given, only the projects the user with this ID is a member of. Otherwise, all projects, which
      * only server admins may list.
-     * @param statuses If given and not empty, only the projects with one of these statuses. Otherwise,
-     * [ProjectStatus.ACTIVE_STATUSES].
+     * @param statuses Only the projects with one of these statuses. Must not be empty.
      */
-    suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>?): List<ProjectResponse>
+    suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>): List<ProjectResponse>
 
     /**
      * Service implementation of [SnowballRService.updateProject].
@@ -118,16 +117,15 @@ class ProjectService(
             ProjectResponse.fromProject(project)
         }
 
-    override suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>?): List<ProjectResponse> =
+    override suspend fun getProjects(userId: UUID?, statuses: Set<ProjectStatus>): List<ProjectResponse> =
         withUser(userRepo) { currentUser ->
-            val statusFilters = statuses.orEmpty().ifEmpty { ProjectStatus.ACTIVE_STATUSES }
             val projects = if (userId == null) {
                 accessChecker.isAllowedToReadAllProjects(currentUser)
-                repo.getAllProjects(statusFilters)
+                repo.getAllProjects(statuses)
             } else {
                 userRepo.getUserById(userId).getOrThrow()
                 accessChecker.isAllowedToReadUserProjects(currentUser, userId)
-                repo.getUserProjects(userId, statusFilters)
+                repo.getUserProjects(userId, statuses)
             }
 
             projects.map { ProjectResponse.fromProject(it) }

@@ -7,9 +7,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EmptySource
-import org.junit.jupiter.params.provider.NullSource
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.TestSpecificException
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
@@ -17,6 +14,7 @@ import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 class GetProjectsTest : ProjectServiceTest() {
     private val currentUser = DataBuilder.createExampleUser()
     private val project = DataBuilder.createExampleProject()
+    private val activeStatuses = setOf(ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED)
 
     @Nested
     inner class WithoutUser {
@@ -25,7 +23,7 @@ class GetProjectsTest : ProjectServiceTest() {
             mockCurrentUser(currentUser)
             coEvery { projectAccessCheckerMock.isAllowedToReadAllProjects(currentUser) } throws TestSpecificException()
 
-            assertThrows<TestSpecificException> { service.getProjects(userId = null, statuses = null) }
+            assertThrows<TestSpecificException> { service.getProjects(userId = null, statuses = activeStatuses) }
         }
 
         @Test
@@ -41,24 +39,6 @@ class GetProjectsTest : ProjectServiceTest() {
                 assertEquals(1, result.size)
                 assertProjectEquality(project, result.first())
             }
-
-        @ParameterizedTest
-        @NullSource
-        @EmptySource
-        fun `When no statuses are given, then the active and active-locked projects are returned`(
-            statuses: Set<ProjectStatus>?,
-        ) = runTest {
-            mockCurrentUser(currentUser)
-            coJustRun { projectAccessCheckerMock.isAllowedToReadAllProjects(currentUser) }
-            coEvery {
-                projectRepoMock.getAllProjects(setOf(ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED))
-            } returns listOf(project)
-
-            val result = service.getProjects(userId = null, statuses = statuses)
-
-            assertEquals(1, result.size)
-            assertProjectEquality(project, result.first())
-        }
     }
 
     @Nested
@@ -70,7 +50,7 @@ class GetProjectsTest : ProjectServiceTest() {
             mockCurrentUser(currentUser)
             coEvery { userRepoMock.getUserById(requestedUser.id) } returns Result.failure(TestSpecificException())
 
-            assertThrows<TestSpecificException> { service.getProjects(userId = requestedUser.id, statuses = null) }
+            assertThrows<TestSpecificException> { service.getProjects(requestedUser.id, activeStatuses) }
         }
 
         @Test
@@ -81,22 +61,19 @@ class GetProjectsTest : ProjectServiceTest() {
                 projectAccessCheckerMock.isAllowedToReadUserProjects(currentUser, requestedUser.id)
             } throws TestSpecificException()
 
-            assertThrows<TestSpecificException> { service.getProjects(userId = requestedUser.id, statuses = null) }
+            assertThrows<TestSpecificException> { service.getProjects(requestedUser.id, activeStatuses) }
         }
 
         @Test
-        fun `When the user requests their own projects without statuses, then their active projects are returned`() =
+        fun `When the user requests their own projects, then the projects with the given statuses are returned`() =
             runTest {
                 mockCurrentUser(currentUser)
                 coJustRun { projectAccessCheckerMock.isAllowedToReadUserProjects(currentUser, currentUser.id) }
                 coEvery {
-                    projectRepoMock.getUserProjects(
-                        currentUser.id,
-                        setOf(ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED),
-                    )
+                    projectRepoMock.getUserProjects(currentUser.id, activeStatuses)
                 } returns listOf(project)
 
-                val result = service.getProjects(userId = currentUser.id, statuses = null)
+                val result = service.getProjects(userId = currentUser.id, statuses = activeStatuses)
 
                 assertEquals(1, result.size)
                 assertProjectEquality(project, result.first())

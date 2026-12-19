@@ -199,18 +199,14 @@ class ProjectsControllerTest(
                 .andExpect(jsonPath("$[0].id").value(project.id.toString()))
         }
 
-        @Test
-        fun `When no parameter is sent, then the service gets neither a user nor statuses`() {
-            coEvery { projectService.getProjects(null, null) } returns emptyList()
+        @ParameterizedTest
+        @ValueSource(strings = ["", "?status="])
+        fun `When no status is sent, then the active and active-locked projects are listed`(query: String) {
+            coEvery {
+                projectService.getProjects(null, setOf(ProjectStatus.ACTIVE, ProjectStatus.ACTIVE_LOCKED))
+            } returns emptyList()
 
-            mvc.perform(get(Routes.PROJECTS_ROUTE)).andExpect(status().isOk)
-        }
-
-        @Test
-        fun `When an empty status is sent, then the service gets no statuses`() {
-            coEvery { projectService.getProjects(null, match { it.isNullOrEmpty() }) } returns emptyList()
-
-            mvc.perform(get("${Routes.PROJECTS_ROUTE}?status=")).andExpect(status().isOk)
+            mvc.perform(get("${Routes.PROJECTS_ROUTE}$query")).andExpect(status().isOk)
         }
 
         @ParameterizedTest
