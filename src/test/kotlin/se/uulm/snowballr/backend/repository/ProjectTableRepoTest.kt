@@ -226,7 +226,7 @@ class ProjectTableRepoTest :
                     repo.createProject(request, testUserId, DataBuilder.createExampleProjectSettings(), criteria)
                 }
 
-                assertThat(repo.getAllProjects()).isEmpty()
+                assertThat(repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)).isEmpty()
                 db.query {
                     assertEquals(0, CriterionTable.selectAll().count())
                     assertEquals(0, ProjectMemberTable.selectAll().count())
@@ -242,7 +242,7 @@ class ProjectTableRepoTest :
             val project2Id =
                 insertProjectAndGetId("Test Project 2", ProjectStatus.ACTIVE_LOCKED, createdBy = testUserId)
 
-            val projects = repo.getAllProjects()
+            val projects = repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)
             assertThat(projects).hasSize(2)
             val firstProject = projects.find { it.id == project1Id }
             assertNotNull(firstProject)
@@ -256,7 +256,7 @@ class ProjectTableRepoTest :
             val project2Id = insertProjectAndGetId("Test Project 2", ProjectStatus.ARCHIVED, createdBy = testUserId)
             val project3Id = insertProjectAndGetId("Test Project 3", ProjectStatus.DELETED, createdBy = testUserId)
 
-            val projects = repo.getAllProjects()
+            val projects = repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)
             assertThat(projects).hasSize(1)
             val firstProject = projects.find { it.id == project1Id }
             assertNotNull(firstProject)
@@ -483,7 +483,7 @@ class ProjectTableRepoTest :
                 assignUserToProject(userId, project2Id)
                 assignUserToProject(userId, project3Id)
 
-                val activeUserProjects = repo.getUserProjects(userId)
+                val activeUserProjects = repo.getUserProjects(userId, ProjectStatus.ACTIVE_STATUSES)
                 assertThat(activeUserProjects).hasSize(2)
 
                 assertNotNull(activeUserProjects.find { it.id == project1Id })
