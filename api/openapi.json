@@ -2806,10 +2806,14 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -2853,7 +2857,9 @@
                         "format": "uuid"
                     },
                     "title": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 250,
+                        "minLength": 0
                     },
                     "externalIds": {
                         "type": "array",
@@ -2862,26 +2868,37 @@
                         }
                     },
                     "abstract": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 3500,
+                        "minLength": 0
                     },
                     "year": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     },
                     "publisher": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationType": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "authors": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Author"
-                        }
+                        },
+                        "maxItems": 500,
+                        "minItems": 0
                     }
                 },
                 "required": [
@@ -3158,7 +3175,9 @@
                 "type": "object",
                 "properties": {
                     "title": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 250,
+                        "minLength": 0
                     },
                     "externalIds": {
                         "type": "array",
@@ -3167,26 +3186,37 @@
                         }
                     },
                     "abstract": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 3500,
+                        "minLength": 0
                     },
                     "year": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     },
                     "publisher": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationType": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "authors": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Author"
-                        }
+                        },
+                        "maxItems": 500,
+                        "minItems": 0
                     },
                     "fetcherMetadata": {
                         "type": "object",
