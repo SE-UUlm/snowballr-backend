@@ -19,15 +19,18 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import se.uulm.snowballr.backend.DataBuilder
 import se.uulm.snowballr.backend.isBetweenWithDelta
+import se.uulm.snowballr.backend.isEqualToWithDelta
 import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
 import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
 import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
 import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.exception.NotFoundException
+import se.uulm.snowballr.backend.model.exception.notfound.VerificationTokenNotFoundException
 import se.uulm.snowballr.backend.model.fetcher.FetcherMap
 import se.uulm.snowballr.backend.model.fetcher.FetcherOptions
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
@@ -39,6 +42,7 @@ import se.uulm.snowballr.backend.table.CriterionTable
 import se.uulm.snowballr.backend.table.PaperTable
 import se.uulm.snowballr.backend.table.ProjectTable
 import se.uulm.snowballr.backend.table.UserTable
+import se.uulm.snowballr.backend.table.VerificationTokenTable
 import se.uulm.snowballr.backend.table.association.ProjectMemberTable
 import se.uulm.snowballr.backend.utils.assertResultFailure
 import se.uulm.snowballr.backend.utils.assertResultSuccess
@@ -47,8 +51,21 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 class UserTableRepoTest :
-    RepositoryTest(arrayOf(UserTable, CriterionTable, ProjectTable, ProjectMemberTable, PaperTable)) {
+    RepositoryTest(
+        arrayOf(UserTable, CriterionTable, ProjectTable, ProjectMemberTable, PaperTable, VerificationTokenTable),
+    ) {
     private val repo = UserTableRepo(db)
+    private val verificationTokenRepo = VerificationTokenTableRepo(db)
+
+    private val registerRequest = RegisterRequest(
+        firstName = "Alice",
+        lastName = "Smith",
+        email = "alice.smith@example.com",
+        password = "AAbb__00",
+    )
+
+    private fun newVerificationToken(token: String = "verification-token") =
+        NewVerificationToken(token, OffsetDateTime.now().plusDays(1))
     private val criterionTableRepo = CriterionTableRepo(db)
 
     private val defaultThresholdDate = OffsetDateTime.now().minusDays(30)
@@ -166,17 +183,21 @@ class UserTableRepoTest :
     }
 
     @Nested
-    inner class CreateUser {
+    inner class CreateActiveUser {
         @Test
-        fun `When a user is created, then the user is returned`() = runTest {
-            val request = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
+        fun `When an active user is created, then the user is stored as ACTIVE`() = runTest {
+            val user = repo.createActiveUser(registerRequest, "hashedPassword")
 
-            val user = repo.createUser(request, "hashedPassword")
+            val storedUser = assertResultSuccess(repo.getUserById(user.id))
+            assertEquals(UserStatus.ACTIVE, storedUser.status)
+        }
+    }
+
+    @Nested
+    inner class CreateUnconfirmedUser {
+        @Test
+        fun `When an unconfirmed user is created, then the user is returned`() = runTest {
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken())
 
             assertEquals("alice.smith@example.com", user.email)
             assertEquals("Alice", user.firstName)
@@ -186,42 +207,73 @@ class UserTableRepoTest :
         }
 
         @Test
-        fun `When a user with an existent email is created, then an SQLException is thrown`() = runTest {
-            val request = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
+        fun `When an unconfirmed user is created, then their verification token is stored`() = runTest {
+            val expiresAt = OffsetDateTime.now().plusDays(3)
+            val verificationToken = NewVerificationToken("verification-token", expiresAt)
 
-            repo.createUser(request, "hashedPassword")
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", verificationToken)
+
+            val token = assertResultSuccess(verificationTokenRepo.getVerificationTokenByValue("verification-token"))
+            assertEquals(user.id, token.userId)
+            assertThat(token.expiresAt).isEqualToWithDelta(expiresAt)
+        }
+
+        @Test
+        fun `When saving the verification token fails, then the user is not created`() = runTest {
+            repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken("duplicate-token"))
+            val otherRequest = registerRequest.copy(email = "bob.smith@example.com")
+
+            // The token value is unique, so the second insert of the same token fails
+            assertThrows<SQLException> {
+                repo.createUnconfirmedUser(otherRequest, "hashedPassword", newVerificationToken("duplicate-token"))
+            }
+
+            assertFalse(repo.doesUserExistByEmail(otherRequest.email))
+        }
+
+        @Test
+        fun `When a user with an existent email is created, then an SQLException is thrown`() = runTest {
+            repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken("token-1"))
 
             assertThrows<SQLException> {
-                repo.createUser(request, "hashedPassword2")
+                repo.createUnconfirmedUser(registerRequest, "hashedPassword2", newVerificationToken("token-2"))
             }
         }
 
         @Test
         fun `When two users with different emails are created, then they have different IDs`() = runTest {
-            val request1 = RegisterRequest(
-                firstName = "Alice",
-                lastName = "Smith",
-                email = "alice.smith@example.com",
-                password = "AAbb__00",
-            )
+            val user1 = repo.createUnconfirmedUser(registerRequest, "hashedPassword1", newVerificationToken("token-1"))
 
-            val user1 = repo.createUser(request1, "hashedPassword1")
-
-            val request2 = RegisterRequest(
-                firstName = "John",
-                lastName = "Smith",
-                email = "john.smith@example.com",
-                password = "BBaa__00",
-            )
-
-            val user2 = repo.createUser(request2, "hashedPassword2")
+            val otherRequest = registerRequest.copy(firstName = "John", email = "john.smith@example.com")
+            val user2 = repo.createUnconfirmedUser(otherRequest, "hashedPassword2", newVerificationToken("token-2"))
 
             assertNotEquals(user2.id, user1.id)
+        }
+    }
+
+    @Nested
+    inner class DeleteUnconfirmedUser {
+        @Test
+        fun `When an unconfirmed user is deleted, then the user and their verification token are removed`() = runTest {
+            val user = repo.createUnconfirmedUser(registerRequest, "hashedPassword", newVerificationToken())
+
+            val isDeleted = repo.deleteUnconfirmedUser(user.id)
+
+            assertTrue(isDeleted)
+            assertFalse(repo.doesUserExistById(user.id))
+            assertResultFailure<VerificationTokenNotFoundException>(
+                verificationTokenRepo.getVerificationTokenByValue("verification-token"),
+            )
+        }
+
+        @Test
+        fun `When a confirmed user is passed, then the user is not deleted`() = runTest {
+            val user = repo.createActiveUser(registerRequest, "hashedPassword")
+
+            val isDeleted = repo.deleteUnconfirmedUser(user.id)
+
+            assertFalse(isDeleted)
+            assertTrue(repo.doesUserExistById(user.id))
         }
     }
 

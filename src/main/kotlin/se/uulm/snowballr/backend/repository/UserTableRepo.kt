@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -23,6 +24,7 @@ import se.uulm.snowballr.backend.db.IDatabase
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.IdentifierType
 import se.uulm.snowballr.backend.model.dto.project.ProjectSettings
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserRole
@@ -30,6 +32,7 @@ import se.uulm.snowballr.backend.model.dto.user.UserStatus
 import se.uulm.snowballr.backend.model.exception.NotFoundException
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
 import se.uulm.snowballr.backend.table.UserTable
+import se.uulm.snowballr.backend.table.VerificationTokenTable
 import se.uulm.snowballr.backend.table.toUser
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -94,13 +97,29 @@ interface IUserTableRepo {
     suspend fun getUsersMatchingSearchQuery(searchQuery: String, excludedUsers: Set<String>): List<User>
 
     /**
-     * Creates a new user in the database with the provided registration request and password hash.
+     * Creates a new user with the status [UserStatus.ACTIVE], i.e., a user who does not need to verify their email
+     * address.
      *
      * @param request The registration request containing user details such as email, first name, and last name.
      * @param passwordHash The hashed password for the user.
      * @return The created [User] object representing the newly registered user.
      */
-    suspend fun createUser(request: RegisterRequest, passwordHash: String): User
+    suspend fun createActiveUser(request: RegisterRequest, passwordHash: String): User
+
+    /**
+     * Creates a new user with the status [UserStatus.ACTIVE_UNCONFIRMED] together with their [verificationToken]. Both
+     * are saved in the same transaction, so either both or neither are stored.
+     *
+     * @param request The registration request containing user details such as email, first name, and last name.
+     * @param passwordHash The hashed password for the user.
+     * @param verificationToken The token with which the user verifies their email address.
+     * @return The created [User] object representing the newly registered user.
+     */
+    suspend fun createUnconfirmedUser(
+        request: RegisterRequest,
+        passwordHash: String,
+        verificationToken: NewVerificationToken,
+    ): User
 
     /**
      * Updates an existent user in the database with the provided new information.
@@ -110,6 +129,18 @@ interface IUserTableRepo {
      * @return The updated [User] object reflecting the changes from the [userData].
      */
     suspend fun updateUser(userData: User, fields: Set<UserField>): User
+
+    /**
+     * Hard-deletes the user with the given [id] if their status is still [UserStatus.ACTIVE_UNCONFIRMED]. Their
+     * verification token is deleted with them.
+     *
+     * This undoes a registration that could not be completed. A user who has confirmed their email address in the
+     * meantime is kept.
+     *
+     * @param id The ID of the user to delete.
+     * @return Whether the user was deleted.
+     */
+    suspend fun deleteUnconfirmedUser(id: UUID): Boolean
 
     /**
      * Performs a soft-delete meaning the user with the given [id] is not removed from the database, but only the
@@ -212,6 +243,13 @@ class UserTableRepo(
         false
     }
 
+    override suspend fun deleteUnconfirmedUser(id: UUID): Boolean = db.query {
+        val deletedRows = UserTable.deleteWhere {
+            (UserTable.id eq id) and (status eq UserStatus.ACTIVE_UNCONFIRMED)
+        }
+        deletedRows > 0
+    }
+
     override suspend fun getUserById(id: UUID): Result<User> = db.query {
         getEntityByKeyAsResult(::getUserByIdOrNull, EntityType.USER, id)
     }
@@ -251,14 +289,35 @@ class UserTableRepo(
                 .map(ResultRow::toUser)
         }
 
-    override suspend fun createUser(request: RegisterRequest, passwordHash: String): User = db.query {
+    override suspend fun createActiveUser(request: RegisterRequest, passwordHash: String): User = db.query {
+        insertUser(request, passwordHash, UserStatus.ACTIVE)
+    }
+
+    override suspend fun createUnconfirmedUser(
+        request: RegisterRequest,
+        passwordHash: String,
+        verificationToken: NewVerificationToken,
+    ): User = db.query {
+        val user = insertUser(request, passwordHash, UserStatus.ACTIVE_UNCONFIRMED)
+        insertVerificationToken(user.id, verificationToken)
+        user
+    }
+
+    private fun insertUser(request: RegisterRequest, passwordHash: String, status: UserStatus): User =
         UserTable.insertAndGet(ResultRow::toUser) {
             it[email] = request.email
             it[firstName] = request.firstName
             it[lastName] = request.lastName
             it[UserTable.passwordHash] = passwordHash
             it[role] = UserRole.DEFAULT
-            it[status] = UserStatus.ACTIVE_UNCONFIRMED
+            it[UserTable.status] = status
+        }
+
+    private fun insertVerificationToken(userId: UUID, token: NewVerificationToken) {
+        VerificationTokenTable.insert {
+            it[VerificationTokenTable.userId] = userId
+            it[VerificationTokenTable.token] = token.token
+            it[VerificationTokenTable.expiresAt] = token.expiresAt
         }
     }
 

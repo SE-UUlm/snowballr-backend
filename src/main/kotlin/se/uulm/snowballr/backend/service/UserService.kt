@@ -2,6 +2,8 @@ package se.uulm.snowballr.backend.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.viascom.nanoid.NanoId
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import se.uulm.snowballr.backend.access.IProjectAccessChecker
 import se.uulm.snowballr.backend.access.IUserAccessChecker
 import se.uulm.snowballr.backend.auth.PasswordUtils
@@ -13,6 +15,7 @@ import se.uulm.snowballr.backend.mail.IEmailManager
 import se.uulm.snowballr.backend.model.EntityType
 import se.uulm.snowballr.backend.model.UserIdentifierType
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
+import se.uulm.snowballr.backend.model.dto.user.NewVerificationToken
 import se.uulm.snowballr.backend.model.dto.user.User
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.dto.user.UserSettingsWithCriteria
@@ -26,7 +29,7 @@ import se.uulm.snowballr.backend.model.incoming.user.UpdateUserSettingsRequest
 import se.uulm.snowballr.backend.repository.ICriterionTableRepo
 import se.uulm.snowballr.backend.repository.IProjectTableRepo
 import se.uulm.snowballr.backend.repository.IUserTableRepo
-import se.uulm.snowballr.backend.repository.IVerificationTokenTableRepo
+import java.time.OffsetDateTime
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
@@ -91,7 +94,6 @@ interface IUserService {
  * @param userRepo The repository responsible for managing persistence operations for users.
  * @param projectRepo The repository responsible for managing persistence operations for projects.
  * @param criterionRepo The repository responsible for managing persistence operations for criteria.
- * @param verificationTokenRepo The repository responsible for managing persistence operations for verification tokens.
  * @param emailManager The manager responsible for sending emails.
  * @param fetcherManager The manager that provides the available fetchers.
  * @param envReader The environment reader that provides access to configuration values.
@@ -103,7 +105,6 @@ class UserService(
     private val userRepo: IUserTableRepo,
     private val projectRepo: IProjectTableRepo,
     private val criterionRepo: ICriterionTableRepo,
-    private val verificationTokenRepo: IVerificationTokenTableRepo,
     private val emailManager: IEmailManager,
     private val fetcherManager: IFetcherManager,
     private val envReader: EnvReader,
@@ -147,23 +148,41 @@ class UserService(
             throw DuplicateUserException(request.email)
         }
 
-        // Hash the password and create the user
         val passwordHash = PasswordUtils.hashPassword(request.password)
-        val user = userRepo.createUser(request, passwordHash)
 
         if (envReader.env.miscellaneous.registrationAutoVerifyEnabled) {
-            userRepo.updateUser(user.copy(status = UserStatus.ACTIVE), setOf(UserField.STATUS))
+            val user = userRepo.createActiveUser(request, passwordHash)
             logger.info {
                 "User ${user.id} registered (${user.email}) and activated (registration auto-verify)"
             }
             return
         }
 
-        // Generate and save verification token for the user
-        val verificationToken = NanoId.generate(VERIFICATION_TOKEN_LENGTH)
-        verificationTokenRepo.saveVerificationToken(user.id, verificationToken)
+        // Create the user together with their verification token, so that either both or neither are stored. This must
+        // not be cancelled: a cancellation can be reported after the transaction was committed, which would skip the
+        // email or the undo below and leave the user unconfirmed for good.
+        val verificationTokenLifeTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays.toLong()
+        val verificationToken = NewVerificationToken(
+            token = NanoId.generate(VERIFICATION_TOKEN_LENGTH),
+            expiresAt = OffsetDateTime.now().plusDays(verificationTokenLifeTimeInDays),
+        )
+        val user = withContext(NonCancellable) {
+            userRepo.createUnconfirmedUser(request, passwordHash, verificationToken)
+        }
 
-        // Send verification email
+        // Send the verification email. Without it, the user cannot confirm their account, so undo the registration if
+        // it fails. This lets the user register again.
+        @Suppress("TooGenericExceptionCaught")
+        try {
+            sendVerificationEmail(user, verificationToken.token)
+        } catch (e: Exception) {
+            undoRegistration(user)
+            throw e
+        }
+        logger.info { "User ${user.id} registered (${user.email})" }
+    }
+
+    private fun sendVerificationEmail(user: User, verificationToken: String) {
         val verificationLink = emailManager.createVerificationLink(verificationToken)
         val expirationTimeInDays = envReader.env.lifetime.verificationTokenLifeTimeInDays
         val data = EmailData.EmailVerification(
@@ -172,7 +191,29 @@ class UserService(
             daysToHumanReadable(expirationTimeInDays),
         )
         emailManager.sendVerificationEmail(user.email, data)
-        logger.info { "User ${user.id} registered (${user.email})" }
+    }
+
+    /**
+     * Deletes the just registered [user] after a later registration step failed.
+     *
+     * This runs even if the request was cancelled. If the deletion fails, the account stays stuck in
+     * [UserStatus.ACTIVE_UNCONFIRMED], so this is logged as an error. The failure is not rethrown, so that the caller
+     * can rethrow the exception that caused the undo.
+     */
+    private suspend fun undoRegistration(user: User) {
+        @Suppress("TooGenericExceptionCaught")
+        try {
+            val isDeleted = withContext(NonCancellable) { userRepo.deleteUnconfirmedUser(user.id) }
+            if (isDeleted) {
+                logger.info { "Registration of user ${user.id} (${user.email}) undone" }
+            } else {
+                logger.debug { "Registration of user ${user.id} not undone, the user is no longer unconfirmed" }
+            }
+        } catch (e: Exception) {
+            logger.error(e) {
+                "Failed to undo registration of user ${user.id} (${user.email}), the account stays unconfirmed"
+            }
+        }
     }
 
     override suspend fun updateUser(request: UpdateUserRequest, fields: Set<UserField>): User =
