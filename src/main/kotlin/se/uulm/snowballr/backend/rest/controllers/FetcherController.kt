@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.constraint.ProjectPaperSearchQuery
 import se.uulm.snowballr.backend.model.fetcher.FetcherInformationWithId
 import se.uulm.snowballr.backend.model.outgoing.paper.FetcherPaperResponse
 import se.uulm.snowballr.backend.model.outgoing.paper.PaperResponse
@@ -26,12 +27,12 @@ class FetcherController(private val fetcherService: IFetcherService) {
     @GetMapping("${Routes.PROJECTS_ROUTE}/{projectId}/paper-candidates/local")
     fun searchLocalProjectPaperCandidates(
         @PathVariable projectId: UUID,
-        @RequestParam query: String,
+        @ProjectPaperSearchQuery @RequestParam query: String,
     ): List<PaperResponse> = onRequest { fetcherService.searchLocalProjectPaperCandidates(projectId, query) }
 
     @GetMapping("${Routes.PROJECTS_ROUTE}/{projectId}/paper-candidates/fetcher")
     fun searchFetcherProjectPaperCandidates(
         @PathVariable projectId: UUID,
-        @RequestParam query: String,
+        @ProjectPaperSearchQuery @RequestParam query: String,
     ): List<FetcherPaperResponse> = onRequest { fetcherService.searchFetcherProjectPaperCandidates(projectId, query) }
 }
