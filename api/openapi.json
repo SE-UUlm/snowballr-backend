@@ -3317,7 +3317,8 @@
                 "type": "object",
                 "properties": {
                     "token": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3328,10 +3329,13 @@
                 "type": "object",
                 "properties": {
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     },
                     "password": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3343,10 +3347,13 @@
                 "type": "object",
                 "properties": {
                     "oldPassword": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     },
                     "newPassword": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 2147483647,
+                        "minLength": 8
                     }
                 },
                 "required": [
