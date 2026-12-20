@@ -1877,6 +1877,57 @@
                 }
             }
         },
+        "/api/v1/projects/{projectId}/status": {
+            "put": {
+                "tags": [
+                    "projects-controller"
+                ],
+                "operationId": "updateProjectStatus",
+                "parameters": [
+                    {
+                        "name": "projectId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectStatusRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "default": {
+                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "post": {
                 "tags": [
@@ -2711,6 +2762,24 @@
                     "maxStage",
                     "name",
                     "settings",
+                    "status"
+                ]
+            },
+            "UpdateProjectStatusRequest": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ACTIVE",
+                            "ACTIVE_LOCKED",
+                            "ARCHIVED",
+                            "DELETED",
+                            "CLEARED"
+                        ]
+                    }
+                },
+                "required": [
                     "status"
                 ]
             },

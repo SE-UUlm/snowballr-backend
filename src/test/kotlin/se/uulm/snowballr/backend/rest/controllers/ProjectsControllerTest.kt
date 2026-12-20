@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -30,6 +31,7 @@ import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
 import se.uulm.snowballr.backend.model.dto.review.ReviewDecision
+import se.uulm.snowballr.backend.model.exception.FailedPreconditionException
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectRequest
 import se.uulm.snowballr.backend.model.incoming.project.UpdateProjectSettingRequest
 import se.uulm.snowballr.backend.model.jwt.ParsedJwtAuthClaims
@@ -236,8 +238,44 @@ class ProjectsControllerTest(
         }
     }
 
+    @Nested
+    inner class UpdateProjectStatus {
+        @ParameterizedTest
+        @EnumSource(ProjectStatus::class, names = ["ACTIVE", "ARCHIVED"])
+        fun `When a status is sent, then only the status is updated`(status: ProjectStatus) {
+            putStatus("""{"status": "$status"}""").andExpect(status().isOk)
+
+            assertEquals(setOf(ProjectField.STATUS), fields.captured)
+            assertEquals(status, request.captured.status)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["{}", """{"status": null}""", """{"status": "UNKNOWN"}""", """{"state": "ARCHIVED"}"""])
+        fun `When no valid status is sent, then the request is rejected and nothing is updated`(body: String) {
+            putStatus(body).andExpect(status().isBadRequest)
+
+            coVerify(exactly = 0) { projectService.updateProject(any(), any()) }
+        }
+
+        @Test
+        fun `When the service rejects the status change, then the request fails with a conflict`() {
+            coEvery { projectService.updateProject(any(), any()) } throws
+                FailedPreconditionException("The project status cannot be set to CLEARED.")
+
+            putStatus("""{"status": "CLEARED"}""")
+                .andExpect(status().isConflict)
+                .andExpect(jsonPath("$.errorCode").value("failed-precondition"))
+        }
+    }
+
     private fun putProject(body: String): ResultActions = mvc.perform(
         put("${Routes.PROJECTS_ROUTE}/${project.id}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body),
+    )
+
+    private fun putStatus(body: String): ResultActions = mvc.perform(
+        put("${Routes.PROJECTS_ROUTE}/${project.id}/status")
             .contentType(MediaType.APPLICATION_JSON)
             .content(body),
     )
