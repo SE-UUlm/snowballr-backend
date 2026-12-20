@@ -119,6 +119,28 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
     }
 
     /**
+     * Logs Spring MVC's own exceptions before they are answered: a 5xx points to a bug in this application, so it is
+     * logged as error with the exception, a 4xx is a rejected request and logged for diagnostics only.
+     */
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        if (statusCode.is5xxServerError) {
+            restLogger.error(ex) { "REST call failed in Spring MVC with status: $statusCode" }
+        } else {
+            restLogger.debug {
+                "REST call failed in Spring MVC due to ${ex::class.simpleName ?: "<unknown class>"} with status: " +
+                    "$statusCode. Message: ${ex.message ?: "<no message>"}"
+            }
+        }
+        return super.handleExceptionInternal(ex, body, headers, statusCode, request)
+    }
+
+    /**
      * Replaces the [ProblemDetail] that [ResponseEntityExceptionHandler] builds for Spring MVC's own exceptions with a
      * [ProblemResponse], so that they carry an [ErrorCode] like every other error.
      */
@@ -132,14 +154,22 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
         val status = HttpStatus.resolve(statusCode.value()) ?: HttpStatus.INTERNAL_SERVER_ERROR
 
         val detail = problem.detail ?: status.reasonPhrase
-        restLogger.debug { "REST call failed in Spring MVC with status: $status. Detail: $detail" }
-
         val response = ProblemResponse(status, detail, ERROR_CODES_BY_STATUS[status] ?: ErrorCode.UNKNOWN)
         return ResponseEntity.status(status).headers(headers).body(response)
     }
 
     private fun internalDetail(exception: Exception): String =
         exception.message?.takeIf { areInternalMessagesExposed } ?: UNEXPECTED_ERROR_DETAIL
+
+    private fun errorCodeFor(exception: SnowballRException): ErrorCode = when (exception) {
+        is UnauthenticatedException -> ErrorCode.UNAUTHENTICATED
+        is UnauthorizedException -> ErrorCode.PERMISSION_DENIED
+        is NotFoundException -> ErrorCode.NOT_FOUND
+        is AlreadyExistsException -> ErrorCode.ALREADY_EXISTS
+        is FailedPreconditionException -> ErrorCode.FAILED_PRECONDITION
+        is InvalidArgumentException -> ErrorCode.INVALID_ARGUMENT
+        is InternalException, is UnauthorizedFetcherPathException -> ErrorCode.UNKNOWN
+    }
 
     private companion object {
         /**
@@ -154,15 +184,5 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
             HttpStatus.CONFLICT to ErrorCode.FAILED_PRECONDITION,
             HttpStatus.SERVICE_UNAVAILABLE to ErrorCode.UNAVAILABLE,
         )
-    }
-
-    private fun errorCodeFor(exception: SnowballRException): ErrorCode = when (exception) {
-        is UnauthenticatedException -> ErrorCode.UNAUTHENTICATED
-        is UnauthorizedException -> ErrorCode.PERMISSION_DENIED
-        is NotFoundException -> ErrorCode.NOT_FOUND
-        is AlreadyExistsException -> ErrorCode.ALREADY_EXISTS
-        is FailedPreconditionException -> ErrorCode.FAILED_PRECONDITION
-        is InvalidArgumentException -> ErrorCode.INVALID_ARGUMENT
-        is InternalException, is UnauthorizedFetcherPathException -> ErrorCode.UNKNOWN
     }
 }

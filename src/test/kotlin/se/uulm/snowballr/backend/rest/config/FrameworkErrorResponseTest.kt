@@ -4,6 +4,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -67,46 +68,69 @@ class FrameworkErrorResponseTest(
             Result.success(mockk<ParsedJwtAuthClaims> { every { userId } returns UUID.randomUUID() })
     }
 
-    @Test
-    fun `When a path variable is not a UUID, then the response is 400 with an invalid-argument problem`() {
-        val response = send("GET", "${Routes.PROJECTS_ROUTE}/not-a-uuid")
+    /**
+     * Errors that Spring MVC raises before a request reaches a service.
+     */
+    @Nested
+    inner class SpringMvcErrors {
+        @Test
+        fun `When a path variable is not a UUID, then the response is 400 with an invalid-argument problem`() {
+            val response = send("GET", "${Routes.PROJECTS_ROUTE}/not-a-uuid")
 
-        assertProblem(response, 400, "invalid-argument")
+            assertProblem(response, 400, "invalid-argument")
+        }
+
+        @ParameterizedTest(name = "{0} {1} -> {3}")
+        @MethodSource("se.uulm.snowballr.backend.rest.config.FrameworkErrorResponseTest#springMvcErrors")
+        fun `When Spring MVC rejects a request, then the response keeps its status and has a problem body`(
+            method: String,
+            path: String,
+            body: String?,
+            expectedStatus: Int,
+            expectedErrorCode: String,
+        ) {
+            val response = send(method, path, body)
+
+            assertProblem(response, expectedStatus, expectedErrorCode)
+        }
     }
 
-    @Test
-    fun `When a state-changing request has an auth cookie but no X-Requested-With header, then the response is 403 with a permission-denied problem`() {
-        val response = send("POST", Routes.PROJECTS_ROUTE, """{"name":"Project"}""", withRequestedWithHeader = false)
+    /**
+     * Requests that the security filter chain rejects before Spring MVC.
+     */
+    @Nested
+    inner class SecurityRejections {
+        @Test
+        fun `When a state-changing request has an auth cookie but no X-Requested-With header, then the response is 403 with a permission-denied problem`() {
+            val response = send(
+                "POST",
+                Routes.PROJECTS_ROUTE,
+                """{"name":"Project"}""",
+                withRequestedWithHeader = false,
+            )
 
-        assertProblem(response, 403, "permission-denied")
+            assertProblem(response, 403, "permission-denied")
+        }
+
+        @Test
+        fun `When a request without a session calls a protected route, then the response is 401 with an unauthenticated problem`() {
+            val response = send("GET", Routes.PROJECTS_ROUTE, withSession = false)
+
+            assertProblem(response, 401, "unauthenticated")
+        }
     }
 
-    @Test
-    fun `When a request without a session calls a protected route, then the response is 401 with an unauthenticated problem`() {
-        val response = send("GET", Routes.PROJECTS_ROUTE, withSession = false)
+    /**
+     * Errors answered with `sendError`, which the servlet container forwards to `/error`.
+     */
+    @Nested
+    inner class ErrorDispatch {
+        @Test
+        fun `When the firewall rejects a request before Spring MVC, then the response keeps its status`() {
+            val response = send("GET", "${Routes.PROJECTS_ROUTE};x=1")
 
-        assertProblem(response, 401, "unauthenticated")
-    }
-
-    @Test
-    fun `When the firewall rejects a request before Spring MVC, then the response keeps its status`() {
-        val response = send("GET", "${Routes.PROJECTS_ROUTE};x=1")
-
-        assertEquals(400, response.statusCode(), "status, body: ${response.body()}")
-    }
-
-    @ParameterizedTest(name = "{0} {1} -> {3}")
-    @MethodSource("se.uulm.snowballr.backend.rest.config.FrameworkErrorResponseTest#springMvcErrors")
-    fun `When Spring MVC rejects a request, then the response keeps its status and has a problem body`(
-        method: String,
-        path: String,
-        body: String?,
-        expectedStatus: Int,
-        expectedErrorCode: String,
-    ) {
-        val response = send(method, path, body)
-
-        assertProblem(response, expectedStatus, expectedErrorCode)
+            assertEquals(400, response.statusCode(), "status, body: ${response.body()}")
+        }
     }
 
     private fun send(
@@ -134,13 +158,14 @@ class FrameworkErrorResponseTest(
             response.headers().firstValue("Content-Type").orElse(null),
             "content type",
         )
-        val problem: JsonNode = JsonMapper.builder().build().readTree(response.body())
+        val problem: JsonNode = JSON_MAPPER.readTree(response.body())
         assertEquals(expectedStatus, problem["status"].asInt(), "problem status")
         assertEquals(expectedErrorCode, problem["errorCode"].asString(), "problem error code")
     }
 
     companion object {
         private val ID = UUID.randomUUID()
+        private val JSON_MAPPER = JsonMapper.builder().build()
 
         /**
          * Requests that Spring MVC rejects before they reach a service, with the status and error code expected for
