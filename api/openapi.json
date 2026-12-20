@@ -3178,7 +3178,8 @@
                         "items": {
                             "type": "string",
                             "format": "uuid"
-                        }
+                        },
+                        "uniqueItems": true
                     }
                 },
                 "required": [
