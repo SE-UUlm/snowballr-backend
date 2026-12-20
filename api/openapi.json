@@ -1979,7 +1979,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 200,
+                            "minLength": 3
                         }
                     }
                 ],
@@ -2436,10 +2438,14 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -2545,7 +2551,9 @@
                 "properties": {
                     "numberOfReviewers": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "maximum": 10,
+                        "minimum": 1
                     },
                     "patterns": {
                         "type": "array",
@@ -2570,7 +2578,9 @@
                     },
                     "similarityThreshold": {
                         "type": "number",
-                        "format": "float"
+                        "format": "float",
+                        "maximum": 1.0,
+                        "minimum": 0.2
                     },
                     "reviewDecisionMatrix": {
                         "$ref": "#/components/schemas/ReviewDecisionMatrix"
@@ -3015,16 +3025,24 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     },
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     },
                     "password": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 2147483647,
+                        "minLength": 8
                     }
                 },
                 "required": [

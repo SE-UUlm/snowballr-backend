@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.constraint.UserInvitationQuery
 import se.uulm.snowballr.backend.model.dto.user.UserField
 import se.uulm.snowballr.backend.model.incoming.user.RegisterRequest
 import se.uulm.snowballr.backend.model.incoming.user.UpdateUserProfileRequest
@@ -34,7 +36,7 @@ class UserController(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun register(@RequestBody request: RegisterRequest) {
+    fun register(@Valid @RequestBody request: RegisterRequest) {
         onRequest { userService.register(request) }
     }
 
@@ -43,7 +45,7 @@ class UserController(
      * list of users, so this is a search over the user resource - see docs/GRPC_TO_REST_MAPPING.md.
      */
     @GetMapping("/invite-candidates")
-    fun getInviteCandidates(@RequestParam query: String): List<UserResponse> = onRequest {
+    fun getInviteCandidates(@UserInvitationQuery @RequestParam query: String): List<UserResponse> = onRequest {
         invitationService.getInviteCandidates(null, query).map(UserResponse::fromUser)
     }
 
@@ -59,7 +61,7 @@ class UserController(
      * Replaces all settings. The default criteria returned alongside them are managed through the criterion routes.
      */
     @PutMapping("/me/settings")
-    fun updateUserSettings(@RequestBody request: UpdateUserSettingsRequest): UserSettingsResponse = onRequest {
+    fun updateUserSettings(@Valid @RequestBody request: UpdateUserSettingsRequest): UserSettingsResponse = onRequest {
         val settings = userService.updateUserSettings(request, UserField.entries.filter { it.isSettingsField }.toSet())
         UserSettingsResponse.fromUserSettingsWithCriteria(settings)
     }
@@ -73,13 +75,13 @@ class UserController(
      * Replaces the user's profile. The role has its own intent route, and the email and status are not exposed.
      */
     @PutMapping("/{userId}")
-    fun updateUser(@PathVariable userId: UUID, @RequestBody request: UpdateUserProfileRequest): UserResponse =
+    fun updateUser(@PathVariable userId: UUID, @Valid @RequestBody request: UpdateUserProfileRequest): UserResponse =
         updateUserFields(userId, setOf(UserField.FIRST_NAME, UserField.LAST_NAME)) {
             it.copy(firstName = request.firstName, lastName = request.lastName)
         }
 
     @PutMapping("/{userId}/role")
-    fun updateUserRole(@PathVariable userId: UUID, @RequestBody request: UpdateUserRoleRequest): UserResponse =
+    fun updateUserRole(@PathVariable userId: UUID, @Valid @RequestBody request: UpdateUserRoleRequest): UserResponse =
         updateUserFields(userId, setOf(UserField.ROLE)) { it.copy(role = request.role) }
 
     /**
