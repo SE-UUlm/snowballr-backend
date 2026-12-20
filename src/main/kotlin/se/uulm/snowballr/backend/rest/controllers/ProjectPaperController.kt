@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.constraint.ProjectPaperRelativeId
 import se.uulm.snowballr.backend.model.incoming.projectpaper.AddPaperToProjectRequest
 import se.uulm.snowballr.backend.model.outgoing.projectpaper.ProjectPaperResponse
 import se.uulm.snowballr.backend.rest.REST_API_ENABLED_PROPERTY
@@ -38,7 +40,7 @@ class ProjectPaperController(private val projectPaperService: IProjectPaperServi
     @ResponseStatus(HttpStatus.CREATED)
     fun addPaperToProject(
         @PathVariable projectId: UUID,
-        @RequestBody request: AddPaperToProjectRequest,
+        @Valid @RequestBody request: AddPaperToProjectRequest,
     ): ProjectPaperResponse = onRequest {
         projectPaperService.addPaperToProject(projectId, request.paperId, request.stage)
     }
@@ -46,7 +48,7 @@ class ProjectPaperController(private val projectPaperService: IProjectPaperServi
     @GetMapping("/papers/by-relative-id/{relativeId}")
     fun getProjectPaperByRelativeId(
         @PathVariable projectId: UUID,
-        @PathVariable relativeId: Int,
+        @ProjectPaperRelativeId @PathVariable relativeId: Int,
     ): ProjectPaperResponse = onRequest { projectPaperService.getProjectPaperByRelativeId(projectId, relativeId) }
 
     @GetMapping("/papers/{paperId}/next")

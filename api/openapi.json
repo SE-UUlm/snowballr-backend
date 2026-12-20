@@ -1542,7 +1542,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer",
-                            "format": "int32"
+                            "format": "int32",
+                            "minimum": 0
                         }
                     }
                 ],
@@ -3055,7 +3056,8 @@
                     },
                     "stage": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     }
                 },
                 "required": [

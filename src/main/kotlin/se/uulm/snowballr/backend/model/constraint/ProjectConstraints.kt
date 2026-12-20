@@ -31,6 +31,16 @@ annotation class ProjectName(
     val payload: Array<KClass<out Payload>> = [],
 )
 
+@Min(0)
+@Constraint(validatedBy = [])
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ProjectStage(
+    val message: String = "",
+    val groups: Array<KClass<*>> = [],
+    val payload: Array<KClass<out Payload>> = [],
+)
+
 @DecimalMin(ProjectConstraints.SIMILARITY_THRESHOLD_MIN_VALUE.toString())
 @DecimalMax(ProjectConstraints.SIMILARITY_THRESHOLD_MAX_VALUE.toString())
 @Constraint(validatedBy = [])

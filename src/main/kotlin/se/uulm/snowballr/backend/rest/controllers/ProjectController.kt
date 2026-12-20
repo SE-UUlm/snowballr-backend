@@ -1,7 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
 import jakarta.validation.Valid
-import jakarta.validation.constraints.Min
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -15,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.constraint.ProjectStage
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
@@ -90,7 +90,7 @@ class ProjectController(private val projectService: IProjectService) {
     @GetMapping("/{projectId}/stages/{stage}/decision-statistics")
     fun getDecisionStatisticsForStage(
         @PathVariable projectId: UUID,
-        @PathVariable @Min(0) stage: Int,
+        @ProjectStage @PathVariable stage: Int,
     ): ProjectDecisionStatistics = onRequest { projectService.getDecisionStatisticsForStage(projectId, stage) }
 
     /**
