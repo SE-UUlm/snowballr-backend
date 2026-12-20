@@ -4,15 +4,16 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
-import org.springframework.beans.TypeMismatchException
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
-import org.springframework.http.converter.HttpMessageConversionException
-import org.springframework.validation.method.MethodValidationException
-import org.springframework.web.ErrorResponse
+import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
-import org.springframework.web.context.request.async.AsyncRequestNotUsableException
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import se.uulm.snowballr.backend.env.AppProfile
 import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.exception.AlreadyExistsException
@@ -27,7 +28,9 @@ import se.uulm.snowballr.backend.model.exception.UnauthorizedFetcherPathExceptio
 import se.uulm.snowballr.backend.model.outgoing.error.ErrorCode
 import se.uulm.snowballr.backend.model.outgoing.error.ProblemResponse
 
-private val logger = KotlinLogging.logger {}
+// Not named `logger`: inside the handler, that name resolves to the commons-logging field inherited from
+// ResponseEntityExceptionHandler.
+private val restLogger = KotlinLogging.logger {}
 
 private const val UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred"
 
@@ -36,20 +39,24 @@ private const val UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred"
  * [se.uulm.snowballr.backend.grpc.interceptor.exceptionInterceptor] maps them to gRPC status codes. The [ErrorCode]
  * tells apart exception kinds that share an HTTP status.
  *
+ * Errors that Spring MVC raises itself, such as unreadable JSON, a path variable of the wrong type or an unknown path,
+ * are handled by [ResponseEntityExceptionHandler] and answered with the same [ProblemResponse] format, with the
+ * [ErrorCode] derived from their status. Answering them here, instead of letting Spring call `sendError`, keeps them
+ * from being forwarded to `/error`, where Spring Security would replace them with an empty 401.
+ *
  * Outside [AppProfile.PRODUCTION], 500 responses carry the exception message to ease debugging. In production they
  * carry a generic detail, since the message may describe internal state.
  *
  * @param envReader Provides the active profile.
  */
 @RestControllerAdvice
-class RestExceptionHandler(envReader: EnvReader) {
+class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandler() {
     private val areInternalMessagesExposed = envReader.env.miscellaneous.profile != AppProfile.PRODUCTION
 
     @ExceptionHandler(SnowballRException::class)
     @ApiResponse(
         responseCode = "default",
-        description = "The request failed. `errorCode` names the kind of error. Errors raised by the framework, " +
-            "such as Spring Security's 401 or a malformed request body, have no problem body.",
+        description = "The request failed. `errorCode` names the kind of error.",
         content = [
             Content(
                 mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -60,11 +67,11 @@ class RestExceptionHandler(envReader: EnvReader) {
     fun handleSnowballRException(exception: SnowballRException): ProblemResponse {
         val status = HttpStatus.valueOf(exception.getStatus().code)
 
-        logger.debug {
+        restLogger.debug {
             "REST call failed due to ${exception::class.simpleName ?: "<unknown class>"} with status: $status. " +
                 "Message: ${exception.message ?: "<no message>"}"
         }
-        logger.trace { exception.stackTraceToString() }
+        restLogger.trace { exception.stackTraceToString() }
 
         val detail = when (exception) {
             is InternalException, is UnauthorizedFetcherPathException -> internalDetail(exception)
@@ -91,7 +98,7 @@ class RestExceptionHandler(envReader: EnvReader) {
             else -> HttpStatus.CONFLICT to ErrorCode.FAILED_PRECONDITION
         }
 
-        logger.warn(exception) {
+        restLogger.warn(exception) {
             "REST call failed due to unexpected ${exception::class.simpleName ?: "<unknown class>"} " +
                 "with message: ${exception.message ?: "<no message>"}."
         }
@@ -101,30 +108,53 @@ class RestExceptionHandler(envReader: EnvReader) {
 
     /**
      * All other exceptions point to bugs or missing exception handling in this application, so they are logged as
-     * error. Spring MVC's own exceptions, such as unreadable JSON or an unknown path, are rethrown so that Spring still
-     * answers them with their 4xx status: a handler that rethrows its exception passes it on to the next resolver.
+     * error. Spring MVC's own exceptions do not reach this handler: the more specific handlers inherited from
+     * [ResponseEntityExceptionHandler] take precedence.
      */
     @ExceptionHandler(Exception::class)
     fun handleUnexpectedException(exception: Exception): ProblemResponse {
-        if (isSpringMvcException(exception)) throw exception
-
-        logger.error(exception) { "REST call failed due to an unexpected exception" }
+        restLogger.error(exception) { "REST call failed due to an unexpected exception" }
 
         return ProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, internalDetail(exception), ErrorCode.UNKNOWN)
     }
 
     /**
-     * Whether Spring MVC raised [exception] itself. These are the exceptions Spring's `ResponseEntityExceptionHandler`
-     * handles: those that implement [ErrorResponse], and the few that do not.
+     * Replaces the [ProblemDetail] that [ResponseEntityExceptionHandler] builds for Spring MVC's own exceptions with a
+     * [ProblemResponse], so that they carry an [ErrorCode] like every other error.
      */
-    private fun isSpringMvcException(exception: Exception): Boolean = exception is ErrorResponse ||
-        exception is TypeMismatchException ||
-        exception is HttpMessageConversionException ||
-        exception is MethodValidationException ||
-        exception is AsyncRequestNotUsableException
+    override fun createResponseEntity(
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> {
+        val problem = body as? ProblemDetail ?: return super.createResponseEntity(body, headers, statusCode, request)
+        val status = HttpStatus.resolve(statusCode.value()) ?: HttpStatus.INTERNAL_SERVER_ERROR
+
+        val detail = problem.detail ?: status.reasonPhrase
+        restLogger.debug { "REST call failed in Spring MVC with status: $status. Detail: $detail" }
+
+        val response = ProblemResponse(status, detail, ERROR_CODES_BY_STATUS[status] ?: ErrorCode.UNKNOWN)
+        return ResponseEntity.status(status).headers(headers).body(response)
+    }
 
     private fun internalDetail(exception: Exception): String =
         exception.message?.takeIf { areInternalMessagesExposed } ?: UNEXPECTED_ERROR_DETAIL
+
+    private companion object {
+        /**
+         * The [ErrorCode] of a Spring MVC error with the given status, like the one of the [SnowballRException] kind
+         * with that status. Any other status has [ErrorCode.UNKNOWN].
+         */
+        val ERROR_CODES_BY_STATUS = mapOf(
+            HttpStatus.BAD_REQUEST to ErrorCode.INVALID_ARGUMENT,
+            HttpStatus.UNAUTHORIZED to ErrorCode.UNAUTHENTICATED,
+            HttpStatus.FORBIDDEN to ErrorCode.PERMISSION_DENIED,
+            HttpStatus.NOT_FOUND to ErrorCode.NOT_FOUND,
+            HttpStatus.CONFLICT to ErrorCode.FAILED_PRECONDITION,
+            HttpStatus.SERVICE_UNAVAILABLE to ErrorCode.UNAVAILABLE,
+        )
+    }
 
     private fun errorCodeFor(exception: SnowballRException): ErrorCode = when (exception) {
         is UnauthenticatedException -> ErrorCode.UNAUTHENTICATED

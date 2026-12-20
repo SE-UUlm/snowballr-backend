@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.HandlerExceptionResolver
 import se.uulm.snowballr.backend.auth.ACCESS_TOKEN_COOKIE_NAME
 import se.uulm.snowballr.backend.auth.DummyUser
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
@@ -18,10 +20,20 @@ import se.uulm.snowballr.backend.env.EnvReader
 import se.uulm.snowballr.backend.model.auth.AuthenticationStatus
 import se.uulm.snowballr.backend.rest.controllers.Routes
 
+/**
+ * Authenticates REST requests from their auth cookies and runs them in a [RequestContext].
+ *
+ * @param authenticationManager Checks the auth tokens and refreshes them.
+ * @param cookieManager Parses the auth cookies and builds the ones to set.
+ * @param envReader Tells whether the auth bypass is enabled.
+ * @param exceptionResolver Answers a request rejected here, so the rejection is written like any error that
+ * [RestExceptionHandler] answers, instead of with `sendError`.
+ */
 class RequestContextFilter(
     private val authenticationManager: IAuthenticationManager,
     private val cookieManager: ICookieManager,
     private val envReader: EnvReader,
+    private val exceptionResolver: HandlerExceptionResolver,
 ) : OncePerRequestFilter() {
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -41,7 +53,8 @@ class RequestContextFilter(
             // permits requests from a sibling subdomain. Requiring a custom header on cookie-authenticated,
             // state-changing requests defeats that gap, since forms/simple cross-site requests cannot set one.
             !passesCsrfDefenseInDepthCheck(request) -> {
-                response.sendError(HttpStatus.FORBIDDEN.value(), "Missing $REQUESTED_WITH_HEADER header")
+                val rejection = ResponseStatusException(HttpStatus.FORBIDDEN, "Missing $REQUESTED_WITH_HEADER header")
+                exceptionResolver.resolveException(request, response, null, rejection)
                 return
             }
             else -> authenticate(request, context)

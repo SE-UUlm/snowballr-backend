@@ -30,7 +30,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -63,7 +63,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -86,7 +86,7 @@
                 "operationId": "logout",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -109,7 +109,7 @@
                 "operationId": "renewSession",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -132,7 +132,7 @@
                 "operationId": "getAuthStatus",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -177,7 +177,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -210,7 +210,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -261,7 +261,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -300,7 +300,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -323,7 +323,7 @@
                 "operationId": "getAvailableExportFormats",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -382,7 +382,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -413,7 +413,7 @@
                 "operationId": "getAvailableFetchers",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -457,7 +457,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -490,7 +490,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -531,7 +531,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -580,7 +580,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -621,7 +621,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -665,7 +665,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -728,7 +728,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -769,7 +769,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -810,7 +810,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -859,7 +859,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -898,7 +898,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -932,7 +932,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -976,7 +976,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1017,7 +1017,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1069,7 +1069,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1111,7 +1111,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1155,7 +1155,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1207,7 +1207,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1260,7 +1260,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1302,7 +1302,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1354,7 +1354,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1398,7 +1398,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1450,7 +1450,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1491,7 +1491,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1544,7 +1544,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1594,7 +1594,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1644,7 +1644,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1694,7 +1694,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1754,7 +1754,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1805,7 +1805,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1855,7 +1855,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1906,7 +1906,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1946,7 +1946,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1979,7 +1979,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2012,7 +2012,7 @@
                 "operationId": "getCurrentUser",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2042,7 +2042,7 @@
                 "operationId": "getReadingList",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2086,7 +2086,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2125,7 +2125,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2157,7 +2157,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2180,7 +2180,7 @@
                 "operationId": "getUserSettings",
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2218,7 +2218,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2259,7 +2259,7 @@
                 ],
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2308,7 +2308,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2359,7 +2359,7 @@
                 },
                 "responses": {
                     "default": {
-                        "description": "The request failed. `errorCode` names the kind of error. Errors raised by the framework, such as Spring Security's 401 or a malformed request body, have no problem body.",
+                        "description": "The request failed. `errorCode` names the kind of error.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
