@@ -693,7 +693,7 @@
         "/api/v1/projects": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProjects",
                 "parameters": [
@@ -754,7 +754,7 @@
             },
             "post": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "createProject",
                 "requestBody": {
@@ -794,7 +794,7 @@
         "/api/v1/projects/{projectId}": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProject",
                 "parameters": [
@@ -833,7 +833,7 @@
             },
             "put": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "updateProject",
                 "parameters": [
@@ -882,7 +882,7 @@
             },
             "delete": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "deleteProject",
                 "parameters": [
@@ -960,7 +960,7 @@
         "/api/v1/projects/{projectId}/information": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProjectInformation",
                 "parameters": [
@@ -1779,7 +1779,7 @@
         "/api/v1/projects/{projectId}/settings": {
             "patch": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "patchProjectSettings",
                 "parameters": [
@@ -1830,7 +1830,7 @@
         "/api/v1/projects/{projectId}/stages/{stage}/decision-statistics": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getDecisionStatisticsForStage",
                 "parameters": [
@@ -1880,7 +1880,7 @@
         "/api/v1/projects/{projectId}/status": {
             "put": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "updateProjectStatus",
                 "parameters": [
@@ -1931,7 +1931,7 @@
         "/api/v1/users": {
             "post": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "register",
                 "requestBody": {
@@ -1964,7 +1964,7 @@
         "/api/v1/users/invite-candidates": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getInviteCandidates",
                 "parameters": [
@@ -2007,7 +2007,7 @@
         "/api/v1/users/me": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getCurrentUser",
                 "responses": {
@@ -2175,7 +2175,7 @@
         "/api/v1/users/me/settings": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getUserSettings",
                 "responses": {
@@ -2203,7 +2203,7 @@
             },
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUserSettings",
                 "requestBody": {
@@ -2243,7 +2243,7 @@
         "/api/v1/users/{userId}": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getUser",
                 "parameters": [
@@ -2282,7 +2282,7 @@
             },
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUser",
                 "parameters": [
@@ -2333,7 +2333,7 @@
         "/api/v1/users/{userId}/role": {
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUserRole",
                 "parameters": [

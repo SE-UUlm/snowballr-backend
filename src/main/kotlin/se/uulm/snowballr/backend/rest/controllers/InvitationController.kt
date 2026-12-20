@@ -29,7 +29,7 @@ import java.util.UUID
 class InvitationController(private val invitationService: IInvitationService) {
     /**
      * Invite candidates for an existing project. Candidates for a project that doesn't exist yet are served under
-     * [Routes.USERS_ROUTE] by [UsersController].
+     * [Routes.USERS_ROUTE] by [UserController].
      */
     @GetMapping("${Routes.PROJECTS_ROUTE}/{projectId}/invite-candidates")
     fun getInviteCandidatesForProject(@PathVariable projectId: UUID, @RequestParam query: String): List<UserResponse> =

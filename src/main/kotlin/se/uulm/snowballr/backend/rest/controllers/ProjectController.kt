@@ -31,7 +31,7 @@ import java.util.UUID
 @RestController
 @ConditionalOnBooleanProperty(REST_API_ENABLED_PROPERTY)
 @RequestMapping(Routes.PROJECTS_ROUTE)
-class ProjectsController(private val projectService: IProjectService) {
+class ProjectController(private val projectService: IProjectService) {
     /**
      * Lists the projects of the user with the ID [userId], or all projects if it is omitted (server admins only).
      * [status] may be repeated and lists only the projects with one of these statuses; without it (or with an empty

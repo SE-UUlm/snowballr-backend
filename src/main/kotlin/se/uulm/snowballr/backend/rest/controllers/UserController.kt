@@ -28,7 +28,7 @@ import java.util.UUID
 @RestController
 @ConditionalOnBooleanProperty(REST_API_ENABLED_PROPERTY)
 @RequestMapping(Routes.USERS_ROUTE)
-class UsersController(
+class UserController(
     private val userService: IUserService,
     private val invitationService: IInvitationService,
 ) {

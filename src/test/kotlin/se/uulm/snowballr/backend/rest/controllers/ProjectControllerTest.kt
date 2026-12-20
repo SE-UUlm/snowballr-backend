@@ -41,9 +41,9 @@ import se.uulm.snowballr.backend.service.IProjectService
 import java.util.UUID
 
 /**
- * Checks [ProjectsController] over HTTP, with a mocked [IProjectService].
+ * Checks [ProjectController] over HTTP, with a mocked [IProjectService].
  */
-class ProjectsControllerTest(
+class ProjectControllerTest(
     @Autowired private val projectService: IProjectService,
     @Autowired private val authenticationManager: IAuthenticationManager,
     @Autowired private val cookieManager: ICookieManager,
