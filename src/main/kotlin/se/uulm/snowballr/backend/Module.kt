@@ -70,6 +70,8 @@ import se.uulm.snowballr.backend.repository.association.ProjectMemberTableRepo
 import se.uulm.snowballr.backend.repository.association.ProjectPaperTableRepo
 import se.uulm.snowballr.backend.repository.association.ReadingListTableRepo
 import se.uulm.snowballr.backend.repository.association.ReviewHasCriterionTableRepo
+import se.uulm.snowballr.backend.resolution.IPaperResolver
+import se.uulm.snowballr.backend.resolution.PaperResolver
 import se.uulm.snowballr.backend.scheduler.IProjectMaintenanceService
 import se.uulm.snowballr.backend.scheduler.ITokenMaintenanceService
 import se.uulm.snowballr.backend.scheduler.IUserMaintenanceService
@@ -221,6 +223,7 @@ private fun Module.customServicesDeps() {
     singleOf(::EmailManager) { bind<IEmailManager>() }
     singleOf(::AuthenticationManager) { bind<IAuthenticationManager>() }
     single<IPaperMatcher> { PaperMatcher(PaperMatcher.defaultConfig) }
+    singleOf(::PaperResolver) { bind<IPaperResolver>() }
     single<IFetcherOrchestrator> {
         FetcherOrchestrator(
             fetcherManager = get(),
@@ -229,6 +232,7 @@ private fun Module.customServicesDeps() {
             citationRepo = get(),
             projectPaperRepo = get(),
             paperMatcher = get(),
+            paperResolver = get(),
             fetchRetries = get<EnvReader>().env.plugins.fetcherRetries,
             fetchRetryDelay = get<EnvReader>().env.plugins.fetcherRetryDelay,
         )
