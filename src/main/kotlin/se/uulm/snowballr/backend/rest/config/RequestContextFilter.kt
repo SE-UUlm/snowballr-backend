@@ -54,7 +54,7 @@ class RequestContextFilter(
             // state-changing requests defeats that gap, since forms/simple cross-site requests cannot set one.
             !passesCsrfDefenseInDepthCheck(request) -> {
                 val rejection = ResponseStatusException(HttpStatus.FORBIDDEN, "Missing $REQUESTED_WITH_HEADER header")
-                exceptionResolver.resolveException(request, response, null, rejection)
+                exceptionResolver.resolveOrSendError(request, response, rejection, HttpStatus.FORBIDDEN)
                 return
             }
             else -> authenticate(request, context)

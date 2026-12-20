@@ -120,7 +120,8 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
 
     /**
      * Logs Spring MVC's own exceptions before they are answered: a 5xx points to a bug in this application, so it is
-     * logged as error with the exception, a 4xx is a rejected request and logged for diagnostics only.
+     * logged as error with the exception, a 4xx is a rejected request and logged for diagnostics only,
+     * without the exception message, since it may quote the request body.
      */
     override fun handleExceptionInternal(
         ex: Exception,
@@ -132,9 +133,10 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
         if (statusCode.is5xxServerError) {
             restLogger.error(ex) { "REST call failed in Spring MVC with status: $statusCode" }
         } else {
+            // Not the exception message: for unreadable JSON, for example, it quotes parts of the request body.
             restLogger.debug {
                 "REST call failed in Spring MVC due to ${ex::class.simpleName ?: "<unknown class>"} with status: " +
-                    "$statusCode. Message: ${ex.message ?: "<no message>"}"
+                    "$statusCode"
             }
         }
         return super.handleExceptionInternal(ex, body, headers, statusCode, request)
