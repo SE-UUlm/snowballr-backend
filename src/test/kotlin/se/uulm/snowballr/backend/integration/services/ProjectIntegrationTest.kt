@@ -37,7 +37,7 @@ class ProjectIntegrationTest : IntegrationTest() {
         fun `When a user creates a project, then it appears in their active projects list`() = runTest {
             projectService.createProject(CreateProjectRequest(name = "Listed Project"))
 
-            val userProjects = projectService.getAllProjectsForUser(testUserId)
+            val userProjects = projectService.getProjects(testUserId, ProjectStatus.ACTIVE_STATUSES)
 
             assertTrue(userProjects.any { it.name == "Listed Project" })
         }
@@ -47,7 +47,7 @@ class ProjectIntegrationTest : IntegrationTest() {
             projectService.createProject(CreateProjectRequest(name = "Project Alpha"))
             projectService.createProject(CreateProjectRequest(name = "Project Beta"))
 
-            val userProjects = projectService.getAllProjectsForUser(testUserId)
+            val userProjects = projectService.getProjects(testUserId, ProjectStatus.ACTIVE_STATUSES)
             val names = userProjects.map { it.name }
 
             assertTrue(names.contains("Project Alpha"))
@@ -81,7 +81,7 @@ class ProjectIntegrationTest : IntegrationTest() {
 
             projectService.updateProject(request, setOf(ProjectField.STATUS))
 
-            val activeProjects = projectService.getAllProjectsForUser(testUserId)
+            val activeProjects = projectService.getProjects(testUserId, ProjectStatus.ACTIVE_STATUSES)
             assertFalse(activeProjects.any { it.id == project.id })
         }
 
@@ -94,7 +94,7 @@ class ProjectIntegrationTest : IntegrationTest() {
 
             projectService.updateProject(request, setOf(ProjectField.STATUS))
 
-            val archivedProjects = projectService.getAllArchivedProjectsForUser(testUserId)
+            val archivedProjects = projectService.getProjects(testUserId, setOf(ProjectStatus.ARCHIVED))
             assertTrue(archivedProjects.any { it.id == project.id })
         }
 
@@ -188,7 +188,7 @@ class ProjectIntegrationTest : IntegrationTest() {
 
             projectService.softDeleteProject(project.id)
 
-            val activeProjects = projectService.getAllProjectsForUser(testUserId)
+            val activeProjects = projectService.getProjects(testUserId, ProjectStatus.ACTIVE_STATUSES)
             assertFalse(activeProjects.any { it.id == project.id })
         }
 
@@ -198,7 +198,7 @@ class ProjectIntegrationTest : IntegrationTest() {
 
             projectService.softDeleteProject(project.id)
 
-            val deletedProjects = projectService.getAllDeletedProjectsForUser(testUserId)
+            val deletedProjects = projectService.getProjects(testUserId, setOf(ProjectStatus.DELETED))
             assertTrue(deletedProjects.any { it.id == project.id })
         }
     }

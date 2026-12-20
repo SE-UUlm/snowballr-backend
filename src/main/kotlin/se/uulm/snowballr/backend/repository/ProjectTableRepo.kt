@@ -5,10 +5,10 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateStatement
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -85,9 +85,13 @@ interface IProjectTableRepo {
     ): Project
 
     /**
-     * Returns all active projects stored in the database.
+     * Retrieves all projects stored in the database, whoever their members are, filtered by their status.
+     *
+     * @param statusFilters The statuses the returned projects may have.
+     * @return A list of [Project] objects with one of the given statuses.
+     * @throws IllegalArgumentException if [statusFilters] is empty.
      */
-    suspend fun getAllProjects(): List<Project>
+    suspend fun getAllProjects(statusFilters: Set<ProjectStatus>): List<Project>
 
     /**
      * Retrieves a list of projects from the database in which the user with the specified [userId] is a member.
@@ -96,21 +100,13 @@ interface IProjectTableRepo {
      * and deleted projects of a user.
      *
      * @param userId The unique identifier of the user whose associated projects are to be fetched.
-     * @param statusFilters (optional) Set of filters to specify which project status the fetched projects should have.
-     * By default, [ProjectStatus.ACTIVE] and [ProjectStatus.ACTIVE_LOCKED] are used, which includes both active and
-     * active-locked projects, i.e., projects where settings cannot be changed anymore.
-     * If set to another value (e.g., [ProjectStatus.DELETED]), only projects matching one of the statuses
-     * (e.g., deleted) will be returned.
+     * @param statusFilters The statuses the fetched projects may have, e.g., [ProjectStatus.ARCHIVED] and
+     * [ProjectStatus.DELETED].
      *
      * @return A list of [Project] objects matching the specified filters where the given user is member of.
+     * @throws IllegalArgumentException if [statusFilters] is empty.
      */
-    suspend fun getUserProjects(
-        userId: UUID,
-        statusFilters: Set<ProjectStatus> = setOf(
-            ProjectStatus.ACTIVE,
-            ProjectStatus.ACTIVE_LOCKED,
-        ),
-    ): List<Project>
+    suspend fun getUserProjects(userId: UUID, statusFilters: Set<ProjectStatus>): List<Project>
 
     /**
      * Updates an existent project in the database with the provided new information.
@@ -216,26 +212,24 @@ class ProjectTableRepo(
         project
     }
 
-    override suspend fun getAllProjects(): List<Project> = db.query {
-        ProjectTable.getEntities(ResultRow::toProject) {
-            (ProjectTable.status eq ProjectStatus.ACTIVE) or (ProjectTable.status eq ProjectStatus.ACTIVE_LOCKED)
+    override suspend fun getAllProjects(statusFilters: Set<ProjectStatus>): List<Project> {
+        requireStatusFilters(statusFilters)
+
+        return db.query {
+            ProjectTable.getEntities(ResultRow::toProject) { ProjectTable.status inList statusFilters }
         }
     }
 
-    override suspend fun getUserProjects(userId: UUID, statusFilters: Set<ProjectStatus>): List<Project> = db.query {
-        val projectFilter = statusFilters
-            .map { ProjectTable.status eq it }
-            .reduceOrNull { acc, filter -> acc or filter }
+    override suspend fun getUserProjects(userId: UUID, statusFilters: Set<ProjectStatus>): List<Project> {
+        requireStatusFilters(statusFilters)
 
-        requireNotNull(projectFilter) {
-            "Unsupported filter statuses: ${statusFilters.joinToString(", ") { it.name }}."
+        return db.query {
+            (ProjectTable innerJoin ProjectMemberTable)
+                .select(ProjectTable.columns)
+                .where { ProjectMemberTable.userId eq userId }
+                .andWhere { ProjectTable.status inList statusFilters }
+                .map { it.toProject() }
         }
-
-        (ProjectTable innerJoin ProjectMemberTable)
-            .select(ProjectTable.columns)
-            .where { ProjectMemberTable.userId eq userId }
-            .andWhere { projectFilter }
-            .map { it.toProject() }
     }
 
     @Suppress("CognitiveComplexMethod")
@@ -368,6 +362,9 @@ class ProjectTableRepo(
         logger.debug(e) { "Failed to hard-delete project $projectId, likely due to existing references." }
         false
     }
+
+    private fun requireStatusFilters(statusFilters: Set<ProjectStatus>) =
+        require(statusFilters.isNotEmpty()) { "At least one project status is needed to filter projects." }
 
     private fun isUpdatingDecisionMatrix(fields: Set<ProjectField>) = fields.any { it.isDecisionMatrixField }
 

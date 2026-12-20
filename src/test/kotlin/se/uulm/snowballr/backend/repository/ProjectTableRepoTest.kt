@@ -226,7 +226,7 @@ class ProjectTableRepoTest :
                     repo.createProject(request, testUserId, DataBuilder.createExampleProjectSettings(), criteria)
                 }
 
-                assertThat(repo.getAllProjects()).isEmpty()
+                assertThat(repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)).isEmpty()
                 db.query {
                     assertEquals(0, CriterionTable.selectAll().count())
                     assertEquals(0, ProjectMemberTable.selectAll().count())
@@ -242,7 +242,7 @@ class ProjectTableRepoTest :
             val project2Id =
                 insertProjectAndGetId("Test Project 2", ProjectStatus.ACTIVE_LOCKED, createdBy = testUserId)
 
-            val projects = repo.getAllProjects()
+            val projects = repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)
             assertThat(projects).hasSize(2)
             val firstProject = projects.find { it.id == project1Id }
             assertNotNull(firstProject)
@@ -256,7 +256,7 @@ class ProjectTableRepoTest :
             val project2Id = insertProjectAndGetId("Test Project 2", ProjectStatus.ARCHIVED, createdBy = testUserId)
             val project3Id = insertProjectAndGetId("Test Project 3", ProjectStatus.DELETED, createdBy = testUserId)
 
-            val projects = repo.getAllProjects()
+            val projects = repo.getAllProjects(ProjectStatus.ACTIVE_STATUSES)
             assertThat(projects).hasSize(1)
             val firstProject = projects.find { it.id == project1Id }
             assertNotNull(firstProject)
@@ -264,6 +264,35 @@ class ProjectTableRepoTest :
             assertNull(secondProject)
             val thirdProject = projects.find { it.id == project3Id }
             assertNull(thirdProject)
+        }
+
+        @Test
+        fun `When filtering by statuses, then only the projects with one of these statuses are returned`() = runTest {
+            insertProjectAndGetId("Active", ProjectStatus.ACTIVE, createdBy = testUserId)
+            val archivedId = insertProjectAndGetId("Archived", ProjectStatus.ARCHIVED, createdBy = testUserId)
+            insertProjectAndGetId("Deleted", ProjectStatus.DELETED, createdBy = testUserId)
+            val clearedId = insertProjectAndGetId("Cleared", ProjectStatus.CLEARED, createdBy = testUserId)
+
+            val projects = repo.getAllProjects(setOf(ProjectStatus.ARCHIVED, ProjectStatus.CLEARED))
+
+            assertThat(projects.map { it.id }).containsExactlyInAnyOrder(archivedId, clearedId)
+        }
+
+        @Test
+        fun `When the projects of other users match the statuses, then they are returned too`() = runTest {
+            val otherUserId = insertUserAndGetId("other@example.com")
+            val ownId = insertProjectAndGetId("Own", ProjectStatus.ARCHIVED, createdBy = testUserId)
+            val otherId = insertProjectAndGetId("Other", ProjectStatus.ARCHIVED, createdBy = otherUserId)
+            assignUserToProject(otherUserId, otherId)
+
+            val projects = repo.getAllProjects(setOf(ProjectStatus.ARCHIVED))
+
+            assertThat(projects.map { it.id }).containsExactlyInAnyOrder(ownId, otherId)
+        }
+
+        @Test
+        fun `When no status is given to filter by, then an IllegalArgumentException is thrown`() = runTest {
+            assertThrows<IllegalArgumentException> { repo.getAllProjects(emptySet()) }
         }
     }
 
@@ -454,7 +483,7 @@ class ProjectTableRepoTest :
                 assignUserToProject(userId, project2Id)
                 assignUserToProject(userId, project3Id)
 
-                val activeUserProjects = repo.getUserProjects(userId)
+                val activeUserProjects = repo.getUserProjects(userId, ProjectStatus.ACTIVE_STATUSES)
                 assertThat(activeUserProjects).hasSize(2)
 
                 assertNotNull(activeUserProjects.find { it.id == project1Id })
