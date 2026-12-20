@@ -30,7 +30,9 @@ import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import com.tngtech.archunit.library.metrics.ArchitectureMetrics
 import com.tngtech.archunit.library.metrics.MetricsComponents
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import se.uulm.snowballr.backend.model.dto.paper.Author
 import se.uulm.snowballr.backend.model.dto.paper.ExternalId
@@ -262,6 +264,28 @@ private class StructureRules {
                 "a nested DTO exposes every field added to it later. Map it into a Response model, or add it to " +
                     "NESTABLE_DTO_VALUE_TYPES if it is a small value type without internal or sensitive data",
             )
+            .check(classes)
+    }
+
+    @ArchTest
+    fun `When a request body exists in the controller package, then it should be annotated with @Valid`(
+        classes: JavaClasses,
+    ) {
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .resideInAPackage("..rest.controllers..")
+            .should(object : ArchCondition<JavaMethod>("annotate every @RequestBody with @Valid") {
+                override fun check(method: JavaMethod, events: ConditionEvents) {
+                    method.parameters
+                        .filter {
+                            it.isAnnotatedWith(RequestBody::class.java) && !it.isAnnotatedWith(Valid::class.java)
+                        }
+                        .forEach {
+                            events.add(SimpleConditionEvent.violated(method, "${method.fullName}: ${it.index}"))
+                        }
+                }
+            })
             .check(classes)
     }
 
