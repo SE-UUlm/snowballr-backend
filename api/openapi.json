@@ -1105,7 +1105,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 200,
+                            "minLength": 3
                         }
                     }
                 ],
@@ -3188,7 +3190,9 @@
                 "type": "object",
                 "properties": {
                     "userEmail": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3265,7 +3269,8 @@
                 "type": "object",
                 "properties": {
                     "token": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
