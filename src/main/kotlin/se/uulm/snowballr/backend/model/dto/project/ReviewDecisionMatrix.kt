@@ -18,7 +18,8 @@ data class ReviewDecisionMatrix(
     @field:NumberOfReviewers
     val numberOfReviewers: Int,
     @SerialName("patterns")
-    val patterns: List<@Valid DecisionMatrixPattern>,
+    @field:Valid
+    val patterns: List<DecisionMatrixPattern>,
 ) {
     companion object {
         fun parseFrom(bytes: ByteArray): ReviewDecisionMatrix =

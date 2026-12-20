@@ -16,7 +16,8 @@ data class PatchReviewDecisionMatrixRequest(
     @field:NumberOfReviewers
     val numberOfReviewers: Int? = null,
     @JsonSetter(nulls = Nulls.FAIL)
-    val patterns: List<@Valid DecisionMatrixPattern>? = null,
+    @field:Valid
+    val patterns: List<DecisionMatrixPattern>? = null,
 ) {
     /**
      * The full matrix after applying this patch to [matrix], keeping every omitted field.

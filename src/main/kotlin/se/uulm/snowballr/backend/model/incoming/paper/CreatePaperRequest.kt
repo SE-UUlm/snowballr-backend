@@ -18,7 +18,8 @@ import se.uulm.snowballr.backend.model.fetcher.FetcherPaper
 data class CreatePaperRequest(
     @field:PaperTitle
     val title: String,
-    val externalIds: List<@Valid ExternalId>,
+    @field:Valid
+    val externalIds: List<ExternalId>,
     @field:PaperAbstract
     val abstract: String,
     @field:PaperYear

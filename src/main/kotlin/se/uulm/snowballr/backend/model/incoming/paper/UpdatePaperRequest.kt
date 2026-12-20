@@ -18,7 +18,8 @@ data class UpdatePaperRequest(
     val paperId: UUID,
     @field:PaperTitle
     val title: String,
-    val externalIds: List<@Valid ExternalId>,
+    @field:Valid
+    val externalIds: List<ExternalId>,
     @field:PaperAbstract
     val abstract: String,
     @field:PaperYear

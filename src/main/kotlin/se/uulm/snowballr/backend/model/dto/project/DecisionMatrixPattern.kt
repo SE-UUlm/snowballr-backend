@@ -16,5 +16,6 @@ data class DecisionMatrixPattern(
     @SerialName("decision")
     val decision: PaperDecision,
     @SerialName("entries")
-    val entries: List<@Valid DecisionMatrixPatternEntry>,
+    @field:Valid
+    val entries: List<DecisionMatrixPatternEntry>,
 )
