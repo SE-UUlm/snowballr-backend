@@ -153,17 +153,28 @@ class RestExceptionHandlerTest {
         }
 
         @Test
-        fun `When the request body is malformed, then Spring answers 400 without an error code`() {
+        fun `When the request body is malformed, then the response is 400 with an invalid-argument problem`() {
             mvc.perform(post(ECHO_PATH).contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("$.errorCode").doesNotExist())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("invalid-argument"))
+                .andExpect(jsonPath("$.properties").doesNotExist())
         }
 
         @Test
-        fun `When a path variable has the wrong type, then Spring answers 400 without an error code`() {
+        fun `When a path variable has the wrong type, then the response is 400 with an invalid-argument problem`() {
             mvc.perform(get("$ECHO_PATH/not-a-uuid"))
                 .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("$.errorCode").doesNotExist())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("invalid-argument"))
+        }
+
+        @Test
+        fun `When the method is not supported, then the response is 405 with an unknown problem`() {
+            mvc.perform(post(THROWING_PATH))
+                .andExpect(status().isMethodNotAllowed)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("unknown"))
         }
     }
 

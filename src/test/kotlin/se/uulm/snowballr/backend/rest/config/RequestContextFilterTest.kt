@@ -9,6 +9,7 @@ import org.junit.jupiter.api.assertNull
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.web.servlet.HandlerExceptionResolver
 import se.uulm.snowballr.backend.auth.DummyUser
 import se.uulm.snowballr.backend.auth.IAuthenticationManager
 import se.uulm.snowballr.backend.auth.ICookieManager
@@ -23,7 +24,12 @@ class RequestContextFilterTest {
         }
 
         // Strict mocks: with bypass active, the filter must not touch cookies or tokens at all.
-        private val filter = RequestContextFilter(mockk<IAuthenticationManager>(), mockk<ICookieManager>(), envReader)
+        private val filter = RequestContextFilter(
+            mockk<IAuthenticationManager>(),
+            mockk<ICookieManager>(),
+            envReader,
+            mockk<HandlerExceptionResolver>(),
+        )
 
         @Test
         fun `When auth bypass is enabled and the status route is called, then the dummy user is authenticated`() {
