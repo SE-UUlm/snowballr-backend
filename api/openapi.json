@@ -2858,7 +2858,10 @@
                         ]
                     },
                     "value": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Must match the format of the type, e.g. `10.1000/xyz123` for a DOI.",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2880,6 +2883,7 @@
                     },
                     "externalIds": {
                         "type": "array",
+                        "description": "At most one external ID per type.",
                         "items": {
                             "$ref": "#/components/schemas/ExternalId"
                         }
@@ -3210,6 +3214,7 @@
                     },
                     "externalIds": {
                         "type": "array",
+                        "description": "At most one external ID per type.",
                         "items": {
                             "$ref": "#/components/schemas/ExternalId"
                         }
