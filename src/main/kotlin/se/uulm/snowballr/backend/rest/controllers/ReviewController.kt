@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.PathVariable
@@ -29,7 +30,7 @@ class ReviewController(private val reviewService: IReviewService) {
     fun createReview(
         @PathVariable projectId: UUID,
         @PathVariable paperId: UUID,
-        @RequestBody requestBody: CreateReviewRequestBody,
+        @Valid @RequestBody requestBody: CreateReviewRequestBody,
     ): ReviewResponse = onRequest {
         val request = CreateReviewRequest.fromCreateReviewRequestBody(projectId, paperId, requestBody)
         reviewService.createReview(request)

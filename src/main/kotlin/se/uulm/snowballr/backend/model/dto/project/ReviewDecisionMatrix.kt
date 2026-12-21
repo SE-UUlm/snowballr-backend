@@ -1,8 +1,10 @@
 package se.uulm.snowballr.backend.model.dto.project
 
+import jakarta.validation.Valid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import se.uulm.snowballr.backend.model.constraint.NumberOfReviewers
 
 /**
  * Matrix containing the paper decision based on reviews made for a paper.
@@ -13,8 +15,10 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class ReviewDecisionMatrix(
     @SerialName("number_of_reviewers")
+    @field:NumberOfReviewers
     val numberOfReviewers: Int,
     @SerialName("patterns")
+    @field:Valid
     val patterns: List<DecisionMatrixPattern>,
 ) {
     companion object {

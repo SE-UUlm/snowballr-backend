@@ -10,9 +10,12 @@ import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.validation.FieldError
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import se.uulm.snowballr.backend.env.AppProfile
 import se.uulm.snowballr.backend.env.EnvReader
@@ -28,8 +31,6 @@ import se.uulm.snowballr.backend.model.exception.UnauthorizedFetcherPathExceptio
 import se.uulm.snowballr.backend.model.outgoing.error.ErrorCode
 import se.uulm.snowballr.backend.model.outgoing.error.ProblemResponse
 
-// Not named `logger`: inside the handler, that name resolves to the commons-logging field inherited from
-// ResponseEntityExceptionHandler.
 private val restLogger = KotlinLogging.logger {}
 
 private const val UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred"
@@ -44,7 +45,7 @@ private const val UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred"
  * [ErrorCode] derived from their status. Answering them here, instead of letting Spring call `sendError`, keeps them
  * from being forwarded to `/error`, where Spring Security would replace them with an empty 401.
  *
- * Outside [AppProfile.PRODUCTION], 500 responses carry the exception message to ease debugging. In production they
+ * Outside [AppProfile.PRODUCTION], 500 responses carry the exception message to ease debugging. In production, they
  * carry a generic detail, since the message may describe internal state.
  *
  * @param envReader Provides the active profile.
@@ -118,6 +119,30 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
         return ProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, internalDetail(exception), ErrorCode.UNKNOWN)
     }
 
+    override fun handleMethodArgumentNotValid(
+        ex: MethodArgumentNotValidException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        ex.body.detail = ex.bindingResult.fieldErrors.joinToString("; ") { violation(it.field, it.defaultMessage) }
+        return super.handleMethodArgumentNotValid(ex, headers, status, request)
+    }
+
+    override fun handleHandlerMethodValidationException(
+        ex: HandlerMethodValidationException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        ex.body.detail = ex.parameterValidationResults.flatMap { result ->
+            result.resolvableErrors.map { error ->
+                violation((error as? FieldError)?.field ?: result.methodParameter.parameterName, error.defaultMessage)
+            }
+        }.joinToString("; ")
+        return super.handleHandlerMethodValidationException(ex, headers, status, request)
+    }
+
     /**
      * Logs Spring MVC's own exceptions before they are answered: a 5xx points to a bug in this application, so it is
      * logged as error with the exception, a 4xx is a rejected request and logged for diagnostics only,
@@ -172,6 +197,9 @@ class RestExceptionHandler(envReader: EnvReader) : ResponseEntityExceptionHandle
         is InvalidArgumentException -> ErrorCode.INVALID_ARGUMENT
         is InternalException, is UnauthorizedFetcherPathException -> ErrorCode.UNKNOWN
     }
+
+    private fun violation(field: String?, message: String?): String =
+        "${field ?: "<unknown field>"}: ${message ?: "<no message>"}"
 
     private companion object {
         /**

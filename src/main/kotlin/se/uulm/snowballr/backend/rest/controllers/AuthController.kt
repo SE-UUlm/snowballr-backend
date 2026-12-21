@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -20,7 +21,7 @@ import se.uulm.snowballr.backend.service.IAuthenticationService
 @RequestMapping(Routes.AUTH_ROUTE)
 class AuthController(private val authService: IAuthenticationService) {
     @PostMapping("/login")
-    fun login(@RequestBody request: LoginRequest) {
+    fun login(@Valid @RequestBody request: LoginRequest) {
         onRequest { authService.login(request) }
     }
 
@@ -40,12 +41,12 @@ class AuthController(private val authService: IAuthenticationService) {
     fun renewSession() = Unit
 
     @PostMapping("/verify-email")
-    fun verifyEmail(@RequestBody request: VerifyEmailRequest) {
+    fun verifyEmail(@Valid @RequestBody request: VerifyEmailRequest) {
         onRequest { authService.verifyEmail(request.token) }
     }
 
     @PostMapping("/change-password")
-    fun changePassword(@RequestBody request: ChangePasswordRequest) {
+    fun changePassword(@Valid @RequestBody request: ChangePasswordRequest) {
         onRequest { authService.changePassword(request) }
     }
 }

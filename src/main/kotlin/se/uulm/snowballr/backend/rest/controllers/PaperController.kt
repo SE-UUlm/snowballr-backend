@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
@@ -32,14 +33,15 @@ class PaperController(private val paperService: IPaperService) {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun createPaper(@RequestBody request: CreatePaperRequest): PaperResponse = onRequest {
+    fun createPaper(@Valid @RequestBody request: CreatePaperRequest): PaperResponse = onRequest {
         paperService.createPaper(request)
     }
 
     @PutMapping("/{paperId}")
-    fun updatePaper(@PathVariable paperId: UUID, @RequestBody request: UpdatePaperRequest): PaperResponse = onRequest {
-        paperService.updatePaper(request.copy(paperId = paperId), PaperField.entries.toSet())
-    }
+    fun updatePaper(@PathVariable paperId: UUID, @Valid @RequestBody request: UpdatePaperRequest): PaperResponse =
+        onRequest {
+            paperService.updatePaper(request.copy(paperId = paperId), PaperField.entries.toSet())
+        }
 
     @GetMapping("/{paperId}/forward-references")
     fun getForwardReferencedPapers(@PathVariable paperId: UUID): List<PaperResponse> = onRequest {

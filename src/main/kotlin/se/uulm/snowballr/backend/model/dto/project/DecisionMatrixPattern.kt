@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.model.dto.project
 
+import jakarta.validation.Valid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import se.uulm.snowballr.backend.model.dto.projectpaper.PaperDecision
@@ -15,5 +16,6 @@ data class DecisionMatrixPattern(
     @SerialName("decision")
     val decision: PaperDecision,
     @SerialName("entries")
+    @field:Valid
     val entries: List<DecisionMatrixPatternEntry>,
 )

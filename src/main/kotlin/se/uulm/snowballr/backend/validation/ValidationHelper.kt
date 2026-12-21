@@ -21,6 +21,7 @@ import se.uulm.snowballr.backend.model.MultipleOccurrences
 import se.uulm.snowballr.backend.model.OutOfRangeValue
 import se.uulm.snowballr.backend.model.TooLongField
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.UserConstraints
 import java.util.UUID
 
 /**
@@ -33,8 +34,6 @@ private val EMAIL_REGEX =
     Regex(
         "(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|\"(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21\\x23-\\x5b\\x5d-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])*\")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\\[(?:(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9]))\\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9])|[a-z0-9-]*[a-z0-9]:(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21-\\x5a\\x53-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])+)])",
     )
-private const val FIRST_NAME_MAX_LENGTH = 100
-private const val LAST_NAME_MAX_LENGTH = 100
 
 /**
  * Ensures that the given field value is not blank (i.e., it contains at least one non-whitespace character).
@@ -146,21 +145,23 @@ fun Raise<ValidationIssue>.ensureStageValidity(stage: Long) =
 
 /**
  * Ensures that the provided first name is valid.
- * It checks that the first name is not blank and does not exceed the maximum length defined by [FIRST_NAME_MAX_LENGTH].
+ * It checks that the first name is not blank and does not exceed the maximum length defined by
+ * [UserConstraints.FIRST_NAME_MAX_LENGTH].
  *
  * @param firstName The first name to validate.
  */
 fun Raise<ValidationIssue>.ensureFirstNameValidity(firstName: String) =
-    ensureTextFieldValidity("first_name", firstName, FIRST_NAME_MAX_LENGTH)
+    ensureTextFieldValidity("first_name", firstName, UserConstraints.FIRST_NAME_MAX_LENGTH)
 
 /**
  * Ensures that the provided last name is valid.
- * It checks that the last name is not blank and does not exceed the maximum length defined by [LAST_NAME_MAX_LENGTH].
+ * It checks that the last name is not blank and does not exceed the maximum length defined by
+ * [UserConstraints.LAST_NAME_MAX_LENGTH].
  *
  * @param lastName The last name to validate.
  */
 fun Raise<ValidationIssue>.ensureLastNameValidity(lastName: String) =
-    ensureTextFieldValidity("last_name", lastName, LAST_NAME_MAX_LENGTH)
+    ensureTextFieldValidity("last_name", lastName, UserConstraints.LAST_NAME_MAX_LENGTH)
 
 /**
  * Ensures that the provided field mask is not empty (except `allowEmpty` is true) and it only contains allowed paths.

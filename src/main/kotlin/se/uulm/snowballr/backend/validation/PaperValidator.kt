@@ -11,20 +11,13 @@ import com.google.protobuf.util.FieldMaskUtil
 import se.uulm.snowballr.backend.model.MultipleOccurrences
 import se.uulm.snowballr.backend.model.TooLongList
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.PaperConstraints
 import se.uulm.snowballr.backend.model.dto.paper.PaperField
 import snowballr.PaperOuterClass.Paper
 import java.time.LocalDate
 
 @Suppress("TooManyFunctions")
 object PaperValidator {
-    const val TITLE_MAX_LENGTH = 250
-    const val ABSTRACT_MAX_LENGTH = 3500
-    const val YEAR_MIN_VALUE = 0
-    const val PUBLISHER_MAX_LENGTH = 200
-    const val PUBLICATION_NAME_MAX_LENGTH = 200
-    const val PUBLICATION_TYPE_MAX_LENGTH = 200
-    const val MAX_AUTHOR_COUNT = 500
-
     private const val FIELD_PAPER_ID = "paper.id"
     private const val FIELD_PAPER_AUTHORS = "paper.authors"
     private const val FIELD_PAPER_PUBLICATION_TYPE = "paper.publication_type"
@@ -90,8 +83,8 @@ object PaperValidator {
 
     private fun RaiseAccumulate<ValidationIssue>.validateAuthorList(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_AUTHORS)) {
-            ensure(paper.authorsCount <= MAX_AUTHOR_COUNT) {
-                TooLongList(FIELD_PAPER_AUTHORS, MAX_AUTHOR_COUNT)
+            ensure(paper.authorsCount <= PaperConstraints.MAX_AUTHOR_COUNT) {
+                TooLongList(FIELD_PAPER_AUTHORS, PaperConstraints.MAX_AUTHOR_COUNT)
             }
         }
     }
@@ -110,38 +103,46 @@ object PaperValidator {
 
     private fun RaiseAccumulate<ValidationIssue>.validatePublicationType(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_PUBLICATION_TYPE)) {
-            ensureFieldLength(FIELD_PAPER_PUBLICATION_TYPE, paper.publicationType, PUBLICATION_TYPE_MAX_LENGTH)
+            ensureFieldLength(
+                FIELD_PAPER_PUBLICATION_TYPE,
+                paper.publicationType,
+                PaperConstraints.PUBLICATION_TYPE_MAX_LENGTH,
+            )
         }
     }
 
     private fun RaiseAccumulate<ValidationIssue>.validatePublicationName(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_PUBLICATION_NAME)) {
-            ensureFieldLength(FIELD_PAPER_PUBLICATION_NAME, paper.publicationName, PUBLICATION_NAME_MAX_LENGTH)
+            ensureFieldLength(
+                FIELD_PAPER_PUBLICATION_NAME,
+                paper.publicationName,
+                PaperConstraints.PUBLICATION_NAME_MAX_LENGTH,
+            )
         }
     }
 
     private fun RaiseAccumulate<ValidationIssue>.validatePublisher(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_PUBLISHER)) {
-            ensureFieldLength(FIELD_PAPER_PUBLISHER, paper.publisher, PUBLISHER_MAX_LENGTH)
+            ensureFieldLength(FIELD_PAPER_PUBLISHER, paper.publisher, PaperConstraints.PUBLISHER_MAX_LENGTH)
         }
     }
 
     private fun RaiseAccumulate<ValidationIssue>.validateYear(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_YEAR)) {
-            val nextYear = LocalDate.now().year + 1
-            ensureNumberFieldInRange(FIELD_PAPER_YEAR, paper.year, YEAR_MIN_VALUE, nextYear)
+            val nextYear = LocalDate.now().year + 1L
+            ensureNumberFieldInRange(FIELD_PAPER_YEAR, paper.year.toLong(), PaperConstraints.YEAR_MIN_VALUE, nextYear)
         }
     }
 
     private fun RaiseAccumulate<ValidationIssue>.validateAbstract(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_ABSTRACT)) {
-            ensureFieldLength(FIELD_PAPER_ABSTRACT, paper.abstrakt, ABSTRACT_MAX_LENGTH)
+            ensureFieldLength(FIELD_PAPER_ABSTRACT, paper.abstrakt, PaperConstraints.ABSTRACT_MAX_LENGTH)
         }
     }
 
     private fun RaiseAccumulate<ValidationIssue>.validateTitle(has: (String) -> Boolean, paper: Paper) {
         if (has(FIELD_PAPER_TITLE)) {
-            ensureTextFieldValidity(FIELD_PAPER_TITLE, paper.title, TITLE_MAX_LENGTH)
+            ensureTextFieldValidity(FIELD_PAPER_TITLE, paper.title, PaperConstraints.TITLE_MAX_LENGTH)
         }
     }
 

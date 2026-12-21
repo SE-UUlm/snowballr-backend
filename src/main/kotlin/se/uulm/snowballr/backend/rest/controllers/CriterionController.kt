@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -35,14 +36,14 @@ class CriterionController(private val criterionService: ICriterionService) {
 
     @PostMapping(Routes.CRITERIA_ROUTE)
     @ResponseStatus(HttpStatus.CREATED)
-    fun createCriterion(@RequestBody request: CreateCriterionRequest): CriterionResponse = onRequest {
+    fun createCriterion(@Valid @RequestBody request: CreateCriterionRequest): CriterionResponse = onRequest {
         CriterionResponse.fromCriterion(criterionService.createCriterion(request))
     }
 
     @PutMapping("${Routes.CRITERIA_ROUTE}/{criterionId}")
     fun updateCriterion(
         @PathVariable criterionId: UUID,
-        @RequestBody requestBody: UpdateCriterionRequestBody,
+        @Valid @RequestBody requestBody: UpdateCriterionRequestBody,
     ): CriterionResponse = onRequest {
         val request = UpdateCriterionRequest.fromCriterionRequestBody(criterionId, requestBody)
         val criterion = criterionService.updateCriterion(request, CriterionField.entries.toSet())

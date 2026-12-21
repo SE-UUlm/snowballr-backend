@@ -1,13 +1,19 @@
 package se.uulm.snowballr.backend.model.dto.paper
 
+import io.swagger.v3.oas.annotations.media.Schema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import se.uulm.snowballr.backend.model.constraint.ExternalIdFormat
+import se.uulm.snowballr.backend.model.constraint.ExternalIdValue
 
 @Serializable
+@ExternalIdFormat
 data class ExternalId(
     @SerialName("type")
     val type: ExternalIdType,
     @SerialName("value")
+    @field:ExternalIdValue
+    @field:Schema(description = "Must match the format of the type, e.g. `10.1000/xyz123` for a DOI.")
     val value: String,
 )
 

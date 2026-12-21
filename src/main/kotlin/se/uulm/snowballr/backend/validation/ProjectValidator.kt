@@ -8,6 +8,7 @@ import arrow.core.raise.either
 import arrow.core.raise.zipOrAccumulate
 import com.google.protobuf.util.FieldMaskUtil
 import se.uulm.snowballr.backend.model.ValidationIssue
+import se.uulm.snowballr.backend.model.constraint.ProjectConstraints
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.project.ProjectInfoField
 import se.uulm.snowballr.backend.validation.ProjectSettingsValidator.validateDecisionMatrix
@@ -20,8 +21,6 @@ import snowballr.ProjectOuterClass.Project.Create
  * A validator for [Project] related requests.
  */
 object ProjectValidator {
-    const val NAME_MAX_LENGTH = 100
-
     private const val FIELD_PROJECT_ID = "project.id"
     private const val FIELD_PROJECT_NAME = "project.name"
     private const val FIELD_PROJECT_STATUS = "project.status"
@@ -81,13 +80,14 @@ object ProjectValidator {
 
     /**
      * Ensures that the provided project name is valid.
-     * It checks that the project name is not blank and does not exceed the maximum length defined by [NAME_MAX_LENGTH].
+     * It checks that the project name is not blank and does not exceed the maximum length defined by
+     * [ProjectConstraints.NAME_MAX_LENGTH].
      *
      * @param name The project name to validate.
      * @param fieldName The name of the field being validated, used for error reporting. Defaults to "name".
      */
     private fun Raise<ValidationIssue>.ensureProjectNameValidity(name: String, fieldName: String = "name") =
-        ensureTextFieldValidity(fieldName, name, NAME_MAX_LENGTH)
+        ensureTextFieldValidity(fieldName, name, ProjectConstraints.NAME_MAX_LENGTH)
 
     private fun validateUpdateFieldMask(request: Project.Update): EitherNel<ValidationIssue, Unit> = either {
         val allowedPaths = listOf(FIELD_PROJECT_ID) + ProjectField.entries.map { getGrpcPathsForProjectField(it) }

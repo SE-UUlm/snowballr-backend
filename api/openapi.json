@@ -693,7 +693,7 @@
         "/api/v1/projects": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProjects",
                 "parameters": [
@@ -754,7 +754,7 @@
             },
             "post": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "createProject",
                 "requestBody": {
@@ -794,7 +794,7 @@
         "/api/v1/projects/{projectId}": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProject",
                 "parameters": [
@@ -833,7 +833,7 @@
             },
             "put": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "updateProject",
                 "parameters": [
@@ -882,7 +882,7 @@
             },
             "delete": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "deleteProject",
                 "parameters": [
@@ -960,7 +960,7 @@
         "/api/v1/projects/{projectId}/information": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getProjectInformation",
                 "parameters": [
@@ -1105,7 +1105,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 200,
+                            "minLength": 3
                         }
                     }
                 ],
@@ -1296,7 +1298,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 50,
+                            "minLength": 1
                         }
                     }
                 ],
@@ -1348,7 +1352,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 50,
+                            "minLength": 1
                         }
                     }
                 ],
@@ -1538,7 +1544,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer",
-                            "format": "int32"
+                            "format": "int32",
+                            "minimum": 0
                         }
                     }
                 ],
@@ -1779,7 +1786,7 @@
         "/api/v1/projects/{projectId}/settings": {
             "patch": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "patchProjectSettings",
                 "parameters": [
@@ -1830,7 +1837,7 @@
         "/api/v1/projects/{projectId}/stages/{stage}/decision-statistics": {
             "get": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "getDecisionStatisticsForStage",
                 "parameters": [
@@ -1849,7 +1856,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer",
-                            "format": "int32"
+                            "format": "int32",
+                            "minimum": 0
                         }
                     }
                 ],
@@ -1880,7 +1888,7 @@
         "/api/v1/projects/{projectId}/status": {
             "put": {
                 "tags": [
-                    "projects-controller"
+                    "project-controller"
                 ],
                 "operationId": "updateProjectStatus",
                 "parameters": [
@@ -1931,7 +1939,7 @@
         "/api/v1/users": {
             "post": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "register",
                 "requestBody": {
@@ -1964,7 +1972,7 @@
         "/api/v1/users/invite-candidates": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getInviteCandidates",
                 "parameters": [
@@ -1973,7 +1981,9 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 200,
+                            "minLength": 3
                         }
                     }
                 ],
@@ -2007,7 +2017,7 @@
         "/api/v1/users/me": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getCurrentUser",
                 "responses": {
@@ -2175,7 +2185,7 @@
         "/api/v1/users/me/settings": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getUserSettings",
                 "responses": {
@@ -2203,7 +2213,7 @@
             },
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUserSettings",
                 "requestBody": {
@@ -2243,7 +2253,7 @@
         "/api/v1/users/{userId}": {
             "get": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "getUser",
                 "parameters": [
@@ -2282,7 +2292,7 @@
             },
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUser",
                 "parameters": [
@@ -2333,7 +2343,7 @@
         "/api/v1/users/{userId}/role": {
             "put": {
                 "tags": [
-                    "users-controller"
+                    "user-controller"
                 ],
                 "operationId": "updateUserRole",
                 "parameters": [
@@ -2430,10 +2440,14 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2525,7 +2539,8 @@
                     },
                     "count": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 1
                     }
                 },
                 "required": [
@@ -2538,7 +2553,9 @@
                 "properties": {
                     "numberOfReviewers": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "maximum": 10,
+                        "minimum": 1
                     },
                     "patterns": {
                         "type": "array",
@@ -2563,7 +2580,9 @@
                     },
                     "similarityThreshold": {
                         "type": "number",
-                        "format": "float"
+                        "format": "float",
+                        "maximum": 1.0,
+                        "minimum": 0.2
                     },
                     "reviewDecisionMatrix": {
                         "$ref": "#/components/schemas/ReviewDecisionMatrix"
@@ -2712,7 +2731,9 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2802,10 +2823,14 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -2833,7 +2858,10 @@
                         ]
                     },
                     "value": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Must match the format of the type, e.g. `10.1000/xyz123` for a DOI.",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2849,35 +2877,49 @@
                         "format": "uuid"
                     },
                     "title": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 250,
+                        "minLength": 1
                     },
                     "externalIds": {
                         "type": "array",
+                        "description": "At most one external ID per type.",
                         "items": {
                             "$ref": "#/components/schemas/ExternalId"
                         }
                     },
                     "abstract": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 3500,
+                        "minLength": 0
                     },
                     "year": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     },
                     "publisher": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationType": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "authors": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Author"
-                        }
+                        },
+                        "maxItems": 500,
+                        "minItems": 0
                     }
                 },
                 "required": [
@@ -2955,13 +2997,19 @@
                 "type": "object",
                 "properties": {
                     "tag": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 10,
+                        "minLength": 1
                     },
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50,
+                        "minLength": 1
                     },
                     "description": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 1
                     },
                     "category": {
                         "type": "string",
@@ -2983,16 +3031,24 @@
                 "type": "object",
                 "properties": {
                     "firstName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     },
                     "lastName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     },
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     },
                     "password": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 2147483647,
+                        "minLength": 8
                     }
                 },
                 "required": [
@@ -3006,7 +3062,9 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3022,7 +3080,8 @@
                     },
                     "stage": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     }
                 },
                 "required": [
@@ -3123,7 +3182,8 @@
                         "items": {
                             "type": "string",
                             "format": "uuid"
-                        }
+                        },
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -3135,7 +3195,9 @@
                 "type": "object",
                 "properties": {
                     "userEmail": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3146,35 +3208,49 @@
                 "type": "object",
                 "properties": {
                     "title": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 250,
+                        "minLength": 1
                     },
                     "externalIds": {
                         "type": "array",
+                        "description": "At most one external ID per type.",
                         "items": {
                             "$ref": "#/components/schemas/ExternalId"
                         }
                     },
                     "abstract": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 3500,
+                        "minLength": 0
                     },
                     "year": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "minimum": 0
                     },
                     "publisher": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationName": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "publicationType": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
                     },
                     "authors": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Author"
-                        }
+                        },
+                        "maxItems": 500,
+                        "minItems": 0
                     },
                     "fetcherMetadata": {
                         "type": "object",
@@ -3199,7 +3275,8 @@
                 "type": "object",
                 "properties": {
                     "token": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3210,13 +3287,19 @@
                 "type": "object",
                 "properties": {
                     "tag": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 10,
+                        "minLength": 1
                     },
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50,
+                        "minLength": 1
                     },
                     "description": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 1
                     },
                     "category": {
                         "type": "string",
@@ -3245,7 +3328,8 @@
                 "type": "object",
                 "properties": {
                     "token": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3256,10 +3340,13 @@
                 "type": "object",
                 "properties": {
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     },
                     "password": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3271,10 +3358,13 @@
                 "type": "object",
                 "properties": {
                     "oldPassword": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     },
                     "newPassword": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 2147483647,
+                        "minLength": 8
                     }
                 },
                 "required": [
@@ -3287,7 +3377,9 @@
                 "properties": {
                     "similarityThreshold": {
                         "type": "number",
-                        "format": "float"
+                        "format": "float",
+                        "maximum": 1.0,
+                        "minimum": 0.2
                     },
                     "snowballingType": {
                         "type": "string",
@@ -3319,7 +3411,9 @@
                 "properties": {
                     "numberOfReviewers": {
                         "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "maximum": 10,
+                        "minimum": 1
                     },
                     "patterns": {
                         "type": "array",
@@ -3621,7 +3715,9 @@
                 "type": "object",
                 "properties": {
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
                     }
                 },
                 "required": [

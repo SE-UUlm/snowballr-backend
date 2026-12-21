@@ -2,9 +2,9 @@ package se.uulm.snowballr.backend.model.incoming.project
 
 import com.fasterxml.jackson.annotation.JsonSetter
 import com.fasterxml.jackson.annotation.Nulls
-import se.uulm.snowballr.backend.model.dto.project.DecisionMatrixPattern
+import jakarta.validation.Valid
+import se.uulm.snowballr.backend.model.constraint.SimilarityThreshold
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
-import se.uulm.snowballr.backend.model.dto.project.ReviewDecisionMatrix
 import se.uulm.snowballr.backend.model.dto.project.SnowballingType
 import se.uulm.snowballr.backend.model.fetcher.FetcherMap
 
@@ -16,6 +16,7 @@ import se.uulm.snowballr.backend.model.fetcher.FetcherMap
  */
 data class PatchProjectSettingsRequest(
     @JsonSetter(nulls = Nulls.FAIL)
+    @field:SimilarityThreshold
     val similarityThreshold: Float? = null,
     @JsonSetter(nulls = Nulls.FAIL)
     val snowballingType: SnowballingType? = null,
@@ -24,6 +25,7 @@ data class PatchProjectSettingsRequest(
     @JsonSetter(nulls = Nulls.FAIL)
     val fetchers: FetcherMap? = null,
     @JsonSetter(nulls = Nulls.FAIL)
+    @field:Valid
     val reviewDecisionMatrix: PatchReviewDecisionMatrixRequest? = null,
 ) {
     /**
@@ -49,24 +51,5 @@ data class PatchProjectSettingsRequest(
         fetchers = fetchers ?: settings.fetchers,
         reviewDecisionMatrix = reviewDecisionMatrix?.toReviewDecisionMatrix(settings.reviewDecisionMatrix)
             ?: settings.reviewDecisionMatrix,
-    )
-}
-
-/**
- * Partial update of a project's [ReviewDecisionMatrix], part of [PatchProjectSettingsRequest]. An omitted field is
- * left unchanged, an explicit `null` is rejected.
- */
-data class PatchReviewDecisionMatrixRequest(
-    @JsonSetter(nulls = Nulls.FAIL)
-    val numberOfReviewers: Int? = null,
-    @JsonSetter(nulls = Nulls.FAIL)
-    val patterns: List<DecisionMatrixPattern>? = null,
-) {
-    /**
-     * The full matrix after applying this patch to [matrix], keeping every omitted field.
-     */
-    fun toReviewDecisionMatrix(matrix: ReviewDecisionMatrix) = ReviewDecisionMatrix(
-        numberOfReviewers = numberOfReviewers ?: matrix.numberOfReviewers,
-        patterns = patterns ?: matrix.patterns,
     )
 }

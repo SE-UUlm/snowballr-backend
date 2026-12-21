@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import se.uulm.snowballr.backend.model.constraint.ProjectStage
 import se.uulm.snowballr.backend.model.dto.project.ProjectField
 import se.uulm.snowballr.backend.model.dto.project.ProjectStatus
 import se.uulm.snowballr.backend.model.incoming.project.CreateProjectRequest
@@ -31,7 +33,7 @@ import java.util.UUID
 @RestController
 @ConditionalOnBooleanProperty(REST_API_ENABLED_PROPERTY)
 @RequestMapping(Routes.PROJECTS_ROUTE)
-class ProjectsController(private val projectService: IProjectService) {
+class ProjectController(private val projectService: IProjectService) {
     /**
      * Lists the projects of the user with the ID [userId], or all projects if it is omitted (server admins only).
      * [status] may be repeated and lists only the projects with one of these statuses; without it (or with an empty
@@ -48,24 +50,26 @@ class ProjectsController(private val projectService: IProjectService) {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun createProject(@RequestBody request: CreateProjectRequest): ProjectResponse = onRequest {
+    fun createProject(@Valid @RequestBody request: CreateProjectRequest): ProjectResponse = onRequest {
         projectService.createProject(request)
     }
 
     @PutMapping("/{projectId}")
-    fun updateProject(@PathVariable projectId: UUID, @RequestBody request: UpdateProjectDataRequest): ProjectResponse =
-        updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
+    fun updateProject(
+        @PathVariable projectId: UUID,
+        @Valid @RequestBody request: UpdateProjectDataRequest,
+    ): ProjectResponse = updateProjectFields(projectId, setOf(ProjectField.NAME)) { it.copy(name = request.name) }
 
     @PutMapping("/{projectId}/status")
     fun updateProjectStatus(
         @PathVariable projectId: UUID,
-        @RequestBody request: UpdateProjectStatusRequest,
+        @Valid @RequestBody request: UpdateProjectStatusRequest,
     ): ProjectResponse = updateProjectFields(projectId, setOf(ProjectField.STATUS)) { it.copy(status = request.status) }
 
     @PatchMapping("/{projectId}/settings")
     fun patchProjectSettings(
         @PathVariable projectId: UUID,
-        @RequestBody request: PatchProjectSettingsRequest,
+        @Valid @RequestBody request: PatchProjectSettingsRequest,
     ): ProjectResponse = updateProjectFields(projectId, request.toProjectFields()) {
         it.copy(settings = request.toUpdateProjectSettingRequest(it.settings))
     }
@@ -86,7 +90,7 @@ class ProjectsController(private val projectService: IProjectService) {
     @GetMapping("/{projectId}/stages/{stage}/decision-statistics")
     fun getDecisionStatisticsForStage(
         @PathVariable projectId: UUID,
-        @PathVariable stage: Int,
+        @ProjectStage @PathVariable stage: Int,
     ): ProjectDecisionStatistics = onRequest { projectService.getDecisionStatisticsForStage(projectId, stage) }
 
     /**

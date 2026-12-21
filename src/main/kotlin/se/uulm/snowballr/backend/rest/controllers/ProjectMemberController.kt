@@ -1,5 +1,6 @@
 package se.uulm.snowballr.backend.rest.controllers
 
+import jakarta.validation.Valid
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -30,7 +31,7 @@ class ProjectMemberController(private val projectMemberService: IProjectMemberSe
     fun updateProjectMemberRole(
         @PathVariable projectId: UUID,
         @PathVariable userId: UUID,
-        @RequestBody request: UpdateMemberRoleRequest,
+        @Valid @RequestBody request: UpdateMemberRoleRequest,
     ) {
         onRequest {
             projectMemberService.updateProjectMemberRole(
@@ -40,7 +41,7 @@ class ProjectMemberController(private val projectMemberService: IProjectMemberSe
     }
 
     @DeleteMapping
-    fun removeProjectMember(@PathVariable projectId: UUID, @RequestBody request: RemoveProjectMemberRequest) {
+    fun removeProjectMember(@PathVariable projectId: UUID, @Valid @RequestBody request: RemoveProjectMemberRequest) {
         onRequest { projectMemberService.removeProjectMember(projectId, request.email) }
     }
 }
