@@ -12,7 +12,7 @@ object ProjectPaperConstraints {
 }
 
 @NotBlank
-@Size(max = ProjectPaperConstraints.QUERY_MAX_LENGTH)
+@Size(min = 1, max = ProjectPaperConstraints.QUERY_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.RUNTIME)

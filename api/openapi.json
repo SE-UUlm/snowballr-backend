@@ -1300,7 +1300,7 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 50,
-                            "minLength": 0
+                            "minLength": 1
                         }
                     }
                 ],
@@ -1354,7 +1354,7 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 50,
-                            "minLength": 0
+                            "minLength": 1
                         }
                     }
                 ],
@@ -2442,12 +2442,12 @@
                     "firstName": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "lastName": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2733,7 +2733,7 @@
                     "name": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -2876,7 +2876,7 @@
                     "title": {
                         "type": "string",
                         "maxLength": 250,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "externalIds": {
                         "type": "array",
@@ -2995,17 +2995,17 @@
                     "tag": {
                         "type": "string",
                         "maxLength": 10,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "name": {
                         "type": "string",
                         "maxLength": 50,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "description": {
                         "type": "string",
                         "maxLength": 200,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "category": {
                         "type": "string",
@@ -3029,12 +3029,12 @@
                     "firstName": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "lastName": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "email": {
                         "type": "string",
@@ -3060,7 +3060,7 @@
                     "name": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 0
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -3206,7 +3206,7 @@
                     "title": {
                         "type": "string",
                         "maxLength": 250,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "externalIds": {
                         "type": "array",
@@ -3284,17 +3284,17 @@
                     "tag": {
                         "type": "string",
                         "maxLength": 10,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "name": {
                         "type": "string",
                         "maxLength": 50,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "description": {
                         "type": "string",
                         "maxLength": 200,
-                        "minLength": 0
+                        "minLength": 1
                     },
                     "category": {
                         "type": "string",

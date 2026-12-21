@@ -13,7 +13,7 @@ object CriterionConstraints {
 }
 
 @NotBlank
-@Size(max = CriterionConstraints.TAG_MAX_LENGTH)
+@Size(min = 1, max = CriterionConstraints.TAG_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
@@ -24,7 +24,7 @@ annotation class CriterionTag(
 )
 
 @NotBlank
-@Size(max = CriterionConstraints.NAME_MAX_LENGTH)
+@Size(min = 1, max = CriterionConstraints.NAME_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
@@ -35,7 +35,7 @@ annotation class CriterionName(
 )
 
 @NotBlank
-@Size(max = CriterionConstraints.DESCRIPTION_MAX_LENGTH)
+@Size(min = 1, max = CriterionConstraints.DESCRIPTION_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)

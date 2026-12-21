@@ -21,7 +21,7 @@ object ProjectConstraints {
 }
 
 @NotBlank
-@Size(max = ProjectConstraints.NAME_MAX_LENGTH)
+@Size(min = 1, max = ProjectConstraints.NAME_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)

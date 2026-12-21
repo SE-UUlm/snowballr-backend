@@ -22,7 +22,7 @@ object PaperConstraints {
 }
 
 @NotBlank
-@Size(max = PaperConstraints.TITLE_MAX_LENGTH)
+@Size(min = 1, max = PaperConstraints.TITLE_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)

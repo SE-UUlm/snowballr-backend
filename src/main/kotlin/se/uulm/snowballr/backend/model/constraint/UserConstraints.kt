@@ -41,7 +41,7 @@ object UserConstraints {
 }
 
 @NotBlank
-@Size(max = UserConstraints.FIRST_NAME_MAX_LENGTH)
+@Size(min = 1, max = UserConstraints.FIRST_NAME_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
@@ -52,7 +52,7 @@ annotation class UserFirstName(
 )
 
 @NotBlank
-@Size(max = UserConstraints.LAST_NAME_MAX_LENGTH)
+@Size(min = 1, max = UserConstraints.LAST_NAME_MAX_LENGTH)
 @Constraint(validatedBy = [])
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
