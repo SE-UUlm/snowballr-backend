@@ -1,5 +1,5 @@
 # Stage 1: Build the application
-FROM gradle:9.9.2-jdk25-alpine AS build
+FROM gradle:9.9.4-jdk25-alpine AS build
 
 WORKDIR /app
 
